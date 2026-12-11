@@ -8,17 +8,13 @@
     * { box-sizing: border-box; font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
     body, html { margin: 0; padding: 0; height: 100%; background: #f4f6f9; color: #222; }
     
-    /* Màn hình đăng nhập giống mẫu */
+    /* Màn hình đăng nhập */
     .login-wrapper {
       display: flex; min-height: 100vh; width: 100%; position: relative; overflow: hidden;
-      /* Thay 'nen.jpg' bằng tên file ảnh nền của bạn sau này */
-      background: url('nen.jpg') right center / cover no-repeat, linear-gradient(135deg, #eef2f5 0%, #dce3ea 100%);
+      background: url('nen.jpg') center center / cover no-repeat;
     }
     .login-left {
-      flex: 1.15; background: linear-gradient(145deg, rgba(198, 16, 23, 0.94), rgba(145, 8, 13, 0.96));
-      color: #fff; padding: 40px 50px; display: flex; flex-direction: column; justify-content: center;
-      border-bottom-right-radius: 50% 100%; box-shadow: 8px 0 25px rgba(0,0,0,0.18);
-      animation: slideInLeft 0.7s ease-out;
+      flex: 1.15;
     }
     .login-left img { width: 85px; height: 85px; object-fit: contain; margin-bottom: 15px; }
     .login-left h1 { font-size: 28px; margin: 0 0 10px; text-transform: uppercase; letter-spacing: 0.5px; }
@@ -77,11 +73,8 @@
 </head>
 <body>
 <div id="login-screen" class="login-wrapper">
-  <div class="login-left">
-    <!-- Thay 'logo.png' bằng file logo/quốc huy của bạn sau này -->
-    <img src="logo.png" onerror="this.style.display='none'" alt="Logo">
-    <h1>TỈNH KHÁNH HÒA</h1>
-    <p>Phần mềm Quản lý hồ sơ Giám định Y khoa và tác nghiệp điện tử</p>
+  <div class="login-left"></div>
+  <div class="login-right">
   </div>
   <div class="login-right">
     <div class="login-box">
