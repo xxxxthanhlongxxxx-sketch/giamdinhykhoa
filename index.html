@@ -8,27 +8,35 @@
     * { box-sizing: border-box; font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
     body, html { margin: 0; padding: 0; height: 100%; background: #f4f6f9; color: #222; }
     
-    /* Màn hình đăng nhập */
+    /* Màn hình đăng nhập trên máy tính */
     .login-wrapper {
-      display: flex; min-height: 100vh; width: 100%; position: relative; overflow: hidden;
+      display: flex !important;
+      flex-direction: row !important;
+      min-height: 100vh;
+      width: 100%;
+      position: relative;
+      overflow: hidden;
       background: url('nen.jpg') center center / cover no-repeat;
     }
     .login-left {
-      flex: 1; /* Chiếm đúng nửa bên trái màn hình */
+      width: 52%; /* Cột tàng hình chiếm 52% bên trái để nhường chỗ cho chữ và ống nghe */
+      flex-shrink: 0;
     }
     .login-right {
-      flex: 1; display: flex; align-items: center; 
-      justify-content: flex-start; /* Đẩy khung đăng nhập sát về phía giữa (đúng ô màu vàng) */
-      padding: 20px 20px 20px 2%;
-      animation: fadeIn 0.9s ease-out;
+      width: 48%;
+      display: flex;
+      align-items: center;
+      justify-content: flex-start; /* Nằm gọn trong ô màu vàng bạn đã đánh dấu */
+      padding: 20px;
+      animation: fadeIn 0.8s ease-out;
     }
     .login-box {
       background: #fff; width: 100%; max-width: 380px; padding: 32px 28px;
-      border-radius: 6px; box-shadow: 0 10px 30px rgba(0,0,0,0.12); text-align: center;
+      border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.12); text-align: center;
     }
     .login-box h2 { margin: 0 0 22px; font-size: 20px; color: #222; letter-spacing: 0.5px; }
     
-    .input-group { display: flex; margin-bottom: 16px; border: 1px solid #ccc; border-radius: 4px; overflow: hidden; transition: 0.2s; }
+    .input-group { display: flex; margin-bottom: 16px; border: 1px solid #ccc; border-radius: 4px; overflow: hidden; }
     .input-group:focus-within { border-color: #c61017; box-shadow: 0 0 0 2px rgba(198,16,23,0.15); }
     .input-icon {
       background: #b80d14; color: #fff; width: 42px; display: flex; align-items: center; justify-content: center; font-size: 16px;
@@ -37,37 +45,41 @@
     
     .btn-red {
       width: 100%; padding: 12px; background: #b80d14; color: #fff; border: none; border-radius: 4px;
-      font-size: 15px; font-weight: bold; cursor: pointer; transition: all 0.25s ease; text-transform: uppercase;
+      font-size: 15px; font-weight: bold; cursor: pointer; transition: 0.25s; text-transform: uppercase;
     }
-    .btn-red:hover { background: #8f080e; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(184,13,20,0.3); }
+    .btn-red:hover { background: #8f080e; transform: translateY(-1px); }
+
+    /* Giao diện bên trong sau khi đăng nhập */
+    .app-container { max-width: 720px; margin: 0 auto; padding: 12px; }
+    .card { background: #fff; border-radius: 8px; padding: 15px; margin-bottom: 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+    .card h3 { margin-top: 0; color: #b80d14; }
+    .app-input, .app-select, .app-textarea { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 6px; font-size: 16px; margin-top: 4px; }
+    label { display: block; font-weight: 600; margin-top: 10px; font-size: 14px; }
+    .btn { width: 100%; padding: 11px; margin-top: 10px; border: none; border-radius: 6px; font-size: 15px; font-weight: bold; cursor: pointer; background: #b80d14; color: #fff; }
+    .btn.sec { background: #e9ecef; color: #333; }
+    .btn.ok { background: #198754; }
+    .btn.warn { background: #ffc107; color: #000; }
+    .tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+    .tab-btn { flex: 1; padding: 10px 6px; background: #e9ecef; color: #333; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; }
+    .tab-btn.active { background: #b80d14; color: #fff; }
+    .badge { padding: 3px 8px; border-radius: 10px; font-size: 12px; background: #ffeaea; color: #b80d14; font-weight: bold; }
+    .hidden { display: none !important; }
+
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
 
     /* Giao diện riêng khi mở trên điện thoại */
     @media (max-width: 768px) {
       .login-wrapper {
-        flex-direction: column;
-        /* Thay 'nen-dt.jpg' bằng tên ảnh nền dọc dành riêng cho điện thoại */
+        flex-direction: column !important;
         background: url('nen-dt.jpg') top center / cover no-repeat;
       }
-      .login-left {
-        flex: none;
-        min-height: 240px; /* Chừa khoảng trống phía trên để lộ chữ/hình trên ảnh điện thoại */
-      }
-      .login-right {
-        flex: 1;
-        justify-content: center;
-        align-items: flex-start;
-        padding: 10px 16px 30px;
-      }
-    }
-      .login-wrapper { flex-direction: column; }
-      .login-left { flex: none; padding: 28px 20px; border-bottom-right-radius: 40px; border-bottom-left-radius: 40px; text-align: center; align-items: center; }
-      .login-left h1 { font-size: 22px; }
-      .login-left p { font-size: 14px; }
-      .login-right { align-items: flex-start; padding-top: 25px; }
+      .login-left { width: 100%; min-height: 240px; }
+      .login-right { width: 100%; justify-content: center; align-items: flex-start; padding: 10px 16px 30px; }
     }
   </style>
 </head>
 <body>
+
 <div id="login-screen" class="login-wrapper">
   <div class="login-left"></div>
   <div class="login-right">
@@ -86,6 +98,7 @@
     </div>
   </div>
 </div>
+
 <div id="main-screen" class="app-container hidden">
   <div class="card" style="display:flex; justify-content:space-between; align-items:center;">
     <div><strong id="user-display"></strong> <span id="role-display" class="badge"></span></div>
