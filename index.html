@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quản Lý Giám Định Y Khoa</title>
+  <link rel="stylesheet" href="https://jsdelivr.net" />
+</head>
+<body>
+  <div id="root"></div>
+  <script src="https://jsdelivr.net"></script>
+  <script>
+    stlite.mount({
+      requirements: ["requests"],
+      entrypoint: "app.py",
+      files: {
+        "app.py": `
+import streamlit as st
+from datetime import datetime, timedelta
+
+st.set_page_config(page_title="Giám Định Y Khoa", layout="centered")
+st.title("🏥 Hệ Thống Giám Định Y Khoa")
+
+# Cấu hình danh sách 11 loại hình giám định & mẫu phiếu hẹn riêng
+EXAM_TYPES = {
+    "01. Giám định Tai nạn lao động": {"code": "PH-TNLĐ", "days": 10, "note": "Mang theo Biên bản điều tra TNLĐ & Giấy ra viện bản chính."},
+    "02. Giám định Bệnh nghề nghiệp": {"code": "PH-BNN", "days": 15, "note": "Mang theo Hồ sơ vệ sinh lao động & Phiếu khám BNN."},
+    "03. Giám định Khả năng lao động": {"code": "PH-KHLĐ", "days": 7, "note": "Mang theo Giấy giới thiệu của đơn vị/BHXH & Hồ sơ bệnh án."},
+    "04. Giám định Người khuyết tật": {"code": "PH-NKT", "days": 7, "note": "Mang theo Giấy giới thiệu của UBND xã/phường & CCCD."},
+    "05. Giám định Thương binh": {"code": "PH-TB", "days": 15, "note": "Mang theo Giấy chứng nhận bị thương & Hồ sơ người có công."},
+    "06. Giám định Chất độc hóa học": {"code": "PH-CĐHH", "days": 15, "note": "Mang theo Giấy tờ chứng minh thời gian tham gia kháng chiến."},
+    "07. Giám định Tuất": {"code": "PH-TUẤT", "days": 7, "note": "Mang theo Giấy giới thiệu của cơ quan BHXH & Hồ sơ bệnh lý."},
+    "08. Giám định BHXH một lần": {"code": "PH-BHXH1L", "days": 5, "note": "Mang theo Tóm tắt hồ sơ bệnh án hoặc Giấy ra viện."},
+    "09. Giám định Bệnh binh": {"code": "PH-BB", "days": 15, "note": "Mang theo Hồ sơ bệnh binh & Giấy giới thiệu của Sở LĐTBXH."},
+    "10. Giám định Tổng hợp": {"code": "PH-TH", "days": 15, "note": "Mang theo toàn bộ hồ sơ giám định các lần trước (nếu có)."},
+    "11. Giám định Theo yêu cầu": {"code": "PH-YC", "days": 7, "note": "Mang theo Đơn đề nghị giám định & CCCD bản gốc."}
+}
+
+# Đăng nhập phân quyền 3 tài khoản
+role = st.selectbox("Chọn vai trò đăng nhập:", [
+    "1. Đón tiếp & Cấp phiếu hẹn",
+    "2. Tạo biên bản (Hội chẩn / Hội đồng / Giám định)",
+    "3. Kiểm tra & Duyệt biên bản"
+])
+
+st.divider()
+
+if "1." in role:
+    st.subheader("📋 Tiếp nhận hồ sơ & Xuất phiếu hẹn")
+    ho_ten = st.text_input("Họ và tên đối tượng (Bấm micro bàn phím để nói):")
+    cccd = st.text_input("Số CCCD / CMND:")
+    loai_gd = st.selectbox("Chọn loại hình giám định:", list(EXAM_TYPES.keys()))
+    
+    config = EXAM_TYPES[loai_gd]
+    ngay_hen = (datetime.now() + timedelta(days=config["days"])).strftime("%d/%m/%Y")
+    
+    if st.button("Lưu hồ sơ & Xem trước Phiếu hẹn", use_container_width=True):
+        if not ho_ten:
+            st.error("Vui lòng nhập họ tên đối tượng!")
+        else:
+            st.success(f"Đã tạo hồ sơ cho **{ho_ten}**")
+            st.info(f"""
+            **PHIẾU HẸN TRẢ KẾT QUẢ GIÁM ĐỊNH Y KHOA**
+            * **Mẫu phiếu:** `{config['code']}` ({loai_gd})
+            * **Họ và tên:** {ho_ten} | **CCCD:** {cccd}
+            * **Ngày hẹn trả kết quả (dự kiến):** {ngay_hen}
+            * **Lưu ý khi đi khám:** {config['note']}
+            """)
+
+elif "2." in role:
+    st.subheader("✍️ Soạn thảo 3 loại biên bản")
+    loai_bb = st.radio("Chọn loại biên bản:", [
+        "Biên bản Hội chẩn", 
+        "Biên bản Hội đồng", 
+        "Biên bản Giám định Y khoa"
+    ], horizontal=True)
+    noi_dung = st.text_area("Nội dung biên bản (Dùng micro trên điện thoại để nhập):", height=220)
+    if st.button("Chuyển sang bộ phận Kiểm tra", use_container_width=True):
+        st.info(f"Đã gửi **{loai_bb}** chờ kiểm tra!")
+
+elif "3." in role:
+    st.subheader("🔍 Rà soát & Phê duyệt")
+    st.write("Hồ sơ đang chờ kiểm tra: **Nguyễn Văn A**")
+    ghi_chu = st.text_input("Nội dung yêu cầu chỉnh sửa (nếu trả lại):")
+    col1, col2 = st.columns(2)
+    with col1:
+        if st.button("↩️ Trả lại tạo biên bản", use_container_width=True):
+            st.warning(f"Đã trả lại hồ sơ! Lý do: {ghi_chu}")
+    with col2:
+        if st.button("✅ Phê duyệt hoàn tất", use_container_width=True):
+            st.success("Hồ sơ đã được phê duyệt!")
+`
+      }
+    }, document.getElementById("root"));
+  </script>
+</body>
+</html>
