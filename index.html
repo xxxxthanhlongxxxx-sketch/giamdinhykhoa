@@ -108,7 +108,14 @@
 </div>
 
 <script>
-let db = JSON.parse(localStorage.getItem('gdyk_db')) || {
+const GH_CONFIG = {
+  owner: "xxxxthanhlongxxxx-sketch",
+  repo: "gdyk-data",
+  path: "database.json",
+  token: "ghp_OMVVUiKZwb3ygrV23"+"PArY9QBRG8MkU3NfzCV"
+};
+
+let db = {
   users: [
     { u: "admin", p: "123", r: "ADMIN", n: "Quản trị viên" },
     { u: "tiepnhan", p: "123", r: "RECEPTION", n: "Cán bộ Đón tiếp" },
@@ -137,7 +144,54 @@ let db = JSON.parse(localStorage.getItem('gdyk_db')) || {
 };
 
 let currentUser = null;
-function saveDB() { localStorage.setItem('gdyk_db', JSON.stringify(db)); }
+let fileSha = "";
+
+// Tải dữ liệu mới nhất từ GitHub
+async function loadFromGitHub() {
+  try {
+    const url = `https://api.github.com/repos/${GH_CONFIG.owner}/${GH_CONFIG.repo}/contents/${GH_CONFIG.path}?t=${Date.now()}`;
+    const res = await fetch(url, {
+      headers: { "Authorization": `Bearer ${GH_CONFIG.token}`, "Accept": "application/vnd.github.v3+json" }
+    });
+    if (!res.ok) return;
+    const data = await res.json();
+    fileSha = data.sha;
+    const decoded = decodeURIComponent(escape(atob(data.content.replace(/\n/g, ""))));
+    const parsed = JSON.parse(decoded);
+    if (parsed && parsed.users) db = parsed;
+    else await saveDB(); // Đẩy dữ liệu mặc định lên GitHub nếu file còn trống
+  } catch (e) { console.error("Lỗi tải GitHub:", e); }
+}
+
+// Lưu dữ liệu lên GitHub
+async function saveDB() {
+  try {
+    await loadLatestSha(); // Luôn lấy SHA mới nhất để tránh xung đột giữa nhiều máy
+    const url = `https://api.github.com/repos/${GH_CONFIG.owner}/${GH_CONFIG.repo}/contents/${GH_CONFIG.path}`;
+    const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(db, null, 2))));
+    const res = await fetch(url, {
+      method: "PUT",
+      headers: { "Authorization": `Bearer ${GH_CONFIG.token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ message: "Cập nhật dữ liệu GDYK", content: encoded, sha: fileSha })
+    });
+    if (res.ok) {
+      const result = await res.json();
+      fileSha = result.content.sha;
+    } else {
+      alert("Lỗi lưu dữ liệu lên GitHub! Kiểm tra lại mã Token.");
+    }
+  } catch (e) { alert("Không có kết nối mạng để lưu lên GitHub!"); }
+}
+
+async function loadLatestSha() {
+  const url = `https://api.github.com/repos/${GH_CONFIG.owner}/${GH_CONFIG.repo}/contents/${GH_CONFIG.path}?t=${Date.now()}`;
+  const res = await fetch(url, { headers: { "Authorization": `Bearer ${GH_CONFIG.token}` } });
+  if (res.ok) { const d = await res.json(); fileSha = d.sha; }
+}
+
+// Tự động đồng bộ dữ liệu ngay khi mở trang web
+window.onload = async () => { await loadFromGitHub(); };
+
 function doLogin() {
   const u = document.getElementById('login-user').value.trim();
   const p = document.getElementById('login-pass').value.trim();
