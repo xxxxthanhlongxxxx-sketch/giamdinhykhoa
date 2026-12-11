@@ -2,9 +2,13 @@
 <html>
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Quản Lý Giám Định Y Khoa</title>
   <link rel="stylesheet" href="https://jsdelivr.net" />
+  <style>
+    .stApp { max-width: 100vw; overflow-x: hidden; }
+    button { white-space: nowrap !important; }
+  </style>
 </head>
 <body>
   <div id="root"></div>
@@ -19,76 +23,236 @@ import streamlit as st
 from datetime import datetime, timedelta
 
 st.set_page_config(page_title="Giám Định Y Khoa", layout="centered")
-st.title("🏥 Hệ Thống Giám Định Y Khoa")
 
-# Cấu hình danh sách 11 loại hình giám định & mẫu phiếu hẹn riêng
-EXAM_TYPES = {
-    "01. Giám định Tai nạn lao động": {"code": "PH-TNLĐ", "days": 10, "note": "Mang theo Biên bản điều tra TNLĐ & Giấy ra viện bản chính."},
-    "02. Giám định Bệnh nghề nghiệp": {"code": "PH-BNN", "days": 15, "note": "Mang theo Hồ sơ vệ sinh lao động & Phiếu khám BNN."},
-    "03. Giám định Khả năng lao động": {"code": "PH-KHLĐ", "days": 7, "note": "Mang theo Giấy giới thiệu của đơn vị/BHXH & Hồ sơ bệnh án."},
-    "04. Giám định Người khuyết tật": {"code": "PH-NKT", "days": 7, "note": "Mang theo Giấy giới thiệu của UBND xã/phường & CCCD."},
-    "05. Giám định Thương binh": {"code": "PH-TB", "days": 15, "note": "Mang theo Giấy chứng nhận bị thương & Hồ sơ người có công."},
-    "06. Giám định Chất độc hóa học": {"code": "PH-CĐHH", "days": 15, "note": "Mang theo Giấy tờ chứng minh thời gian tham gia kháng chiến."},
-    "07. Giám định Tuất": {"code": "PH-TUẤT", "days": 7, "note": "Mang theo Giấy giới thiệu của cơ quan BHXH & Hồ sơ bệnh lý."},
-    "08. Giám định BHXH một lần": {"code": "PH-BHXH1L", "days": 5, "note": "Mang theo Tóm tắt hồ sơ bệnh án hoặc Giấy ra viện."},
-    "09. Giám định Bệnh binh": {"code": "PH-BB", "days": 15, "note": "Mang theo Hồ sơ bệnh binh & Giấy giới thiệu của Sở LĐTBXH."},
-    "10. Giám định Tổng hợp": {"code": "PH-TH", "days": 15, "note": "Mang theo toàn bộ hồ sơ giám định các lần trước (nếu có)."},
-    "11. Giám định Theo yêu cầu": {"code": "PH-YC", "days": 7, "note": "Mang theo Đơn đề nghị giám định & CCCD bản gốc."}
-}
+if "users" not in st.session_state:
+    st.session_state.users = [
+        {"username": "admin", "password": "123", "role": "ADMIN", "name": "Quản trị hệ thống"},
+        {"username": "tiepnhan", "password": "123", "role": "RECEPTION", "name": "Cán bộ Đón tiếp 1"},
+        {"username": "bienban", "password": "123", "role": "CREATOR", "name": "Thư ký Biên bản 1"},
+        {"username": "kiemtra", "password": "123", "role": "REVIEWER", "name": "Cán bộ Kiểm tra 1"}
+    ]
 
-# Đăng nhập phân quyền 3 tài khoản
-role = st.selectbox("Chọn vai trò đăng nhập:", [
-    "1. Đón tiếp & Cấp phiếu hẹn",
-    "2. Tạo biên bản (Hội chẩn / Hội đồng / Giám định)",
-    "3. Kiểm tra & Duyệt biên bản"
-])
+if "exam_types" not in st.session_state:
+    st.session_state.exam_types = {
+        "01. Giám định Tai nạn lao động": {"code": "PH-TNLĐ", "days": 10, "note": "Biên bản điều tra TNLĐ & Giấy ra viện."},
+        "02. Giám định Bệnh nghề nghiệp": {"code": "PH-BNN", "days": 15, "note": "Hồ sơ vệ sinh lao động & Phiếu khám BNN."},
+        "03. Giám định Khả năng lao động": {"code": "PH-KHLĐ", "days": 7, "note": "Giấy giới thiệu BHXH & Hồ sơ bệnh án."},
+        "04. Giám định Người khuyết tật": {"code": "PH-NKT", "days": 7, "note": "Giấy giới thiệu UBND xã/phường & CCCD."},
+        "05. Giám định Thương binh": {"code": "PH-TB", "days": 15, "note": "Giấy chứng nhận bị thương & Hồ sơ NCC."},
+        "06. Giám định Chất độc hóa học": {"code": "PH-CĐHH", "days": 15, "note": "Giấy tờ chứng minh tham gia kháng chiến."},
+        "07. Giám định Tuất": {"code": "PH-TUẤT", "days": 7, "note": "Giấy giới thiệu BHXH & Hồ sơ bệnh lý."},
+        "08. Giám định BHXH một lần": {"code": "PH-BHXH1L", "days": 5, "note": "Tóm tắt hồ sơ bệnh án hoặc Giấy ra viện."},
+        "09. Giám định Bệnh binh": {"code": "PH-BB", "days": 15, "note": "Hồ sơ bệnh binh & Giấy giới thiệu Sở LĐTBXH."},
+        "10. Giám định Tổng hợp": {"code": "PH-TH", "days": 15, "note": "Toàn bộ hồ sơ giám định các lần trước."},
+        "11. Giám định Theo yêu cầu": {"code": "PH-YC", "days": 7, "note": "Đơn đề nghị giám định & CCCD bản gốc."}
+    }
+if "minute_templates" not in st.session_state:
+    st.session_state.minute_templates = {
+        "Biên bản Hội chẩn": "CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM\\nĐộc lập - Tự do - Hạnh phúc\\n---\\nBIÊN BẢN HỘI CHẨN CHUYÊN MÔN\\n1. Thành phần:...\\n2. Tóm tắt bệnh án:...\\n3. Kết luận:...",
+        "Biên bản Hội đồng": "BIÊN BẢN HỌP HỘI ĐỒNG GIÁM ĐỊNH Y KHOA\\n1. Chủ tịch Hội đồng:...\\n2. Các ủy viên:...\\n3. Biểu quyết:...",
+        "Biên bản Giám định Y khoa": "BIÊN BẢN GIÁM ĐỊNH Y KHOA\\n1. Họ tên:...\\n2. Tình trạng bệnh lý:...\\n3. Tỷ lệ tổn thương cơ thể: ...%"
+    }
 
-st.divider()
+if "records" not in st.session_state:
+    st.session_state.records = []
 
-if "1." in role:
-    st.subheader("📋 Tiếp nhận hồ sơ & Xuất phiếu hẹn")
-    ho_ten = st.text_input("Họ và tên đối tượng (Bấm micro bàn phím để nói):")
-    cccd = st.text_input("Số CCCD / CMND:")
-    loai_gd = st.selectbox("Chọn loại hình giám định:", list(EXAM_TYPES.keys()))
-    
-    config = EXAM_TYPES[loai_gd]
-    ngay_hen = (datetime.now() + timedelta(days=config["days"])).strftime("%d/%m/%Y")
-    
-    if st.button("Lưu hồ sơ & Xem trước Phiếu hẹn", use_container_width=True):
-        if not ho_ten:
-            st.error("Vui lòng nhập họ tên đối tượng!")
-        else:
-            st.success(f"Đã tạo hồ sơ cho **{ho_ten}**")
-            st.info(f"""
-            **PHIẾU HẸN TRẢ KẾT QUẢ GIÁM ĐỊNH Y KHOA**
-            * **Mẫu phiếu:** `{config['code']}` ({loai_gd})
-            * **Họ và tên:** {ho_ten} | **CCCD:** {cccd}
-            * **Ngày hẹn trả kết quả (dự kiến):** {ngay_hen}
-            * **Lưu ý khi đi khám:** {config['note']}
-            """)
+if "current_user" not in st.session_state:
+    st.session_state.current_user = None
 
-elif "2." in role:
-    st.subheader("✍️ Soạn thảo 3 loại biên bản")
-    loai_bb = st.radio("Chọn loại biên bản:", [
-        "Biên bản Hội chẩn", 
-        "Biên bản Hội đồng", 
-        "Biên bản Giám định Y khoa"
-    ], horizontal=True)
-    noi_dung = st.text_area("Nội dung biên bản (Dùng micro trên điện thoại để nhập):", height=220)
-    if st.button("Chuyển sang bộ phận Kiểm tra", use_container_width=True):
-        st.info(f"Đã gửi **{loai_bb}** chờ kiểm tra!")
+if st.session_state.current_user is None:
+    st.title("🏥 Giám Định Y Khoa")
+    with st.container(border=True):
+        st.subheader("Đăng nhập hệ thống")
+        username = st.text_input("Tên đăng nhập:")
+        password = st.text_input("Mật khẩu:", type="password")
+        if st.button("Đăng nhập", use_container_width=True, type="primary"):
+            user = next((u for u in st.session_state.users if u["username"] == username and u["password"] == password), None)
+            if user:
+                st.session_state.current_user = user
+                st.rerun()
+            else:
+                st.error("Sai thông tin đăng nhập!")
+    st.caption("Mặc định: admin / tiepnhan / bienban / kiemtra (Pass: 123)")
 
-elif "3." in role:
-    st.subheader("🔍 Rà soát & Phê duyệt")
-    st.write("Hồ sơ đang chờ kiểm tra: **Nguyễn Văn A**")
-    ghi_chu = st.text_input("Nội dung yêu cầu chỉnh sửa (nếu trả lại):")
-    col1, col2 = st.columns(2)
-    with col1:
-        if st.button("↩️ Trả lại tạo biên bản", use_container_width=True):
-            st.warning(f"Đã trả lại hồ sơ! Lý do: {ghi_chu}")
-    with col2:
-        if st.button("✅ Phê duyệt hoàn tất", use_container_width=True):
-            st.success("Hồ sơ đã được phê duyệt!")
+else:
+    user = st.session_state.current_user
+    with st.container(border=True):
+        st.markdown(f"👤 **{user['name']}** (`{user['role']}`)")
+        if st.button("🚪 Đăng xuất", use_container_width=True):
+            st.session_state.current_user = None
+            st.rerun()
+    if user["role"] == "ADMIN":
+        st.subheader("⚙️ Quản Trị Hệ Thống")
+        tab_user, tab_exam, tab_tpl = st.tabs(["👥 Tài khoản", "📋 Loại hình", "📄 Mẫu biên bản"])
+        
+        with tab_user:
+            with st.expander("➕ Thêm tài khoản mới", expanded=False):
+                with st.form("add_user_form", clear_on_submit=True):
+                    new_name = st.text_input("Họ tên cán bộ:")
+                    new_user = st.text_input("Tên đăng nhập:")
+                    new_pass = st.text_input("Mật khẩu:", value="123")
+                    new_role = st.selectbox("Vai trò:", ["RECEPTION", "CREATOR", "REVIEWER"], 
+                                            format_func=lambda x: {"RECEPTION": "Đón tiếp", "CREATOR": "Tạo biên bản", "REVIEWER": "Kiểm tra"}[x])
+                    if st.form_submit_button("Lưu tài khoản", use_container_width=True, type="primary"):
+                        if new_user and new_name:
+                            st.session_state.users.append({"username": new_user, "password": new_pass, "role": new_role, "name": new_name})
+                            st.rerun()
+            
+            st.write("**Danh sách nhân sự:**")
+            for idx, u in enumerate(st.session_state.users):
+                with st.container(border=True):
+                    st.write(f"**{u['name']}** (`{u['username']}`) — Vai trò: `{u['role']}`")
+                    if u["username"] != "admin":
+                        if st.button("🗑️ Xóa tài khoản này", key=f"del_u_{idx}", use_container_width=True):
+                            st.session_state.users.pop(idx)
+                            st.rerun()
+
+        with tab_exam:
+            with st.expander("➕ Thêm loại hình & phiếu hẹn", expanded=False):
+                with st.form("add_exam_form", clear_on_submit=True):
+                    ex_name = st.text_input("Tên loại hình:")
+                    ex_code = st.text_input("Mã phiếu hẹn (VD: PH-BS):")
+                    ex_days = st.number_input("Số ngày hẹn:", min_value=1, value=7)
+                    ex_note = st.text_area("Lưu ý trên phiếu:")
+                    if st.form_submit_button("Lưu loại hình", use_container_width=True, type="primary"):
+                        if ex_name and ex_code:
+                            st.session_state.exam_types[ex_name] = {"code": ex_code, "days": ex_days, "note": ex_note}
+                            st.rerun()
+                            
+            st.write("**Danh mục đang áp dụng:**")
+            for k in list(st.session_state.exam_types.keys()):
+                item = st.session_state.exam_types[k]
+                with st.container(border=True):
+                    st.write(f"**{k}**")
+                    st.caption(f"Mã phiếu: `{item['code']}` | Hẹn: {item['days']} ngày")
+                    if st.button("🗑️ Xóa loại hình", key=f"del_ex_{k}", use_container_width=True):
+                        del st.session_state.exam_types[k]
+                        st.rerun()
+
+        with tab_tpl:
+            with st.expander("➕ Thêm mẫu biên bản mới", expanded=False):
+                with st.form("add_template_form", clear_on_submit=True):
+                    tpl_name = st.text_input("Tên biên bản:")
+                    tpl_content = st.text_area("Nội dung khung mẫu:", height=150)
+                    if st.form_submit_button("Lưu mẫu biên bản", use_container_width=True, type="primary"):
+                        if tpl_name and tpl_content:
+                            st.session_state.minute_templates[tpl_name] = tpl_content
+                            st.rerun()
+
+            st.write("**Các mẫu biên bản hiện có:**")
+            for k in list(st.session_state.minute_templates.keys()):
+                with st.container(border=True):
+                    st.write(f"📄 **{k}**")
+                    if st.button("🗑️ Xóa mẫu", key=f"del_tpl_{k}", use_container_width=True):
+                        del st.session_state.minute_templates[k]
+                        st.rerun()
+    elif user["role"] == "RECEPTION":
+        st.subheader("📋 Bộ Phận Đón Tiếp")
+        t1, t2 = st.tabs(["➕ Tiếp nhận mới", "🗂️ Đã tiếp nhận"])
+        
+        with t1:
+            with st.container(border=True):
+                ho_ten = st.text_input("Họ và tên đối tượng:")
+                cccd = st.text_input("Số CCCD:")
+                loai_gd = st.selectbox("Loại hình giám định:", list(st.session_state.exam_types.keys()))
+                
+                config = st.session_state.exam_types[loai_gd]
+                ngay_hen = (datetime.now() + timedelta(days=config["days"])).strftime("%d/%m/%Y")
+                
+                if st.button("💾 Lưu & Xuất Phiếu Hẹn", use_container_width=True, type="primary"):
+                    if not ho_ten:
+                        st.error("Vui lòng nhập họ tên!")
+                    else:
+                        new_rec = {
+                            "id": f"HS-{len(st.session_state.records)+1:03d}",
+                            "name": ho_ten, "cccd": cccd, "type": loai_gd,
+                            "code": config["code"], "date": ngay_hen, "note": config["note"],
+                            "status": "Chờ lập biên bản", "minutes": {}, "review_note": ""
+                        }
+                        st.session_state.records.append(new_rec)
+                        st.success("Đã lưu hồ sơ thành công!")
+                        st.info(f"**PHIẾU HẸN `{config['code']}`**\n\n- Họ tên: **{ho_ten}**\n- Ngày hẹn: **{ngay_hen}**\n- Lưu ý: {config['note']}")
+                        
+        with t2:
+            if not st.session_state.records:
+                st.info("Chưa có hồ sơ nào được tiếp nhận.")
+            for r in st.session_state.records:
+                with st.container(border=True):
+                    st.write(f"**{r['id']} - {r['name']}**")
+                    st.caption(f"{r['type']} | Hẹn: {r['date']} | Trạng thái: `{r['status']}`")
+
+    elif user["role"] == "CREATOR":
+        st.subheader("✍️ Tạo Biên Bản")
+        pending_recs = [r for r in st.session_state.records if r["status"] in ["Chờ lập biên bản", "Trả lại sửa"]]
+        
+        t1, t2 = st.tabs([f"📝 Cần xử lý ({len(pending_recs)})", "📤 Đã chuyển kiểm tra"])
+        
+        with t1:
+            if not pending_recs:
+                st.info("Không có hồ sơ nào đang chờ lập biên bản.")
+            else:
+                sel_id = st.selectbox("Chọn hồ sơ:", [f"{r['id']} - {r['name']}" for r in pending_recs])
+                rec = next(r for r in pending_recs if f"{r['id']} - {r['name']}" == sel_id)
+                
+                if rec["review_note"]:
+                    st.warning(f"⚠️ **Yêu cầu sửa từ Kiểm tra:** {rec['review_note']}")
+                    
+                with st.container(border=True):
+                    loai_bb = st.selectbox("Chọn loại biên bản:", list(st.session_state.minute_templates.keys()))
+                    noi_dung_cu = rec["minutes"].get(loai_bb, st.session_state.minute_templates[loai_bb])
+                    noi_dung = st.text_area("Nội dung (Bấm micro bàn phím để nói):", value=noi_dung_cu, height=220)
+                    
+                    c1, c2 = st.columns(2)
+                    with c1:
+                        if st.button("💾 Lưu tạm", use_container_width=True):
+                            rec["minutes"][loai_bb] = noi_dung
+                            st.success(f"Đã lưu {loai_bb}!")
+                    with c2:
+                        if st.button("🚀 Gửi kiểm tra", use_container_width=True, type="primary"):
+                            rec["minutes"][loai_bb] = noi_dung
+                            rec["status"] = "Chờ kiểm tra"
+                            rec["review_note"] = ""
+                            st.rerun()
+        with t2:
+            sent_recs = [r for r in st.session_state.records if r["status"] in ["Chờ kiểm tra", "Hoàn tất"]]
+            for r in sent_recs:
+                with st.container(border=True):
+                    st.write(f"**{r['id']} - {r['name']}** (`{r['status']}`)")
+    elif user["role"] == "REVIEWER":
+        st.subheader("🔍 Kiểm Tra & Phê Duyệt")
+        review_recs = [r for r in st.session_state.records if r["status"] == "Chờ kiểm tra"]
+        
+        t1, t2 = st.tabs([f"⏳ Chờ duyệt ({len(review_recs)})", "✅ Đã hoàn tất"])
+        
+        with t1:
+            if not review_recs:
+                st.info("Không có hồ sơ nào đang chờ kiểm tra.")
+            else:
+                sel_id = st.selectbox("Chọn hồ sơ kiểm tra:", [f"{r['id']} - {r['name']}" for r in review_recs])
+                rec = next(r for r in review_recs if f"{r['id']} - {r['name']}" == sel_id)
+                
+                with st.container(border=True):
+                    st.write(f"**Đối tượng:** {rec['name']} | **Loại:** {rec['type']}")
+                    for bb_name, bb_text in rec["minutes"].items():
+                        with st.expander(f"📄 Xem {bb_name}", expanded=True):
+                            st.text(bb_text)
+                            
+                    ghi_chu = st.text_input("Ghi chú trả lại (nếu có sai sót):")
+                    c1, c2 = st.columns(2)
+                    with c1:
+                        if st.button("↩️ Trả lại sửa", use_container_width=True):
+                            rec["status"] = "Trả lại sửa"
+                            rec["review_note"] = ghi_chu if ghi_chu else "Cần rà soát lại nội dung."
+                            st.rerun()
+                    with c2:
+                        if st.button("✅ Phê duyệt", use_container_width=True, type="primary"):
+                            rec["status"] = "Hoàn tất"
+                            st.rerun()
+        with t2:
+            done_recs = [r for r in st.session_state.records if r["status"] == "Hoàn tất"]
+            for r in done_recs:
+                with st.container(border=True):
+                    st.write(f"**{r['id']} - {r['name']}** — Đã duyệt xong")
 `
       }
     }, document.getElementById("root"));
