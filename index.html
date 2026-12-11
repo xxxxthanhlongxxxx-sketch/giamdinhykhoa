@@ -14,14 +14,12 @@
       background: url('nen.jpg') center center / cover no-repeat;
     }
     .login-left {
-      flex: 1.15;
+      flex: 1; /* Chiếm đúng nửa bên trái màn hình */
     }
-    .login-left img { width: 85px; height: 85px; object-fit: contain; margin-bottom: 15px; }
-    .login-left h1 { font-size: 28px; margin: 0 0 10px; text-transform: uppercase; letter-spacing: 0.5px; }
-    .login-left p { font-size: 17px; margin: 0; color: #ffeaea; line-height: 1.5; max-width: 460px; }
-    
     .login-right {
-      flex: 1; display: flex; align-items: center; justify-content: center; padding: 20px;
+      flex: 1; display: flex; align-items: center; 
+      justify-content: flex-start; /* Đẩy khung đăng nhập sát về phía giữa (đúng ô màu vàng) */
+      padding: 20px 20px 20px 2%;
       animation: fadeIn 0.9s ease-out;
     }
     .login-box {
@@ -43,26 +41,24 @@
     }
     .btn-red:hover { background: #8f080e; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(184,13,20,0.3); }
 
-    /* Giao diện bên trong sau khi đăng nhập */
-    .app-container { max-width: 720px; margin: 0 auto; padding: 12px; }
-    .card { background: #fff; border-radius: 8px; padding: 15px; margin-bottom: 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
-    .card h3 { margin-top: 0; color: #b80d14; }
-    .app-input, .app-select, .app-textarea { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 6px; font-size: 16px; margin-top: 4px; }
-    label { display: block; font-weight: 600; margin-top: 10px; font-size: 14px; }
-    .btn { width: 100%; padding: 11px; margin-top: 10px; border: none; border-radius: 6px; font-size: 15px; font-weight: bold; cursor: pointer; background: #b80d14; color: #fff; }
-    .btn.sec { background: #e9ecef; color: #333; }
-    .btn.ok { background: #198754; }
-    .btn.warn { background: #ffc107; color: #000; }
-    .tabs { display: flex; gap: 6px; margin-bottom: 12px; }
-    .tab-btn { flex: 1; padding: 10px 6px; background: #e9ecef; color: #333; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; }
-    .tab-btn.active { background: #b80d14; color: #fff; }
-    .badge { padding: 3px 8px; border-radius: 10px; font-size: 12px; background: #ffeaea; color: #b80d14; font-weight: bold; }
-    .hidden { display: none !important; }
-
-    /* Hiệu ứng & Co giãn trên điện thoại */
-    @keyframes slideInLeft { from { opacity: 0; transform: translateX(-30px); } to { opacity: 1; transform: translateX(0); } }
-    @keyframes fadeIn { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+    /* Giao diện riêng khi mở trên điện thoại */
     @media (max-width: 768px) {
+      .login-wrapper {
+        flex-direction: column;
+        /* Thay 'nen-dt.jpg' bằng tên ảnh nền dọc dành riêng cho điện thoại */
+        background: url('nen-dt.jpg') top center / cover no-repeat;
+      }
+      .login-left {
+        flex: none;
+        min-height: 240px; /* Chừa khoảng trống phía trên để lộ chữ/hình trên ảnh điện thoại */
+      }
+      .login-right {
+        flex: 1;
+        justify-content: center;
+        align-items: flex-start;
+        padding: 10px 16px 30px;
+      }
+    }
       .login-wrapper { flex-direction: column; }
       .login-left { flex: none; padding: 28px 20px; border-bottom-right-radius: 40px; border-bottom-left-radius: 40px; text-align: center; align-items: center; }
       .login-left h1 { font-size: 22px; }
