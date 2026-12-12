@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Soạn Thảo Biên Bản</title>
+  <title>Tạo Biên Bản</title>
   <style>
     * { box-sizing: border-box; font-family: "Segoe UI", sans-serif; }
     body { margin: 0; padding: 12px; background: #f4f6f9; }
@@ -33,14 +33,18 @@ async function syncData() {
   await loadFromGitHub();
   const pending = db.records.filter(r => r.status === "Chờ lập biên bản" || r.status === "Trả lại sửa");
   const area = document.getElementById("work-area");
-  if (!pending.length) return area.innerHTML = `<div class="card">Không có hồ sơ nào cần lập biên bản.</div>`;
+  if (!pending.length) return area.innerHTML = `<div class="card">Không có hồ sơ nào cần tạo biên bản.</div>`;
   
   area.innerHTML = `
     <div class="card">
-      <h3>✍️ Soạn Thảo Biên Bản</h3>
-      <select id="cr-rec" onchange="loadContent()">${pending.map(r => `<option value="${r.id}">${r.id} - ${r.name} (${r.status})</option>`).join('')}</select>
+      <h3>✍️ Tạo Biên Bản</h3>
+      <select id="cr-rec" onchange="loadContent()">${pending.map(r => `<option value="${r.id}">${r.id} - ${r.name} (${r.type})</option>`).join('')}</select>
       <div id="cr-note" style="color:#b80d14; font-weight:bold; margin-top:8px;"></div>
-      <select id="cr-tpl" onchange="loadContent()">${Object.keys(db.templates).map(k => `<option value="${k}">${k}</option>`).join('')}</select>
+      <select id="cr-tpl" onchange="loadContent()">
+        <option value="Biên bản Hội chẩn">1. Biên bản Hội chẩn</option>
+        <option value="Biên bản Hội đồng">2. Biên bản Hội đồng</option>
+        <option value="Biên bản Giám định Y khoa">3. Biên bản Giám định Y khoa</option>
+      </select>
       <textarea id="cr-text" rows="10" placeholder="Bấm micro trên bàn phím để đọc nội dung..."></textarea>
       <button style="background:#6c757d;" onclick="saveMinute(false)">💾 Lưu tạm biên bản này</button>
       <button style="background:#198754;" onclick="saveMinute(true)">🚀 Chuyển sang Kiểm tra</button>
@@ -50,9 +54,13 @@ async function syncData() {
 
 function loadContent() {
   const rec = db.records.find(r => r.id === document.getElementById('cr-rec').value);
-  const tpl = document.getElementById('cr-tpl').value;
+  const tplName = document.getElementById('cr-tpl').value;
   document.getElementById('cr-note').innerText = rec.reviewNote ? "⚠️ Yêu cầu sửa: " + rec.reviewNote : "";
-  document.getElementById('cr-text').value = rec.minutes[tpl] || db.templates[tpl];
+  
+  // Lấy mẫu tương ứng với loại hình giám định của hồ sơ
+  const ex = db.examTypes.find(e => e.name === rec.type) || {};
+  const mapKey = { "Biên bản Hội chẩn": "hoiChan", "Biên bản Hội đồng": "hoiDong", "Biên bản Giám định Y khoa": "giamDinh" };
+  document.getElementById('cr-text').value = rec.minutes[tplName] || ex[mapKey[tplName]] || "";
 }
 
 async function saveMinute(submit) {
