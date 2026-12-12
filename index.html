@@ -76,9 +76,25 @@
       .login-left { width: 100%; min-height: 240px; }
       .login-right { width: 100%; justify-content: center; align-items: flex-start; padding: 10px 16px 30px; }
     }
+        #matrix-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background: #000;
+      z-index: 9999;
+      opacity: 1;
+      transition: opacity 0.8s ease-out;
+      pointer-events: none;
+    }
+    #matrix-overlay.fade-out {
+      opacity: 0;
+    }
   </style>
 </head>
 <body>
+<canvas id="matrix-overlay" class="hidden"></canvas>
 
 <div id="login-screen" class="login-wrapper">
   <div class="login-left"></div>
@@ -197,12 +213,60 @@ function doLogin() {
   const p = document.getElementById('login-pass').value.trim();
   const found = db.users.find(x => x.u === u && x.p === p);
   if (!found) return alert("Sai tên đăng nhập hoặc mật khẩu!");
+  
   currentUser = found;
-  document.getElementById('login-screen').classList.add('hidden');
-  document.getElementById('main-screen').classList.remove('hidden');
   document.getElementById('user-display').innerText = found.n;
   document.getElementById('role-display').innerText = found.r;
-  renderApp();
+  
+  runMatrixTransition(() => {
+    document.getElementById('login-screen').classList.add('hidden');
+    document.getElementById('main-screen').classList.remove('hidden');
+    renderApp();
+  });
+}
+
+function runMatrixTransition(onComplete) {
+  const canvas = document.getElementById('matrix-overlay');
+  const ctx = canvas.getContext('2d');
+  canvas.classList.remove('hidden', 'fade-out');
+  
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  
+  const chars = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZĐYKHOAKHANHHOA";
+  const fontSize = 16;
+  const columns = Math.floor(canvas.width / fontSize);
+  const drops = Array(columns).fill(1);
+  
+  ctx.fillStyle = "#000";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  
+  const interval = setInterval(() => {
+    ctx.fillStyle = "rgba(0, 0, 0, 0.08)";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    
+    ctx.fillStyle = "#0F0";
+    ctx.font = fontSize + "px monospace";
+    
+    for (let i = 0; i < drops.length; i++) {
+      const text = chars[Math.floor(Math.random() * chars.length)];
+      ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+      if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
+        drops[i] = 0;
+      }
+      drops[i]++;
+    }
+  }, 33);
+  
+  // Chạy hiệu ứng chữ rơi trong 1.6 giây, sau đó mờ dần để hiện trang chính
+  setTimeout(() => {
+    onComplete();
+    canvas.classList.add('fade-out');
+    setTimeout(() => {
+      clearInterval(interval);
+      canvas.classList.add('hidden');
+    }, 800);
+  }, 1600);
 }
 
 function doLogout() {
