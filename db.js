@@ -5,31 +5,33 @@ const GH_CONFIG = {
   token: "ghp_OMVVUiKZwb3ygrV23"+"PArY9QBRG8MkU3NfzCV"
 };
 
+const DEFAULT_TPL = {
+  tiepDon: "PHIẾU TIẾP ĐÓN & HẸN TRẢ KẾT QUẢ\n- Họ tên: ...\n- Giấy tờ cần mang theo: ...",
+  hoiChan: "CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM\nĐộc lập - Tự do - Hạnh phúc\n---\nBIÊN BẢN HỘI CHẨN CHUYÊN MÔN\n1. Thành phần:...\n2. Tóm tắt bệnh án:...\n3. Kết luận:...",
+  hoiDong: "BIÊN BẢN HỌP HỘI ĐỒNG GIÁM ĐỊNH Y KHOA\n1. Chủ tịch Hội đồng:...\n2. Các ủy viên:...\n3. Biểu quyết:...",
+  giamDinh: "BIÊN BẢN GIÁM ĐỊNH Y KHOA\n1. Họ tên:...\n2. Tình trạng bệnh lý:...\n3. Tỷ lệ tổn thương cơ thể: ...%"
+};
+
 let db = {
   users: [
     { u: "admin", p: "123", r: "ADMIN", n: "Quản trị viên" },
     { u: "tiepnhan", p: "123", r: "RECEPTION", n: "Cán bộ Đón tiếp" },
-    { u: "bienban", p: "123", r: "CREATOR", n: "Tạo Biên bản" },
+    { u: "bienban", p: "123", r: "CREATOR", n: "Tạo biên bản" },
     { u: "kiemtra", p: "123", r: "REVIEWER", n: "Cán bộ Kiểm tra" }
   ],
   examTypes: [
-    { name: "01. Giám định Tai nạn lao động", code: "PH-TNLĐ", days: 10, note: "Biên bản điều tra TNLĐ & Giấy ra viện." },
-    { name: "02. Giám định Bệnh nghề nghiệp", code: "PH-BNN", days: 15, note: "Hồ sơ vệ sinh lao động & Phiếu khám BNN." },
-    { name: "03. Giám định Khả năng lao động", code: "PH-KHLĐ", days: 7, note: "Giấy giới thiệu BHXH & Hồ sơ bệnh án." },
-    { name: "04. Giám định Người khuyết tật", code: "PH-NKT", days: 7, note: "Giấy giới thiệu UBND xã/phường & CCCD." },
-    { name: "05. Giám định Thương binh", code: "PH-TB", days: 15, note: "Giấy chứng nhận bị thương & Hồ sơ NCC." },
-    { name: "06. Giám định Chất độc hóa học", code: "PH-CĐHH", days: 15, note: "Giấy tờ chứng minh tham gia kháng chiến." },
-    { name: "07. Giám định Tuất", code: "PH-TUẤT", days: 7, note: "Giấy giới thiệu BHXH & Hồ sơ bệnh lý." },
-    { name: "08. Giám định BHXH một lần", code: "PH-BHXH1L", days: 5, note: "Tóm tắt hồ sơ bệnh án hoặc Giấy ra viện." },
-    { name: "09. Giám định Bệnh binh", code: "PH-BB", days: 15, note: "Hồ sơ bệnh binh & Giấy giới thiệu Sở LĐTBXH." },
-    { name: "10. Giám định Tổng hợp", code: "PH-TH", days: 15, note: "Toàn bộ hồ sơ giám định các lần trước." },
-    { name: "11. Giám định Theo yêu cầu", code: "PH-YC", days: 7, note: "Đơn đề nghị giám định & CCCD bản gốc." }
+    { name: "01. Giám định Tai nạn lao động", code: "PH-TNLĐ", days: 10, note: "Biên bản điều tra TNLĐ & Giấy ra viện.", ...DEFAULT_TPL },
+    { name: "02. Giám định Bệnh nghề nghiệp", code: "PH-BNN", days: 15, note: "Hồ sơ vệ sinh lao động & Phiếu khám BNN.", ...DEFAULT_TPL },
+    { name: "03. Giám định Khả năng lao động", code: "PH-KHLĐ", days: 7, note: "Giấy giới thiệu BHXH & Hồ sơ bệnh án.", ...DEFAULT_TPL },
+    { name: "04. Giám định Người khuyết tật", code: "PH-NKT", days: 7, note: "Giấy giới thiệu UBND xã/phường & CCCD.", ...DEFAULT_TPL },
+    { name: "05. Giám định Thương binh", code: "PH-TB", days: 15, note: "Giấy chứng nhận bị thương & Hồ sơ NCC.", ...DEFAULT_TPL },
+    { name: "06. Giám định Chất độc hóa học", code: "PH-CĐHH", days: 15, note: "Giấy tờ chứng minh tham gia kháng chiến.", ...DEFAULT_TPL },
+    { name: "07. Giám định Tuất", code: "PH-TUẤT", days: 7, note: "Giấy giới thiệu BHXH & Hồ sơ bệnh lý.", ...DEFAULT_TPL },
+    { name: "08. Giám định BHXH một lần", code: "PH-BHXH1L", days: 5, note: "Tóm tắt hồ sơ bệnh án hoặc Giấy ra viện.", ...DEFAULT_TPL },
+    { name: "09. Giám định Bệnh binh", code: "PH-BB", days: 15, note: "Hồ sơ bệnh binh & Giấy giới thiệu Sở LĐTBXH.", ...DEFAULT_TPL },
+    { name: "10. Giám định Tổng hợp", code: "PH-TH", days: 15, note: "Toàn bộ hồ sơ giám định các lần trước.", ...DEFAULT_TPL },
+    { name: "11. Giám định Theo yêu cầu", code: "PH-YC", days: 7, note: "Đơn đề nghị giám định & CCCD bản gốc.", ...DEFAULT_TPL }
   ],
-  templates: {
-    "Biên bản Hội chẩn": "CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM\nĐộc lập - Tự do - Hạnh phúc\n---\nBIÊN BẢN HỘI CHẨN CHUYÊN MÔN\n1. Thành phần:...\n2. Tóm tắt bệnh án:...\n3. Kết luận:...",
-    "Biên bản Hội đồng": "BIÊN BẢN HỌP HỘI ĐỒNG GIÁM ĐỊNH Y KHOA\n1. Chủ tịch Hội đồng:...\n2. Các ủy viên:...\n3. Biểu quyết:...",
-    "Biên bản Giám định Y khoa": "BIÊN BẢN GIÁM ĐỊNH Y KHOA\n1. Họ tên:...\n2. Tình trạng bệnh lý:...\n3. Tỷ lệ tổn thương cơ thể: ...%"
-  },
   records: []
 };
 
