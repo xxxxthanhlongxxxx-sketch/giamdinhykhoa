@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Soạn Thảo Biên Bản</title>
+  <style>
+    * { box-sizing: border-box; font-family: "Segoe UI", sans-serif; }
+    body { margin: 0; padding: 12px; background: #f4f6f9; }
+    .container { max-width: 700px; margin: 0 auto; }
+    .card { background: #fff; padding: 15px; border-radius: 8px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+    select, textarea { width: 100%; padding: 10px; margin-top: 6px; border: 1px solid #ccc; border-radius: 6px; font-size: 16px; }
+    button { width: 100%; padding: 12px; margin-top: 10px; border: none; border-radius: 6px; color: #fff; font-weight: bold; cursor: pointer; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="card" style="display:flex; justify-content:space-between; align-items:center;">
+    <strong id="uname"></strong>
+    <div>
+      <button style="width:auto; padding:6px 12px; margin:0; background:#0d6efd;" onclick="syncData()">🔄 Đồng bộ</button>
+      <button style="width:auto; padding:6px 12px; margin:0; background:#6c757d;" onclick="logout()">Thoát</button>
+    </div>
+  </div>
+  <div id="work-area"></div>
+</div>
+<script src="db.js"></script>
+<script>
+const user = checkAuth("CREATOR");
+if (user) document.getElementById("uname").innerText = "✍️ " + user.n;
+window.onload = syncData;
+
+async function syncData() {
+  await loadFromGitHub();
+  const pending = db.records.filter(r => r.status === "Chờ lập biên bản" || r.status === "Trả lại sửa");
+  const area = document.getElementById("work-area");
+  if (!pending.length) return area.innerHTML = `<div class="card">Không có hồ sơ nào cần lập biên bản.</div>`;
+  
+  area.innerHTML = `
+    <div class="card">
+      <h3>✍️ Soạn Thảo Biên Bản</h3>
+      <select id="cr-rec" onchange="loadContent()">${pending.map(r => `<option value="${r.id}">${r.id} - ${r.name} (${r.status})</option>`).join('')}</select>
+      <div id="cr-note" style="color:#b80d14; font-weight:bold; margin-top:8px;"></div>
+      <select id="cr-tpl" onchange="loadContent()">${Object.keys(db.templates).map(k => `<option value="${k}">${k}</option>`).join('')}</select>
+      <textarea id="cr-text" rows="10" placeholder="Bấm micro trên bàn phím để đọc nội dung..."></textarea>
+      <button style="background:#6c757d;" onclick="saveMinute(false)">💾 Lưu tạm biên bản này</button>
+      <button style="background:#198754;" onclick="saveMinute(true)">🚀 Chuyển sang Kiểm tra</button>
+    </div>`;
+  loadContent();
+}
+
+function loadContent() {
+  const rec = db.records.find(r => r.id === document.getElementById('cr-rec').value);
+  const tpl = document.getElementById('cr-tpl').value;
+  document.getElementById('cr-note').innerText = rec.reviewNote ? "⚠️ Yêu cầu sửa: " + rec.reviewNote : "";
+  document.getElementById('cr-text').value = rec.minutes[tpl] || db.templates[tpl];
+}
+
+async function saveMinute(submit) {
+  const rec = db.records.find(r => r.id === document.getElementById('cr-rec').value);
+  const tpl = document.getElementById('cr-tpl').value;
+  rec.minutes[tpl] = document.getElementById('cr-text').value;
+  if (submit) { rec.status = "Chờ kiểm tra"; rec.reviewNote = ""; alert("Đã chuyển sang Kiểm tra!"); }
+  else alert("Đã lưu tạm " + tpl);
+  await saveDB(); syncData();
+}
+</script>
+</body>
+</html>
