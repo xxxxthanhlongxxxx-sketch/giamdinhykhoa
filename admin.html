@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quản Trị Hệ Thống</title>
+  <style>
+    * { box-sizing: border-box; font-family: "Segoe UI", sans-serif; }
+    body { margin: 0; padding: 12px; background: #f4f6f9; }
+    .container { max-width: 700px; margin: 0 auto; }
+    .card { background: #fff; padding: 15px; border-radius: 8px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+    input, select, textarea { width: 100%; padding: 10px; margin-top: 6px; border: 1px solid #ccc; border-radius: 6px; font-size: 15px; }
+    button { width: 100%; padding: 11px; margin-top: 10px; border: none; border-radius: 6px; background: #b80d14; color: #fff; font-weight: bold; cursor: pointer; }
+    .tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+    .tab-btn { flex: 1; background: #e9ecef; color: #333; margin-top: 0; }
+    .tab-btn.active { background: #b80d14; color: #fff; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="card" style="display:flex; justify-content:space-between; align-items:center;">
+    <strong id="uname"></strong>
+    <button style="width:auto; padding:6px 14px; margin:0; background:#6c757d;" onclick="logout()">Đăng xuất</button>
+  </div>
+  <div class="tabs">
+    <button class="tab-btn active" onclick="showTab('u', this)">👥 Tài khoản</button>
+    <button class="tab-btn" onclick="showTab('e', this)">📋 Loại hình</button>
+    <button class="tab-btn" onclick="showTab('t', this)">📄 Mẫu BB</button>
+  </div>
+  <div id="body"></div>
+</div>
+<script src="db.js"></script>
+<script>
+const user = checkAuth("ADMIN");
+if (user) document.getElementById("uname").innerText = "⚙️ " + user.n;
+window.onload = async () => { await loadFromGitHub(); showTab('u', document.querySelector('.tab-btn')); };
+
+function showTab(type, btn) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active');
+  const ab = document.getElementById('body');
+  if (type === 'u') {
+    let list = db.users.map((u, i) => `<div class="card"><b>${u.n}</b> (${u.u}) - ${u.r} ${u.u!=='admin'?`<button onclick="db.users.splice(${i},1);saveDB().then(()=>showTab('u',btn))">Xóa</button>`:''}</div>`).join('');
+    ab.innerHTML = `<div class="card"><h3>➕ Thêm Tài Khoản</h3><input id="au-n" placeholder="Họ tên"><input id="au-u" placeholder="Tên đăng nhập"><select id="au-r"><option value="RECEPTION">Đón tiếp</option><option value="CREATOR">Tạo biên bản</option><option value="REVIEWER">Kiểm tra</option></select><button onclick="db.users.push({n:document.getElementById('au-n').value,u:document.getElementById('au-u').value,p:'123',r:document.getElementById('au-r').value});saveDB().then(()=>showTab('u',btn))">Lưu tài khoản</button></div>${list}`;
+  } else if (type === 'e') {
+    let list = db.examTypes.map((e, i) => `<div class="card"><b>${e.name}</b> (${e.code} - ${e.days} ngày)<button onclick="db.examTypes.splice(${i},1);saveDB().then(()=>showTab('e',btn))">Xóa</button></div>`).join('');
+    ab.innerHTML = `<div class="card"><h3>➕ Thêm Loại Hình</h3><input id="ae-n" placeholder="Tên loại hình"><input id="ae-c" placeholder="Mã phiếu"><input id="ae-d" type="number" value="7"><input id="ae-note" placeholder="Lưu ý"><button onclick="db.examTypes.push({name:document.getElementById('ae-n').value,code:document.getElementById('ae-c').value,days:+document.getElementById('ae-d').value,note:document.getElementById('ae-note').value});saveDB().then(()=>showTab('e',btn))">Lưu loại hình</button></div>${list}`;
+  } else {
+    let list = Object.keys(db.templates).map(k => `<div class="card"><b>📄 ${k}</b><button onclick="delete db.templates['${k}'];saveDB().then(()=>showTab('t',btn))">Xóa mẫu</button></div>`).join('');
+    ab.innerHTML = `<div class="card"><h3>➕ Thêm Mẫu Biên Bản</h3><input id="at-n" placeholder="Tên mẫu"><textarea id="at-c" rows="4" placeholder="Nội dung mẫu..."></textarea><button onclick="db.templates[document.getElementById('at-n').value]=document.getElementById('at-c').value;saveDB().then(()=>showTab('t',btn))">Lưu mẫu</button></div>${list}`;
+  }
+}
+</script>
+</body>
+</html>
