@@ -8,7 +8,7 @@
     body { margin: 0; padding: 12px; background: #f4f6f9; }
     .container { max-width: 700px; margin: 0 auto; }
     .card { background: #fff; padding: 15px; border-radius: 8px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
-    input, select { width: 100%; padding: 10px; margin-top: 6px; border: 1px solid #ccc; border-radius: 6px; font-size: 16px; }
+    input, select, textarea { width: 100%; padding: 10px; margin-top: 6px; border: 1px solid #ccc; border-radius: 6px; font-size: 16px; }
     button { width: 100%; padding: 12px; margin-top: 12px; border: none; border-radius: 6px; background: #b80d14; color: #fff; font-weight: bold; cursor: pointer; }
   </style>
 </head>
@@ -25,7 +25,8 @@
     <h3>📋 Tiếp Nhận & Cấp Phiếu Hẹn</h3>
     <input id="rec-name" placeholder="Họ và tên đối tượng (Dùng micro để nói)...">
     <input id="rec-cccd" placeholder="Số CCCD...">
-    <select id="rec-type"></select>
+    <select id="rec-type" onchange="loadReceptionTpl()"></select>
+    <textarea id="rec-tpl" rows="4" placeholder="Nội dung phiếu tiếp đón..."></textarea>
     <button onclick="addRecord()">💾 Lưu & Xuất Phiếu Hẹn</button>
     <div id="phieu-hen" style="margin-top:12px;"></div>
   </div>
@@ -40,8 +41,14 @@ window.onload = syncData;
 async function syncData() {
   await loadFromGitHub();
   document.getElementById("rec-type").innerHTML = db.examTypes.map((e, i) => `<option value="${i}">${e.name}</option>`).join('');
+  loadReceptionTpl();
   document.getElementById("rec-list").innerHTML = `<h3>🗂️ Hồ sơ đã nhận (${db.records.length})</h3>` + 
     db.records.map(r => `<div class="card"><b>${r.id} - ${r.name}</b><br><small>${r.type} | Hẹn: ${r.date} | <b>${r.status}</b></small></div>`).join('');
+}
+
+function loadReceptionTpl() {
+  const ex = db.examTypes[document.getElementById('rec-type').value];
+  if (ex) document.getElementById('rec-tpl').value = ex.tiepDon || "";
 }
 
 async function addRecord() {
@@ -51,9 +58,10 @@ async function addRecord() {
   const d = new Date(); d.setDate(d.getDate() + ex.days);
   const dateStr = d.toLocaleDateString('vi-VN');
   const id = "HS-" + String(db.records.length + 1).padStart(3, '0');
-  db.records.push({ id, name, cccd: document.getElementById('rec-cccd').value, type: ex.name, code: ex.code, date: dateStr, note: ex.note, status: "Chờ lập biên bản", minutes: {}, reviewNote: "" });
+  const phieuText = document.getElementById('rec-tpl').value;
+  db.records.push({ id, name, cccd: document.getElementById('rec-cccd').value, type: ex.name, code: ex.code, date: dateStr, note: ex.note, phieuTiepDon: phieuText, status: "Chờ lập biên bản", minutes: {}, reviewNote: "" });
   await saveDB();
-  document.getElementById('phieu-hen').innerHTML = `<div style="background:#ffeaea; padding:12px; border-radius:8px;"><b>PHIẾU HẸN (${ex.code})</b><br>Họ tên: <b>${name}</b><br>Ngày hẹn: <b>${dateStr}</b><br>Lưu ý: ${ex.note}</div>`;
+  document.getElementById('phieu-hen').innerHTML = `<div style="background:#ffeaea; padding:12px; border-radius:8px; white-space:pre-wrap;"><b>PHIẾU HẸN (${ex.code})</b>\nHọ tên: <b>${name}</b> | Hẹn: <b>${dateStr}</b>\n${phieuText}</div>`;
   document.getElementById('rec-name').value = "";
   syncData();
 }
