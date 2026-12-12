@@ -277,7 +277,7 @@ function runMatrixTransition(onComplete) {
     }
   }, 45);
   
-  // Chạy hiệu ứng mưa chữ trong 1.8 giây rồi từ từ sáng lên giao diện chính
+  // Chạy hiệu ứng mưa chữ trong 3 giây rồi từ từ sáng lên giao diện chính
   setTimeout(() => {
     onComplete();
     canvas.classList.add('fade-out');
@@ -285,7 +285,7 @@ function runMatrixTransition(onComplete) {
       clearInterval(interval);
       canvas.classList.add('hidden');
     }, 800);
-  }, 1800);
+  }, 3000);
 }
  
 function doLogout() {
