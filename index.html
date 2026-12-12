@@ -3,379 +3,85 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Quản Lý Giám Định Y Khoa</title>
+  <title>Đăng Nhập - Giám Định Y Khoa</title>
   <style>
-    * { box-sizing: border-box; font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
-    body, html { margin: 0; padding: 0; height: 100%; background: #f4f6f9; color: #222; }
-    
-    /* Màn hình đăng nhập trên máy tính */
-    .login-wrapper {
-      display: flex !important;
-      flex-direction: row !important;
-      min-height: 100vh;
-      width: 100%;
-      position: relative;
-      overflow: hidden;
-      background: url('nen.jpg') center center / cover no-repeat;
-    }
-    .login-left {
-      width: 52%; /* Cột tàng hình chiếm 52% bên trái để nhường chỗ cho chữ và ống nghe */
-      flex-shrink: 0;
-    }
-    .login-right {
-      width: 48%;
-      display: flex;
-      align-items: center;
-      justify-content: flex-start; /* Nằm gọn trong ô màu vàng bạn đã đánh dấu */
-      padding: 20px;
-      animation: fadeIn 0.8s ease-out;
-    }
-    .login-box {
-      background: #fff; width: 100%; max-width: 380px; padding: 32px 28px;
-      border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.12); text-align: center;
-    }
-    .login-box h2 { margin: 0 0 22px; font-size: 20px; color: #222; letter-spacing: 0.5px; }
-    
+    * { box-sizing: border-box; font-family: "Segoe UI", Roboto, sans-serif; }
+    body, html { margin: 0; padding: 0; height: 100%; overflow: hidden; }
+    .login-wrapper { display: flex; min-height: 100vh; width: 100%; background: url('nen.jpg') center center / cover no-repeat; }
+    .login-left { width: 52%; flex-shrink: 0; }
+    .login-right { width: 48%; display: flex; align-items: center; justify-content: flex-start; padding: 20px; }
+    .login-box { background: #fff; width: 100%; max-width: 380px; padding: 32px 28px; border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.15); text-align: center; }
+    .login-box h2 { margin: 0 0 22px; font-size: 20px; color: #222; }
     .input-group { display: flex; margin-bottom: 16px; border: 1px solid #ccc; border-radius: 4px; overflow: hidden; }
-    .input-group:focus-within { border-color: #c61017; box-shadow: 0 0 0 2px rgba(198,16,23,0.15); }
-    .input-icon {
-      background: #b80d14; color: #fff; width: 42px; display: flex; align-items: center; justify-content: center; font-size: 16px;
-    }
+    .input-icon { background: #b80d14; color: #fff; width: 42px; display: flex; align-items: center; justify-content: center; }
     .input-group input { border: none; padding: 11px 12px; width: 100%; font-size: 15px; outline: none; }
-    
-    .btn-red {
-      width: 100%; padding: 12px; background: #b80d14; color: #fff; border: none; border-radius: 4px;
-      font-size: 15px; font-weight: bold; cursor: pointer; transition: 0.25s; text-transform: uppercase;
-    }
-    .btn-red:hover { background: #8f080e; transform: translateY(-1px); }
-
-    /* Giao diện bên trong sau khi đăng nhập */
-    .app-container { max-width: 720px; margin: 0 auto; padding: 12px; }
-    .card { background: #fff; border-radius: 8px; padding: 15px; margin-bottom: 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
-    .card h3 { margin-top: 0; color: #b80d14; }
-    .app-input, .app-select, .app-textarea { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 6px; font-size: 16px; margin-top: 4px; }
-    label { display: block; font-weight: 600; margin-top: 10px; font-size: 14px; }
-    .btn { width: 100%; padding: 11px; margin-top: 10px; border: none; border-radius: 6px; font-size: 15px; font-weight: bold; cursor: pointer; background: #b80d14; color: #fff; }
-    .btn.sec { background: #e9ecef; color: #333; }
-    .btn.ok { background: #198754; }
-    .btn.warn { background: #ffc107; color: #000; }
-    .tabs { display: flex; gap: 6px; margin-bottom: 12px; }
-    .tab-btn { flex: 1; padding: 10px 6px; background: #e9ecef; color: #333; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; }
-    .tab-btn.active { background: #b80d14; color: #fff; }
-    .badge { padding: 3px 8px; border-radius: 10px; font-size: 12px; background: #ffeaea; color: #b80d14; font-weight: bold; }
+    .btn-red { width: 100%; padding: 12px; background: #b80d14; color: #fff; border: none; border-radius: 4px; font-size: 15px; font-weight: bold; cursor: pointer; }
+    .btn-red:hover { background: #8f080e; }
+    #matrix-overlay { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: #000; z-index: 9999; transition: opacity 0.6s; pointer-events: none; }
     .hidden { display: none !important; }
-
-    @keyframes fadeIn { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
-
-    /* Giao diện riêng khi mở trên điện thoại */
     @media (max-width: 768px) {
-      .login-wrapper {
-        flex-direction: column !important;
-        background: url('nen-dt.jpg') top center / cover no-repeat;
-      }
+      .login-wrapper { flex-direction: column; background: url('nen-dt.jpg') top center / cover no-repeat; }
       .login-left { width: 100%; min-height: 240px; }
-      .login-right { width: 100%; justify-content: center; align-items: flex-start; padding: 10px 16px 30px; }
-    }
-      #matrix-overlay {
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100vw;
-      height: 100vh;
-      background: #000;
-      z-index: 9999;
-      opacity: 1;
-      transition: opacity 0.8s ease-out;
-      pointer-events: none;
-    }
-    #matrix-overlay.fade-out {
-      opacity: 0;
+      .login-right { width: 100%; justify-content: center; align-items: flex-start; padding: 10px 16px; }
     }
   </style>
 </head>
 <body>
 <canvas id="matrix-overlay" class="hidden"></canvas>
-
-<div id="login-screen" class="login-wrapper">
+<div class="login-wrapper">
   <div class="login-left"></div>
   <div class="login-right">
-    <div class="login-box">
+    <form class="login-box" onsubmit="event.preventDefault(); doLogin();">
       <h2>ĐĂNG NHẬP</h2>
-      <div class="input-group">
-        <div class="input-icon">👤</div>
-        <input type="text" id="login-user" placeholder="Tài khoản">
-      </div>
-      <div class="input-group">
-        <div class="input-icon">🔒</div>
-        <input type="password" id="login-pass" placeholder="Mật khẩu">
-      </div>
-      <button class="btn-red" onclick="doLogin()">ĐĂNG NHẬP</button>
-      <p style="font-size:12px; color:#888; margin-top:14px;">Mặc định: admin / tiepnhan / bienban / kiemtra (Pass: 123)</p>
-    </div>
+      <div class="input-group"><div class="input-icon">👤</div><input type="text" id="u" placeholder="Tài khoản" required></div>
+      <div class="input-group"><div class="input-icon">🔒</div><input type="password" id="p" placeholder="Mật khẩu" required></div>
+      <button type="submit" class="btn-red">ĐĂNG NHẬP</button>
+    </form>
   </div>
 </div>
 
-<div id="main-screen" class="app-container hidden">
-  <div class="card" style="display:flex; justify-content:space-between; align-items:center;">
-    <div><strong id="user-display"></strong> <span id="role-display" class="badge"></span></div>
-    <button class="btn sec" style="width:auto; padding:6px 14px; margin:0;" onclick="doLogout()">Đăng xuất</button>
-  </div>
-  <div id="app-content"></div>
-</div>
-
+<script src="db.js"></script>
 <script>
-const GH_CONFIG = {
-  owner: "xxxxthanhlongxxxx-sketch",
-  repo: "gdyk-data",
-  path: "database.json",
-  token: "ghp_OMVVUiKZwb3ygrV23"+"PArY9QBRG8MkU3NfzCV"
-};
-
-let db = {
-  users: [
-    { u: "admin", p: "123", r: "ADMIN", n: "Quản trị viên" },
-    { u: "tiepnhan", p: "123", r: "RECEPTION", n: "Cán bộ Đón tiếp" },
-    { u: "bienban", p: "123", r: "CREATOR", n: "Thư ký Biên bản" },
-    { u: "kiemtra", p: "123", r: "REVIEWER", n: "Cán bộ Kiểm tra" }
-  ],
-  examTypes: [
-    { name: "01. Giám định Tai nạn lao động", code: "PH-TNLĐ", days: 10, note: "Biên bản điều tra TNLĐ & Giấy ra viện." },
-    { name: "02. Giám định Bệnh nghề nghiệp", code: "PH-BNN", days: 15, note: "Hồ sơ vệ sinh lao động & Phiếu khám BNN." },
-    { name: "03. Giám định Khả năng lao động", code: "PH-KHLĐ", days: 7, note: "Giấy giới thiệu BHXH & Hồ sơ bệnh án." },
-    { name: "04. Giám định Người khuyết tật", code: "PH-NKT", days: 7, note: "Giấy giới thiệu UBND xã/phường & CCCD." },
-    { name: "05. Giám định Thương binh", code: "PH-TB", days: 15, note: "Giấy chứng nhận bị thương & Hồ sơ NCC." },
-    { name: "06. Giám định Chất độc hóa học", code: "PH-CĐHH", days: 15, note: "Giấy tờ chứng minh tham gia kháng chiến." },
-    { name: "07. Giám định Tuất", code: "PH-TUẤT", days: 7, note: "Giấy giới thiệu BHXH & Hồ sơ bệnh lý." },
-    { name: "08. Giám định BHXH một lần", code: "PH-BHXH1L", days: 5, note: "Tóm tắt hồ sơ bệnh án hoặc Giấy ra viện." },
-    { name: "09. Giám định Bệnh binh", code: "PH-BB", days: 15, note: "Hồ sơ bệnh binh & Giấy giới thiệu Sở LĐTBXH." },
-    { name: "10. Giám định Tổng hợp", code: "PH-TH", days: 15, note: "Toàn bộ hồ sơ giám định các lần trước." },
-    { name: "11. Giám định Theo yêu cầu", code: "PH-YC", days: 7, note: "Đơn đề nghị giám định & CCCD bản gốc." }
-  ],
-  templates: {
-    "Biên bản Hội chẩn": "CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM\nĐộc lập - Tự do - Hạnh phúc\n---\nBIÊN BẢN HỘI CHẨN CHUYÊN MÔN\n1. Thành phần:...\n2. Tóm tắt bệnh án:...\n3. Kết luận:...",
-    "Biên bản Hội đồng": "BIÊN BẢN HỌP HỘI ĐỒNG GIÁM ĐỊNH Y KHOA\n1. Chủ tịch Hội đồng:...\n2. Các ủy viên:...\n3. Biểu quyết:...",
-    "Biên bản Giám định Y khoa": "BIÊN BẢN GIÁM ĐỊNH Y KHOA\n1. Họ tên:...\n2. Tình trạng bệnh lý:...\n3. Tỷ lệ tổn thương cơ thể: ...%"
-  },
-  records: []
-};
-
-let currentUser = null;
-let fileSha = "";
-
-// Tải dữ liệu mới nhất từ GitHub
-async function loadFromGitHub() {
-  try {
-    const url = `https://api.github.com/repos/${GH_CONFIG.owner}/${GH_CONFIG.repo}/contents/${GH_CONFIG.path}?t=${Date.now()}`;
-    const res = await fetch(url, {
-      headers: { "Authorization": `Bearer ${GH_CONFIG.token}`, "Accept": "application/vnd.github.v3+json" }
-    });
-    if (!res.ok) return;
-    const data = await res.json();
-    fileSha = data.sha;
-    const decoded = decodeURIComponent(escape(atob(data.content.replace(/\n/g, ""))));
-    const parsed = JSON.parse(decoded);
-    if (parsed && parsed.users) db = parsed;
-    else await saveDB(); // Đẩy dữ liệu mặc định lên GitHub nếu file còn trống
-  } catch (e) { console.error("Lỗi tải GitHub:", e); }
-}
-
-// Lưu dữ liệu lên GitHub
-async function saveDB() {
-  try {
-    await loadLatestSha(); // Luôn lấy SHA mới nhất để tránh xung đột giữa nhiều máy
-    const url = `https://api.github.com/repos/${GH_CONFIG.owner}/${GH_CONFIG.repo}/contents/${GH_CONFIG.path}`;
-    const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(db, null, 2))));
-    const res = await fetch(url, {
-      method: "PUT",
-      headers: { "Authorization": `Bearer ${GH_CONFIG.token}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ message: "Cập nhật dữ liệu GDYK", content: encoded, sha: fileSha })
-    });
-    if (res.ok) {
-      const result = await res.json();
-      fileSha = result.content.sha;
-    } else {
-      alert("Lỗi lưu dữ liệu lên GitHub! Kiểm tra lại mã Token.");
-    }
-  } catch (e) { alert("Không có kết nối mạng để lưu lên GitHub!"); }
-}
-
-async function loadLatestSha() {
-  const url = `https://api.github.com/repos/${GH_CONFIG.owner}/${GH_CONFIG.repo}/contents/${GH_CONFIG.path}?t=${Date.now()}`;
-  const res = await fetch(url, { headers: { "Authorization": `Bearer ${GH_CONFIG.token}` } });
-  if (res.ok) { const d = await res.json(); fileSha = d.sha; }
-}
-
-// Tự động đồng bộ dữ liệu ngay khi mở trang web
 window.onload = async () => { await loadFromGitHub(); };
 
 function doLogin() {
-  const u = document.getElementById('login-user').value.trim();
-  const p = document.getElementById('login-pass').value.trim();
+  const u = document.getElementById('u').value.trim();
+  const p = document.getElementById('p').value.trim();
   const found = db.users.find(x => x.u === u && x.p === p);
   if (!found) return alert("Sai tên đăng nhập hoặc mật khẩu!");
   
-  currentUser = found;
-  document.getElementById('user-display').innerText = found.n;
-  document.getElementById('role-display').innerText = found.r;
+  sessionStorage.setItem("gdyk_user", JSON.stringify(found));
+  const pages = { ADMIN: "admin.html", RECEPTION: "tiepdon.html", CREATOR: "bienban.html", REVIEWER: "kiemtra.html" };
   
-  runMatrixTransition(() => {
-    document.getElementById('login-screen').classList.add('hidden');
-    document.getElementById('main-screen').classList.remove('hidden');
-    renderApp();
-  });
+  runMatrixTransition(() => { window.location.href = pages[found.r]; });
 }
 
 function runMatrixTransition(onComplete) {
   const canvas = document.getElementById('matrix-overlay');
   const ctx = canvas.getContext('2d');
-  canvas.classList.remove('hidden', 'fade-out');
-  
-  canvas.width = window.innerWidth;
-  canvas.height = window.innerHeight;
-  
-  const chars = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZｦｱｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜﾝ";
-  const fontSize = 16;
-  const columnWidth = 28; // Giãn khoảng cách cột rộng ra để mưa thưa, thoáng mắt
-  const columns = Math.floor(canvas.width / columnWidth);
-  
-  // Khởi tạo vị trí ngẫu nhiên (âm) để các giọt mưa rơi lệch nhịp nhau
-  const drops = Array.from({ length: columns }, () => Math.floor(Math.random() * -35));
-  
-  ctx.fillStyle = "#000";
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  canvas.classList.remove('hidden');
+  canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+  const chars = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZｦｱｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄ";
+  const fontSize = 16, colW = 28, cols = Math.floor(canvas.width / colW);
+  const drops = Array.from({ length: cols }, () => Math.floor(Math.random() * -35));
+  ctx.fillStyle = "#000"; ctx.fillRect(0, 0, canvas.width, canvas.height);
   
   const interval = setInterval(() => {
-    // Đuôi mưa mờ dần mượt mà
-    ctx.fillStyle = "rgba(0, 0, 0, 0.06)";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    
+    ctx.fillStyle = "rgba(0, 0, 0, 0.06)"; ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.font = "bold " + fontSize + "px monospace";
-    
     for (let i = 0; i < drops.length; i++) {
       if (drops[i] >= 0) {
         const text = chars[Math.floor(Math.random() * chars.length)];
-        const x = i * columnWidth;
-        const y = drops[i] * fontSize;
-        
-        // Đầu giọt mưa sáng trắng
-        ctx.fillStyle = "#e8ffe8";
-        ctx.fillText(text, x, y);
-        
-        // Ký tự ngay phía trên chuyển sang xanh lá
-        if (drops[i] > 1) {
-          const prevText = chars[Math.floor(Math.random() * chars.length)];
-          ctx.fillStyle = "#00e639";
-          ctx.fillText(prevText, x, (drops[i] - 1) * fontSize);
-        }
+        ctx.fillStyle = "#e8ffe8"; ctx.fillText(text, i * colW, drops[i] * fontSize);
+        if (drops[i] > 1) { ctx.fillStyle = "#00e639"; ctx.fillText(chars[Math.floor(Math.random() * chars.length)], i * colW, (drops[i] - 1) * fontSize); }
       }
-      
-      // Khi chạm đáy màn hình, tạo độ trễ ngẫu nhiên trước khi rơi giọt mới
-      if (drops[i] * fontSize > canvas.height && Math.random() > 0.96) {
-        drops[i] = Math.floor(Math.random() * -15);
-      }
+      if (drops[i] * fontSize > canvas.height && Math.random() > 0.96) drops[i] = Math.floor(Math.random() * -15);
       drops[i]++;
     }
   }, 45);
   
-  // Chạy hiệu ứng mưa chữ trong 3 giây rồi từ từ sáng lên giao diện chính
-  setTimeout(() => {
-    onComplete();
-    canvas.classList.add('fade-out');
-    setTimeout(() => {
-      clearInterval(interval);
-      canvas.classList.add('hidden');
-    }, 800);
-  }, 3000);
-}
- 
-function doLogout() {
-  currentUser = null;
-  document.getElementById('login-screen').classList.remove('hidden');
-  document.getElementById('main-screen').classList.add('hidden');
-}
-
-function renderApp() {
-  const box = document.getElementById('app-content');
-  if (currentUser.r === "ADMIN") {
-    box.innerHTML = `<div class="tabs"><button class="tab-btn active" onclick="showAdminTab('u', this)">👥 Tài khoản</button><button class="tab-btn" onclick="showAdminTab('e', this)">📋 Loại hình</button><button class="tab-btn" onclick="showAdminTab('t', this)">📄 Mẫu BB</button></div><div id="admin-body"></div>`;
-    showAdminTab('u', box.querySelector('.tab-btn'));
-  } else if (currentUser.r === "RECEPTION") {
-    let opts = db.examTypes.map((e, i) => `<option value="${i}">${e.name}</option>`).join('');
-    let list = db.records.map(r => `<div class="card"><strong>${r.id} - ${r.name}</strong><br><small>${r.type} | Hẹn: ${r.date} | <span class="badge">${r.status}</span></small></div>`).join('');
-    box.innerHTML = `<div class="card"><h3>📋 Tiếp Nhận & Cấp Phiếu Hẹn</h3><label>Họ tên đối tượng (Bấm micro để nói):</label><input class="app-input" id="rec-name"><label>Số CCCD:</label><input class="app-input" id="rec-cccd"><label>Loại hình giám định:</label><select class="app-select" id="rec-type">${opts}</select><button class="btn" onclick="addRecord()">💾 Lưu & Xuất Phiếu Hẹn</button><div id="phieu-hen-box" style="margin-top:12px;"></div></div><h3>🗂️ Hồ sơ đã tiếp nhận (${db.records.length})</h3>${list}`;
-  } else if (currentUser.r === "CREATOR") {
-    let pending = db.records.filter(r => r.status === "Chờ lập biên bản" || r.status === "Trả lại sửa");
-    if (!pending.length) return box.innerHTML = `<div class="card">Không có hồ sơ nào cần lập biên bản.</div>`;
-    let recOpts = pending.map(r => `<option value="${r.id}">${r.id} - ${r.name} (${r.status})</option>`).join('');
-    let tplOpts = Object.keys(db.templates).map(k => `<option value="${k}">${k}</option>`).join('');
-    box.innerHTML = `<div class="card"><h3>✍️ Soạn Thảo Biên Bản</h3><label>Chọn hồ sơ:</label><select class="app-select" id="cr-rec" onchange="loadMinuteContent()">${recOpts}</select><div id="cr-note" style="color:#b80d14; font-weight:bold; margin-top:8px;"></div><label>Chọn loại biên bản:</label><select class="app-select" id="cr-tpl" onchange="loadMinuteContent()">${tplOpts}</select><label>Nội dung (Bấm micro bàn phím để đọc):</label><textarea class="app-textarea" id="cr-text" rows="8"></textarea><button class="btn sec" onclick="saveMinute(false)">💾 Lưu tạm</button><button class="btn ok" onclick="saveMinute(true)">🚀 Chuyển sang Kiểm tra</button></div>`;
-    loadMinuteContent();
-  } else if (currentUser.r === "REVIEWER") {
-    let rev = db.records.filter(r => r.status === "Chờ kiểm tra");
-    if (!rev.length) return box.innerHTML = `<div class="card">Không có hồ sơ nào đang chờ kiểm tra.</div>`;
-    let recOpts = rev.map(r => `<option value="${r.id}">${r.id} - ${r.name}</option>`).join('');
-    box.innerHTML = `<div class="card"><h3>🔍 Kiểm Tra & Phê Duyệt</h3><label>Chọn hồ sơ:</label><select class="app-select" id="rv-rec" onchange="loadReviewContent()">${recOpts}</select><div id="rv-details" style="margin-top:10px;"></div><label>Ghi chú trả lại (nếu có sai sót):</label><input class="app-input" id="rv-note"><button class="btn warn" onclick="reviewAction(false)">↩️ Trả lại Tạo biên bản</button><button class="btn ok" onclick="reviewAction(true)">✅ Phê duyệt hoàn tất</button></div>`;
-    loadReviewContent();
-  }
-}
-
-function showAdminTab(type, btn) {
-  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active');
-  const ab = document.getElementById('admin-body');
-  if (type === 'u') {
-    let list = db.users.map((u, i) => `<div class="card"><strong>${u.n}</strong> (${u.u}) - <span class="badge">${u.r}</span> ${u.u!=='admin'?`<button class="btn" onclick="db.users.splice(${i},1);saveDB();showAdminTab('u',document.querySelector('.tab-btn'))">Xóa</button>`:''}</div>`).join('');
-    ab.innerHTML = `<div class="card"><h3>➕ Thêm Tài Khoản</h3><input class="app-input" id="au-n" placeholder="Họ tên"><input class="app-input" id="au-u" placeholder="Tên đăng nhập"><select class="app-select" id="au-r"><option value="RECEPTION">Đón tiếp</option><option value="CREATOR">Tạo biên bản</option><option value="REVIEWER">Kiểm tra</option></select><button class="btn" onclick="db.users.push({n:document.getElementById('au-n').value,u:document.getElementById('au-u').value,p:'123',r:document.getElementById('au-r').value});saveDB();showAdminTab('u',document.querySelector('.tab-btn'))">Lưu tài khoản</button></div>${list}`;
-  } else if (type === 'e') {
-    let list = db.examTypes.map((e, i) => `<div class="card"><strong>${e.name}</strong><br><small>Mã: ${e.code} | Hẹn: ${e.days} ngày</small><button class="btn" onclick="db.examTypes.splice(${i},1);saveDB();showAdminTab('e',document.querySelectorAll('.tab-btn')[1])">Xóa</button></div>`).join('');
-    ab.innerHTML = `<div class="card"><h3>➕ Thêm Loại Hình</h3><input class="app-input" id="ae-n" placeholder="Tên loại hình"><input class="app-input" id="ae-c" placeholder="Mã phiếu"><input class="app-input" id="ae-d" type="number" value="7"><input class="app-input" id="ae-note" placeholder="Lưu ý"><button class="btn" onclick="db.examTypes.push({name:document.getElementById('ae-n').value,code:document.getElementById('ae-c').value,days:+document.getElementById('ae-d').value,note:document.getElementById('ae-note').value});saveDB();showAdminTab('e',document.querySelectorAll('.tab-btn')[1])">Lưu loại hình</button></div>${list}`;
-  } else {
-    let list = Object.keys(db.templates).map(k => `<div class="card"><strong>📄 ${k}</strong><button class="btn" onclick="delete db.templates['${k}'];saveDB();showAdminTab('t',document.querySelectorAll('.tab-btn')[2])">Xóa mẫu</button></div>`).join('');
-    ab.innerHTML = `<div class="card"><h3>➕ Thêm Mẫu Biên Bản</h3><input class="app-input" id="at-n" placeholder="Tên mẫu"><textarea class="app-textarea" id="at-c" rows="4" placeholder="Nội dung khung mẫu..."></textarea><button class="btn" onclick="db.templates[document.getElementById('at-n').value]=document.getElementById('at-c').value;saveDB();showAdminTab('t',document.querySelectorAll('.tab-btn')[2])">Lưu mẫu</button></div>${list}`;
-  }
-}
-
-function addRecord() {
-  const name = document.getElementById('rec-name').value.trim();
-  if (!name) return alert("Vui lòng nhập họ tên!");
-  const ex = db.examTypes[document.getElementById('rec-type').value];
-  const d = new Date(); d.setDate(d.getDate() + ex.days);
-  const dateStr = d.toLocaleDateString('vi-VN');
-  const id = "HS-" + String(db.records.length + 1).padStart(3, '0');
-  db.records.push({ id, name, cccd: document.getElementById('rec-cccd').value, type: ex.name, code: ex.code, date: dateStr, note: ex.note, status: "Chờ lập biên bản", minutes: {}, reviewNote: "" });
-  saveDB(); renderApp();
-  document.getElementById('phieu-hen-box').innerHTML = `<div style="background:#ffeaea; padding:12px; border-radius:8px;"><strong>PHIẾU HẸN (${ex.code})</strong><br>Họ tên: <b>${name}</b><br>Ngày hẹn trả KQ: <b>${dateStr}</b><br>Lưu ý: ${ex.note}</div>`;
-}
-
-function loadMinuteContent() {
-  const rec = db.records.find(r => r.id === document.getElementById('cr-rec').value);
-  const tpl = document.getElementById('cr-tpl').value;
-  document.getElementById('cr-note').innerText = rec.reviewNote ? "⚠️ Yêu cầu sửa: " + rec.reviewNote : "";
-  document.getElementById('cr-text').value = rec.minutes[tpl] || db.templates[tpl];
-}
-
-function saveMinute(submit) {
-  const rec = db.records.find(r => r.id === document.getElementById('cr-rec').value);
-  const tpl = document.getElementById('cr-tpl').value;
-  rec.minutes[tpl] = document.getElementById('cr-text').value;
-  if (submit) { rec.status = "Chờ kiểm tra"; rec.reviewNote = ""; alert("Đã chuyển sang Kiểm tra!"); }
-  else alert("Đã lưu tạm " + tpl);
-  saveDB(); renderApp();
-}
-
-function loadReviewContent() {
-  const rec = db.records.find(r => r.id === document.getElementById('rv-rec').value);
-  let html = `<p><b>Đối tượng:</b> ${rec.name} (${rec.type})</p>`;
-  for (let k in rec.minutes) html += `<div style="background:#f8f9fa; padding:10px; border-radius:6px; margin-bottom:8px; white-space:pre-wrap;"><strong>📄 ${k}:</strong>\n${rec.minutes[k]}</div>`;
-  document.getElementById('rv-details').innerHTML = html;
-}
-
-function reviewAction(approve) {
-  const rec = db.records.find(r => r.id === document.getElementById('rv-rec').value);
-  if (approve) { rec.status = "Hoàn tất"; alert("Đã phê duyệt hồ sơ!"); }
-  else { rec.status = "Trả lại sửa"; rec.reviewNote = document.getElementById('rv-note').value || "Cần rà soát lại."; alert("Đã trả lại cho bộ phận Tạo biên bản!"); }
-  saveDB(); renderApp();
+  setTimeout(() => { clearInterval(interval); onComplete(); }, 1600);
 }
 </script>
 </body>
 </html>
-
