@@ -76,7 +76,7 @@
       .login-left { width: 100%; min-height: 240px; }
       .login-right { width: 100%; justify-content: center; align-items: flex-start; padding: 10px 16px 30px; }
     }
-        #matrix-overlay {
+      #matrix-overlay {
       position: fixed;
       top: 0;
       left: 0;
@@ -287,17 +287,7 @@ function runMatrixTransition(onComplete) {
     }, 800);
   }, 1800);
 }
-  // Chạy hiệu ứng chữ rơi trong 1.6 giây, sau đó mờ dần để hiện trang chính
-  setTimeout(() => {
-    onComplete();
-    canvas.classList.add('fade-out');
-    setTimeout(() => {
-      clearInterval(interval);
-      canvas.classList.add('hidden');
-    }, 800);
-  }, 1600);
-}
-
+ 
 function doLogout() {
   currentUser = null;
   document.getElementById('login-screen').classList.remove('hidden');
