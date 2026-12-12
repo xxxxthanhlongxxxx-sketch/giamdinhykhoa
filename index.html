@@ -233,31 +233,60 @@ function runMatrixTransition(onComplete) {
   canvas.width = window.innerWidth;
   canvas.height = window.innerHeight;
   
-  const chars = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZĐYKHOAKHANHHOA";
+  const chars = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZｦｱｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜﾝ";
   const fontSize = 16;
-  const columns = Math.floor(canvas.width / fontSize);
-  const drops = Array(columns).fill(1);
+  const columnWidth = 28; // Giãn khoảng cách cột rộng ra để mưa thưa, thoáng mắt
+  const columns = Math.floor(canvas.width / columnWidth);
+  
+  // Khởi tạo vị trí ngẫu nhiên (âm) để các giọt mưa rơi lệch nhịp nhau
+  const drops = Array.from({ length: columns }, () => Math.floor(Math.random() * -35));
   
   ctx.fillStyle = "#000";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   
   const interval = setInterval(() => {
-    ctx.fillStyle = "rgba(0, 0, 0, 0.08)";
+    // Đuôi mưa mờ dần mượt mà
+    ctx.fillStyle = "rgba(0, 0, 0, 0.06)";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     
-    ctx.fillStyle = "#0F0";
-    ctx.font = fontSize + "px monospace";
+    ctx.font = "bold " + fontSize + "px monospace";
     
     for (let i = 0; i < drops.length; i++) {
-      const text = chars[Math.floor(Math.random() * chars.length)];
-      ctx.fillText(text, i * fontSize, drops[i] * fontSize);
-      if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
-        drops[i] = 0;
+      if (drops[i] >= 0) {
+        const text = chars[Math.floor(Math.random() * chars.length)];
+        const x = i * columnWidth;
+        const y = drops[i] * fontSize;
+        
+        // Đầu giọt mưa sáng trắng
+        ctx.fillStyle = "#e8ffe8";
+        ctx.fillText(text, x, y);
+        
+        // Ký tự ngay phía trên chuyển sang xanh lá
+        if (drops[i] > 1) {
+          const prevText = chars[Math.floor(Math.random() * chars.length)];
+          ctx.fillStyle = "#00e639";
+          ctx.fillText(prevText, x, (drops[i] - 1) * fontSize);
+        }
+      }
+      
+      // Khi chạm đáy màn hình, tạo độ trễ ngẫu nhiên trước khi rơi giọt mới
+      if (drops[i] * fontSize > canvas.height && Math.random() > 0.96) {
+        drops[i] = Math.floor(Math.random() * -15);
       }
       drops[i]++;
     }
-  }, 33);
+  }, 45);
   
+  // Chạy hiệu ứng mưa chữ trong 1.8 giây rồi từ từ sáng lên giao diện chính
+  setTimeout(() => {
+    onComplete();
+    canvas.classList.add('fade-out');
+    setTimeout(() => {
+      clearInterval(interval);
+      canvas.classList.add('hidden');
+    }, 800);
+  }, 1800);
+}
   // Chạy hiệu ứng chữ rơi trong 1.6 giây, sau đó mờ dần để hiện trang chính
   setTimeout(() => {
     onComplete();
