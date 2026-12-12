@@ -6,10 +6,12 @@
   <style>
     * { box-sizing: border-box; font-family: "Segoe UI", sans-serif; }
     body { margin: 0; padding: 12px; background: #f4f6f9; }
-    .container { max-width: 700px; margin: 0 auto; }
+    .container { max-width: 720px; margin: 0 auto; }
     .card { background: #fff; padding: 15px; border-radius: 8px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
-    input, select, textarea { width: 100%; padding: 10px; margin-top: 6px; border: 1px solid #ccc; border-radius: 6px; font-size: 15px; }
+    label { display: block; font-weight: 600; margin-top: 10px; font-size: 13px; color: #333; }
+    input, select, textarea { width: 100%; padding: 10px; margin-top: 4px; border: 1px solid #ccc; border-radius: 6px; font-size: 15px; }
     button { width: 100%; padding: 11px; margin-top: 10px; border: none; border-radius: 6px; background: #b80d14; color: #fff; font-weight: bold; cursor: pointer; }
+    button.sec { background: #0d6efd; }
     .tabs { display: flex; gap: 6px; margin-bottom: 12px; }
     .tab-btn { flex: 1; background: #e9ecef; color: #333; margin-top: 0; }
     .tab-btn.active { background: #b80d14; color: #fff; }
@@ -23,8 +25,7 @@
   </div>
   <div class="tabs">
     <button class="tab-btn active" onclick="showTab('u', this)">👥 Tài khoản</button>
-    <button class="tab-btn" onclick="showTab('e', this)">📋 Loại hình</button>
-    <button class="tab-btn" onclick="showTab('t', this)">📄 Mẫu BB</button>
+    <button class="tab-btn" onclick="showTab('e', this)">📋 Loại hình & Biểu mẫu</button>
   </div>
   <div id="body"></div>
 </div>
@@ -39,14 +40,83 @@ function showTab(type, btn) {
   const ab = document.getElementById('body');
   if (type === 'u') {
     let list = db.users.map((u, i) => `<div class="card"><b>${u.n}</b> (${u.u}) - ${u.r} ${u.u!=='admin'?`<button onclick="db.users.splice(${i},1);saveDB().then(()=>showTab('u',btn))">Xóa</button>`:''}</div>`).join('');
-    ab.innerHTML = `<div class="card"><h3>➕ Thêm Tài Khoản</h3><input id="au-n" placeholder="Họ tên"><input id="au-u" placeholder="Tên đăng nhập"><select id="au-r"><option value="RECEPTION">Đón tiếp</option><option value="CREATOR">Tạo biên bản</option><option value="REVIEWER">Kiểm tra</option></select><button onclick="db.users.push({n:document.getElementById('au-n').value,u:document.getElementById('au-u').value,p:'123',r:document.getElementById('au-r').value});saveDB().then(()=>showTab('u',btn))">Lưu tài khoản</button></div>${list}`;
-  } else if (type === 'e') {
-    let list = db.examTypes.map((e, i) => `<div class="card"><b>${e.name}</b> (${e.code} - ${e.days} ngày)<button onclick="db.examTypes.splice(${i},1);saveDB().then(()=>showTab('e',btn))">Xóa</button></div>`).join('');
-    ab.innerHTML = `<div class="card"><h3>➕ Thêm Loại Hình</h3><input id="ae-n" placeholder="Tên loại hình"><input id="ae-c" placeholder="Mã phiếu"><input id="ae-d" type="number" value="7"><input id="ae-note" placeholder="Lưu ý"><button onclick="db.examTypes.push({name:document.getElementById('ae-n').value,code:document.getElementById('ae-c').value,days:+document.getElementById('ae-d').value,note:document.getElementById('ae-note').value});saveDB().then(()=>showTab('e',btn))">Lưu loại hình</button></div>${list}`;
+    ab.innerHTML = `
+      <div class="card">
+        <h3>➕ Thêm Tài Khoản</h3>
+        <input id="au-n" placeholder="Họ tên cán bộ">
+        <input id="au-u" placeholder="Tên đăng nhập">
+        <select id="au-r">
+          <option value="RECEPTION">Đón tiếp</option>
+          <option value="CREATOR">Tạo biên bản</option>
+          <option value="REVIEWER">Kiểm tra</option>
+        </select>
+        <button onclick="addUser(btn)">Lưu tài khoản</button>
+      </div>${list}`;
   } else {
-    let list = Object.keys(db.templates).map(k => `<div class="card"><b>📄 ${k}</b><button onclick="delete db.templates['${k}'];saveDB().then(()=>showTab('t',btn))">Xóa mẫu</button></div>`).join('');
-    ab.innerHTML = `<div class="card"><h3>➕ Thêm Mẫu Biên Bản</h3><input id="at-n" placeholder="Tên mẫu"><textarea id="at-c" rows="4" placeholder="Nội dung mẫu..."></textarea><button onclick="db.templates[document.getElementById('at-n').value]=document.getElementById('at-c').value;saveDB().then(()=>showTab('t',btn))">Lưu mẫu</button></div>${list}`;
+    let list = db.examTypes.map((e, i) => `
+      <div class="card">
+        <b>${e.name}</b> (${e.code} - Hẹn ${e.days} ngày)
+        <div style="display:flex; gap:8px;">
+          <button class="sec" onclick="editExam(${i})">✏️ Sửa 4 mẫu</button>
+          <button onclick="db.examTypes.splice(${i},1);saveDB().then(()=>showTab('e',btn))">🗑️ Xóa</button>
+        </div>
+      </div>`).join('');
+    ab.innerHTML = `
+      <div class="card">
+        <h3 id="form-title">➕ Thêm Loại Hình & 4 Mẫu Kèm Theo</h3>
+        <input type="hidden" id="edit-idx" value="-1">
+        <label>Tên loại hình giám định:</label><input id="ae-n" placeholder="VD: 12. Giám định Bổ sung">
+        <label>Mã phiếu hẹn:</label><input id="ae-c" placeholder="VD: PH-BS">
+        <label>Số ngày hẹn trả kết quả:</label><input id="ae-d" type="number" value="7">
+        <label>Ghi chú giấy tờ mang theo:</label><input id="ae-note" placeholder="Lưu ý trên phiếu hẹn...">
+        <label>1. Mẫu Tiếp đón:</label><textarea id="ae-td" rows="3"></textarea>
+        <label>2. Mẫu Biên bản Hội chẩn:</label><textarea id="ae-hc" rows="3"></textarea>
+        <label>3. Mẫu Biên bản Hội đồng:</label><textarea id="ae-hd" rows="3"></textarea>
+        <label>4. Mẫu Biên bản Giám định Y khoa:</label><textarea id="ae-gd" rows="3"></textarea>
+        <button onclick="saveExam(btn)">💾 Lưu Loại Hình & Biểu Mẫu</button>
+      </div>${list}`;
   }
+}
+
+async function addUser(btn) {
+  const n = document.getElementById('au-n').value.trim();
+  const u = document.getElementById('au-u').value.trim();
+  if (!n || !u) return alert("Nhập đủ họ tên và tài khoản!");
+  db.users.push({ n, u, p: '123', r: document.getElementById('au-r').value });
+  await saveDB(); showTab('u', btn);
+}
+
+function editExam(i) {
+  const e = db.examTypes[i];
+  document.getElementById('form-title').innerText = "✏️ Đang Sửa: " + e.name;
+  document.getElementById('edit-idx').value = i;
+  document.getElementById('ae-n').value = e.name;
+  document.getElementById('ae-c').value = e.code;
+  document.getElementById('ae-d').value = e.days;
+  document.getElementById('ae-note').value = e.note || "";
+  document.getElementById('ae-td').value = e.tiepDon || "";
+  document.getElementById('ae-hc').value = e.hoiChan || "";
+  document.getElementById('ae-hd').value = e.hoiDong || "";
+  document.getElementById('ae-gd').value = e.giamDinh || "";
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+async function saveExam(btn) {
+  const idx = parseInt(document.getElementById('edit-idx').value);
+  const item = {
+    name: document.getElementById('ae-n').value.trim(),
+    code: document.getElementById('ae-c').value.trim(),
+    days: +document.getElementById('ae-d').value,
+    note: document.getElementById('ae-note').value,
+    tiepDon: document.getElementById('ae-td').value,
+    hoiChan: document.getElementById('ae-hc').value,
+    hoiDong: document.getElementById('ae-hd').value,
+    giamDinh: document.getElementById('ae-gd').value
+  };
+  if (!item.name || !item.code) return alert("Vui lòng nhập tên loại hình và mã phiếu!");
+  if (idx >= 0) db.examTypes[idx] = item;
+  else db.examTypes.push(item);
+  await saveDB(); alert("Đã lưu thành công!"); showTab('e', btn);
 }
 </script>
 </body>
