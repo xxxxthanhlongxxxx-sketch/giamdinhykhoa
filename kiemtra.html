@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kiểm Tra & Duyệt</title>
+  <style>
+    * { box-sizing: border-box; font-family: "Segoe UI", sans-serif; }
+    body { margin: 0; padding: 12px; background: #f4f6f9; }
+    .container { max-width: 700px; margin: 0 auto; }
+    .card { background: #fff; padding: 15px; border-radius: 8px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+    input, select { width: 100%; padding: 10px; margin-top: 6px; border: 1px solid #ccc; border-radius: 6px; font-size: 16px; }
+    button { width: 100%; padding: 12px; margin-top: 10px; border: none; border-radius: 6px; color: #fff; font-weight: bold; cursor: pointer; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="card" style="display:flex; justify-content:space-between; align-items:center;">
+    <strong id="uname"></strong>
+    <div>
+      <button style="width:auto; padding:6px 12px; margin:0; background:#0d6efd;" onclick="syncData()">🔄 Đồng bộ</button>
+      <button style="width:auto; padding:6px 12px; margin:0; background:#6c757d;" onclick="logout()">Thoát</button>
+    </div>
+  </div>
+  <div id="rev-area"></div>
+</div>
+<script src="db.js"></script>
+<script>
+const user = checkAuth("REVIEWER");
+if (user) document.getElementById("uname").innerText = "🔍 " + user.n;
+window.onload = syncData;
+
+async function syncData() {
+  await loadFromGitHub();
+  const rev = db.records.filter(r => r.status === "Chờ kiểm tra");
+  const area = document.getElementById("rev-area");
+  if (!rev.length) return area.innerHTML = `<div class="card">Không có hồ sơ nào đang chờ kiểm tra.</div>`;
+  
+  area.innerHTML = `
+    <div class="card">
+      <h3>🔍 Kiểm Tra & Phê Duyệt</h3>
+      <select id="rv-rec" onchange="loadDetails()">${rev.map(r => `<option value="${r.id}">${r.id} - ${r.name}</option>`).join('')}</select>
+      <div id="rv-details" style="margin-top:12px;"></div>
+      <input id="rv-note" placeholder="Ghi chú trả lại (nếu có sai sót)...">
+      <button style="background:#ffc107; color:#000;" onclick="reviewAction(false)">↩️ Trả lại Tạo biên bản</button>
+      <button style="background:#198754;" onclick="reviewAction(true)">✅ Phê duyệt hoàn tất</button>
+    </div>`;
+  loadDetails();
+}
+
+function loadDetails() {
+  const rec = db.records.find(r => r.id === document.getElementById('rv-rec').value);
+  let html = `<p><b>Đối tượng:</b> ${rec.name} (${rec.type})</p>`;
+  for (let k in rec.minutes) html += `<div style="background:#f8f9fa; padding:10px; border-radius:6px; margin-bottom:8px; white-space:pre-wrap;"><b>📄 ${k}:</b>\n${rec.minutes[k]}</div>`;
+  document.getElementById('rv-details').innerHTML = html;
+}
+
+async function reviewAction(approve) {
+  const rec = db.records.find(r => r.id === document.getElementById('rv-rec').value);
+  if (approve) { rec.status = "Hoàn tất"; alert("Đã phê duyệt hồ sơ!"); }
+  else { rec.status = "Trả lại sửa"; rec.reviewNote = document.getElementById('rv-note').value || "Cần rà soát lại."; alert("Đã trả lại Tạo biên bản!"); }
+  await saveDB(); syncData();
+}
+</script>
+</body>
+</html>
