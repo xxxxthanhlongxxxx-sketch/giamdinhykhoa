@@ -6,8 +6,8 @@
   <title>Đăng Nhập - Giám Định Y Khoa</title>
   <style>
     * { box-sizing: border-box; font-family: "Segoe UI", Roboto, sans-serif; }
-    body, html { margin: 0; padding: 0; height: 100%; overflow: hidden; }
-    .login-wrapper { display: flex; min-height: 100vh; width: 100%; background: url('nen.jpg') center center / cover no-repeat; }
+    body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #000; }
+    .login-wrapper { display: flex; min-height: 100vh; width: 100%; background: url('nen.jpg') center center / cover no-repeat; position: relative; z-index: 10; }
     .login-left { width: 52%; flex-shrink: 0; }
     .login-right { width: 48%; display: flex; align-items: center; justify-content: flex-start; padding: 20px; }
     .login-box { background: #fff; width: 100%; max-width: 380px; padding: 32px 28px; border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.15); text-align: center; }
@@ -17,8 +17,20 @@
     .input-group input { border: none; padding: 11px 12px; width: 100%; font-size: 15px; outline: none; }
     .btn-red { width: 100%; padding: 12px; background: #b80d14; color: #fff; border: none; border-radius: 4px; font-size: 15px; font-weight: bold; cursor: pointer; }
     .btn-red:hover { background: #8f080e; }
-    #matrix-overlay { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: #000; z-index: 9999; transition: opacity 0.6s; pointer-events: none; }
+
+    /* Màn hình Ma trận */
+    #matrix-overlay { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: #000; z-index: 20; pointer-events: none; }
+    
+    /* Khung trang tài khoản trồi từ cạnh dưới lên */
+    #target-frame {
+      position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; border: none; z-index: 30;
+      background: #f0f2f5;
+      transform: translateY(100%); /* Ban đầu ẩn dưới cạnh đáy màn hình */
+      transition: transform 1.1s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #target-frame.slide-up { transform: translateY(0); }
     .hidden { display: none !important; }
+
     @media (max-width: 768px) {
       .login-wrapper { flex-direction: column; background: url('nen-dt.jpg') top center / cover no-repeat; }
       .login-left { width: 100%; min-height: 240px; }
@@ -28,7 +40,9 @@
 </head>
 <body>
 <canvas id="matrix-overlay" class="hidden"></canvas>
-<div class="login-wrapper">
+<iframe id="target-frame" class="hidden"></iframe>
+
+<div id="login-screen" class="login-wrapper">
   <div class="login-left"></div>
   <div class="login-right">
     <form class="login-box" onsubmit="event.preventDefault(); doLogin();">
@@ -52,35 +66,57 @@ function doLogin() {
   
   sessionStorage.setItem("gdyk_user", JSON.stringify(found));
   const pages = { ADMIN: "admin.html", RECEPTION: "tiepdon.html", CREATOR: "bienban.html", REVIEWER: "kiemtra.html" };
-  
-  runMatrixTransition(() => { window.location.href = pages[found.r]; });
+  const targetUrl = pages[found.r];
+
+  // Nạp sẵn trang tài khoản vào khung ẩn bên dưới cạnh đáy
+  const frame = document.getElementById('target-frame');
+  frame.src = targetUrl;
+  frame.classList.remove('hidden');
+
+  runMatrixBottomReveal(() => {
+    // Khi chữ chạm cạnh dưới màn hình -> Kéo trang tài khoản từ cạnh dưới lên trên
+    frame.classList.add('slide-up');
+    setTimeout(() => { window.location.href = targetUrl; }, 1150);
+  });
 }
 
-function runMatrixTransition(onComplete) {
+function runMatrixBottomReveal(onReachBottom) {
   const canvas = document.getElementById('matrix-overlay');
   const ctx = canvas.getContext('2d');
   canvas.classList.remove('hidden');
   canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+  
   const chars = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZｦｱｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄ";
   const fontSize = 16, colW = 28, cols = Math.floor(canvas.width / colW);
-  const drops = Array.from({ length: cols }, () => Math.floor(Math.random() * -35));
+  const drops = Array.from({ length: cols }, () => Math.floor(Math.random() * -18));
   ctx.fillStyle = "#000"; ctx.fillRect(0, 0, canvas.width, canvas.height);
   
+  let triggered = false;
   const interval = setInterval(() => {
     ctx.fillStyle = "rgba(0, 0, 0, 0.06)"; ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.font = "bold " + fontSize + "px monospace";
+    
     for (let i = 0; i < drops.length; i++) {
       if (drops[i] >= 0) {
         const text = chars[Math.floor(Math.random() * chars.length)];
-        ctx.fillStyle = "#e8ffe8"; ctx.fillText(text, i * colW, drops[i] * fontSize);
-        if (drops[i] > 1) { ctx.fillStyle = "#00e639"; ctx.fillText(chars[Math.floor(Math.random() * chars.length)], i * colW, (drops[i] - 1) * fontSize); }
+        const x = i * colW, y = drops[i] * fontSize;
+        ctx.fillStyle = "#e8ffe8"; ctx.fillText(text, x, y);
+        if (drops[i] > 1) {
+          ctx.fillStyle = "#00e639";
+          ctx.fillText(chars[Math.floor(Math.random() * chars.length)], x, (drops[i] - 1) * fontSize);
+        }
+        // Kiểm tra khi giọt mưa chạm cạnh dưới màn hình
+        if (!triggered && y >= canvas.height - 20) {
+          triggered = true;
+          onReachBottom();
+        }
       }
       if (drops[i] * fontSize > canvas.height && Math.random() > 0.96) drops[i] = Math.floor(Math.random() * -15);
       drops[i]++;
     }
-  }, 45);
+  }, 40);
   
-  setTimeout(() => { clearInterval(interval); onComplete(); }, 1600);
+  setTimeout(() => clearInterval(interval), 3500);
 }
 </script>
 </body>
