@@ -2,69 +2,216 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Bộ Phận Đón Tiếp</title>
+  <title>Bộ Phận Tiếp Nhận & Trả Kết Quả</title>
+  <script src="https://unpkg.com/pizzip@3.1.4/dist/pizzip.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/docxtemplater/3.37.11/docxtemplater.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
   <style>
     * { box-sizing: border-box; font-family: "Segoe UI", sans-serif; }
-    body { margin: 0; padding: 12px; background: #f4f6f9; }
-    .container { max-width: 700px; margin: 0 auto; }
-    .card { background: #fff; padding: 15px; border-radius: 8px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
-    input, select, textarea { width: 100%; padding: 10px; margin-top: 6px; border: 1px solid #ccc; border-radius: 6px; font-size: 16px; }
-    button { width: 100%; padding: 12px; margin-top: 12px; border: none; border-radius: 6px; background: #b80d14; color: #fff; font-weight: bold; cursor: pointer; }
+    body { margin: 0; padding: 12px; background: #f0f2f5; }
+    .topbar { max-width: 1200px; margin: 0 auto 12px; background: #fff; padding: 12px 16px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+    .split-grid { max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1.1fr; gap: 15px; }
+    @media (max-width: 900px) { .split-grid { grid-template-columns: 1fr; } }
+    .card { background: #fff; padding: 16px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+    label { display: block; font-size: 13px; font-weight: 600; margin-top: 8px; color: #333; }
+    input, select, textarea { width: 100%; padding: 9px; margin-top: 3px; border: 1px solid #ccc; border-radius: 5px; font-size: 15px; }
+    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    button { width: 100%; padding: 12px; margin-top: 12px; border: none; border-radius: 6px; background: #b80d14; color: #fff; font-weight: bold; font-size: 15px; cursor: pointer; }
+    button.word { background: #198754; }
+    
+    /* Khung xem trước giống hệt tờ giấy A4 */
+    .paper-preview { font-family: "Times New Roman", Times, serif; background: #fff; border: 1px solid #999; padding: 24px 28px; line-height: 1.45; font-size: 14px; color: #000; }
+    .paper-header { display: flex; justify-content: space-between; text-align: center; font-weight: bold; font-size: 13px; margin-bottom: 14px; }
+    .red-val { color: #b80d14; font-weight: bold; }
   </style>
 </head>
 <body>
-<div class="container">
-  <div class="card" style="display:flex; justify-content:space-between; align-items:center;">
-    <strong id="uname"></strong>
-    <div>
-      <button style="width:auto; padding:6px 12px; margin:0; background:#0d6efd;" onclick="syncData()">🔄 Đồng bộ</button>
-      <button style="width:auto; padding:6px 12px; margin:0; background:#6c757d;" onclick="logout()">Thoát</button>
-    </div>
+<div class="topbar">
+  <strong id="uname"></strong>
+  <div>
+    <button style="width:auto; padding:6px 12px; margin:0; background:#0d6efd;" onclick="syncData()">🔄 Đồng bộ</button>
+    <button style="width:auto; padding:6px 12px; margin:0; background:#6c757d;" onclick="logout()">Thoát</button>
   </div>
-  <div class="card">
-    <h3>📋 Tiếp Nhận & Cấp Phiếu Hẹn</h3>
-    <input id="rec-name" placeholder="Họ và tên đối tượng (Dùng micro để nói)...">
-    <input id="rec-cccd" placeholder="Số CCCD...">
-    <select id="rec-type" onchange="loadReceptionTpl()"></select>
-    <textarea id="rec-tpl" rows="4" placeholder="Nội dung phiếu tiếp đón..."></textarea>
-    <button onclick="addRecord()">💾 Lưu & Xuất Phiếu Hẹn</button>
-    <div id="phieu-hen" style="margin-top:12px;"></div>
-  </div>
-  <div id="rec-list"></div>
 </div>
+
+<div class="split-grid">
+  <!-- BÊN TRÁI: NHẬP THÔNG TIN -->
+  <div class="card">
+    <h3 style="margin-top:0; color:#b80d14;">📋 Nhập Thông Tin Tiếp Nhận</h3>
+    <label>Chọn loại hình giám định (Mẫu Word):</label>
+    <select id="in-type" onchange="onTypeChange(); updatePreview();"></select>
+
+    <div class="row2">
+      <div><label>1. Mã số:</label><input id="in-maso" oninput="updatePreview()" placeholder="VD: 221"></div>
+      <div><label>2. Ngày tháng năm:</label><input id="in-ngaylap" oninput="updatePreview()"></div>
+    </div>
+
+    <label>3. Tiếp nhận hồ sơ của (Bấm micro nói):</label>
+    <input id="in-hoten" oninput="updatePreview()" placeholder="VD: Ông NGUYỄN VĂN A">
+
+    <label>4. Địa chỉ liên lạc:</label>
+    <input id="in-diachi" oninput="updatePreview()" placeholder="VD: TDP 13, phường Phan Rang, tỉnh Khánh Hòa">
+
+    <label>5. Số điện thoại:</label>
+    <input id="in-sdt" oninput="updatePreview()" placeholder="VD: 0948.823.824">
+
+    <label>6. Nội dung yêu cầu giải quyết (Giữ nguyên cho hồ sơ sau):</label>
+    <textarea id="in-noidung" rows="2" oninput="updatePreview()"></textarea>
+
+    <div class="row2">
+      <div><label>7. Thời gian nhận hồ sơ:</label><input id="in-tgnhan" oninput="updatePreview()"></div>
+      <div><label>8. Thời gian khám giám định:</label><input id="in-tgkham" oninput="updatePreview()" placeholder="8h00 ngày ..."></div>
+    </div>
+
+    <label>9. Thời gian trả kết quả giải quyết hồ sơ:</label>
+    <input id="in-tgtra" oninput="updatePreview()" placeholder="Trong vòng 60 ngày làm việc / ...">
+
+    <label>10. Địa chỉ khám và nhận kết quả (Giữ nguyên cho hồ sơ sau):</label>
+    <input id="in-dckham" oninput="updatePreview()" value="Số 01 đường 21/8 phường Phan Rang, tỉnh Khánh Hòa">
+
+    <div class="row2">
+      <div><label>11. Người nộp hồ sơ:</label><input id="in-nguoinop" oninput="updatePreview()"></div>
+      <div><label>12. Người tiếp nhận hồ sơ (Giữ nguyên):</label><input id="in-nguoinhan" oninput="updatePreview()"></div>
+    </div>
+
+    <button class="word" onclick="saveAndExportWord()">💾 Lưu Hồ Sơ & Tải Phiếu Hẹn Word (.docx)</button>
+  </div>
+
+  <!-- BÊN PHẢI: XEM TRƯỚC PHIẾU HẸN -->
+  <div class="card">
+    <h3 style="margin-top:0; color:#0d6efd;">👁️ Xem Trước Phiếu Hẹn Trả Kết Quả</h3>
+    <div class="paper-preview" id="preview-box"></div>
+  </div>
+</div>
+
 <script src="db.js"></script>
 <script>
 const user = checkAuth("RECEPTION");
-if (user) document.getElementById("uname").innerText = "📋 " + user.n;
-window.onload = syncData;
+if (user) {
+  document.getElementById("uname").innerText = "📋 " + user.n;
+  document.getElementById("in-nguoinhan").value = user.n;
+}
+
+window.onload = async () => {
+  initDefaultDates();
+  await syncData();
+};
+
+function initDefaultDates() {
+  const now = new Date();
+  const d = String(now.getDate()).padStart(2, '0');
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const y = now.getFullYear();
+  const hh = String(now.getHours()).padStart(2, '0');
+  const mm = String(now.getMinutes()).padStart(2, '0');
+  document.getElementById("in-ngaylap").value = `Khánh Hòa, ngày ${d} tháng ${m} năm ${y}`;
+  document.getElementById("in-tgnhan").value = `${hh}h${mm} ngày ${d}/${m}/${y}`;
+}
 
 async function syncData() {
   await loadFromGitHub();
-  document.getElementById("rec-type").innerHTML = db.examTypes.map((e, i) => `<option value="${i}">${e.name}</option>`).join('');
-  loadReceptionTpl();
-  document.getElementById("rec-list").innerHTML = `<h3>🗂️ Hồ sơ đã nhận (${db.records.length})</h3>` + 
-    db.records.map(r => `<div class="card"><b>${r.id} - ${r.name}</b><br><small>${r.type} | Hẹn: ${r.date} | <b>${r.status}</b></small></div>`).join('');
+  const sel = document.getElementById("in-type");
+  const curIdx = sel.value || 0;
+  sel.innerHTML = db.examTypes.map((e, i) => `<option value="${i}">${e.name} ${e.docxBase64 ? '📄' : '(Chưa có mẫu Word)'}</option>`).join('');
+  sel.value = curIdx;
+  onTypeChange();
+  updatePreview();
 }
 
-function loadReceptionTpl() {
-  const ex = db.examTypes[document.getElementById('rec-type').value];
-  if (ex) document.getElementById('rec-tpl').value = ex.tiepDon || "";
+function onTypeChange() {
+  const ex = db.examTypes[document.getElementById("in-type").value];
+  if (ex && ex.defaultContent) {
+    document.getElementById("in-noidung").value = ex.defaultContent;
+  }
 }
 
-async function addRecord() {
-  const name = document.getElementById('rec-name').value.trim();
-  if (!name) return alert("Vui lòng nhập họ tên!");
-  const ex = db.examTypes[document.getElementById('rec-type').value];
-  const d = new Date(); d.setDate(d.getDate() + ex.days);
-  const dateStr = d.toLocaleDateString('vi-VN');
-  const id = "HS-" + String(db.records.length + 1).padStart(3, '0');
-  const phieuText = document.getElementById('rec-tpl').value;
-  db.records.push({ id, name, cccd: document.getElementById('rec-cccd').value, type: ex.name, code: ex.code, date: dateStr, note: ex.note, phieuTiepDon: phieuText, status: "Chờ lập biên bản", minutes: {}, reviewNote: "" });
+function getFormData() {
+  const ngayLapStr = document.getElementById("in-ngaylap").value;
+  const match = ngayLapStr.match(/ngày\s*(\d+)\s*tháng\s*(\d+)\s*năm\s*(\d+)/i);
+  return {
+    ma_so: document.getElementById("in-maso").value,
+    ngay_lap: ngayLapStr,
+    ngay: match ? match[1] : "",
+    thang: match ? match[2] : "",
+    nam: match ? match[3] : "",
+    ho_ten: document.getElementById("in-hoten").value,
+    dia_chi: document.getElementById("in-diachi").value,
+    sdt: document.getElementById("in-sdt").value,
+    noi_dung: document.getElementById("in-noidung").value,
+    tg_nhan: document.getElementById("in-tgnhan").value,
+    tg_kham: document.getElementById("in-tgkham").value,
+    tg_tra: document.getElementById("in-tgtra").value,
+    dia_chi_kham: document.getElementById("in-dckham").value,
+    nguoi_nop: document.getElementById("in-nguoinop").value,
+    nguoi_nhan: document.getElementById("in-nguoinhan").value
+  };
+}
+
+function updatePreview() {
+  const d = getFormData();
+  document.getElementById("preview-box").innerHTML = `
+    <div class="paper-header">
+      <div>TRUNG TÂM GIÁM ĐỊNH Y KHOA<br>BỘ PHẬN TN VÀ TKQ<br>Mã số: <span class="red-val">${d.ma_so || '...'}</span></div>
+      <div>CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM<br><u>Độc lập – Tự do – Hạnh phúc</u><br><i style="font-weight:normal;" class="red-val">${d.ngay_lap}</i></div>
+    </div>
+    <div style="text-align:center; font-weight:bold; font-size:15px; margin:12px 0;">GIẤY TIẾP NHẬN HỒ SƠ VÀ HẸN TRẢ KẾT QUẢ</div>
+    <p>Bộ phận tiếp nhận và trả kết quả tiếp nhận hồ sơ của: <span class="red-val">${d.ho_ten || '...'}</span></p>
+    <p>Địa chỉ liên lạc: <span class="red-val">${d.dia_chi || '...'}</span></p>
+    <p>Số điện thoại: <span class="red-val">${d.sdt || '...'}</span></p>
+    <p>Nội dung yêu cầu giải quyết: <span class="red-val">${d.noi_dung || '...'}</span></p>
+    <p><i>(Thành phần hồ sơ đính kèm theo đúng biểu mẫu Word đã cấu hình)</i></p>
+    <p>2. Số lượng hồ sơ: 01 bộ</p>
+    <p>3. Thời gian giải quyết hồ sơ theo quy định là: 60 ngày (Ngày làm việc)</p>
+    <p>4. Thời gian nhận hồ sơ: <span class="red-val">${d.tg_nhan || '...'}</span></p>
+    <p>5. Thời gian khám giám định: <span class="red-val">${d.tg_kham || '...'}</span></p>
+    <p>6. Thời gian trả kết quả giải quyết hồ sơ: <span class="red-val">${d.tg_tra || '...'}</span></p>
+    <p>7. Địa chỉ khám giám định và nhận kết quả giám định: <span class="red-val">${d.dia_chi_kham}</span></p>
+    <div style="display:flex; justify-content:space-between; text-align:center; margin-top:24px; font-weight:bold;">
+      <div>Người nộp hồ sơ<br><br><br><span class="red-val">${d.nguoi_nop || '...'}</span></div>
+      <div>Người tiếp nhận hồ sơ<br><br><br><span class="red-val">${d.nguoi_nhan || '...'}</span></div>
+    </div>`;
+}
+
+async function saveAndExportWord() {
+  const d = getFormData();
+  if (!d.ho_ten) return alert("Vui lòng nhập họ tên đối tượng!");
+  const ex = db.examTypes[document.getElementById("in-type").value];
+
+  // 1. Lưu hồ sơ vào GitHub để chuyển sang bộ phận Tạo biên bản
+  db.records.push({
+    id: d.ma_so || ("HS-" + (db.records.length + 1)),
+    name: d.ho_ten,
+    type: ex.name,
+    date: d.tg_kham,
+    info: d,
+    status: "Chờ lập biên bản",
+    minutes: {},
+    reviewNote: ""
+  });
   await saveDB();
-  document.getElementById('phieu-hen').innerHTML = `<div style="background:#ffeaea; padding:12px; border-radius:8px; white-space:pre-wrap;"><b>PHIẾU HẸN (${ex.code})</b>\nHọ tên: <b>${name}</b> | Hẹn: <b>${dateStr}</b>\n${phieuText}</div>`;
-  document.getElementById('rec-name').value = "";
-  syncData();
+
+  // 2. Xuất file Word (.docx) từ file mẫu đã tải lên Admin
+  if (ex.docxBase64) {
+    try {
+      const zip = new PizZip(ex.docxBase64, { base64: true });
+      const doc = new window.docxtemplater(zip, { paragraphLoop: true, linebreaks: true });
+      doc.render(d);
+      const out = doc.getZip().generate({ type: "blob", mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
+      saveAs(out, `PhieuHen_${d.ma_so}_${d.ho_ten}.docx`);
+    } catch (err) {
+      alert("Lỗi khi xuất file Word! Hãy kiểm tra lại các thẻ {ma_so}, {ho_ten}... trong file mẫu.");
+    }
+  } else {
+alert("Đã lưu hồ sơ lên hệ thống! (Lưu ý: Admin chưa tải file Word mẫu cho loại hình này nên chưa xuất được file .docx).");
 }
-</script>
-</body>
-</html>
+// 3. Xóa trắng thông tin người vừa nhập, GIỮ NGUYÊN: Nội dung yêu cầu, Địa chỉ khám, Người tiếp nhận
+document.getElementById("in-maso").value = "";
+document.getElementById("in-hoten").value = "";
+document.getElementById("in-diachi").value = "";
+document.getElementById("in-sdt").value = "";
+document.getElementById("in-tgkham").value = "";
+document.getElementById("in-tgtra").value = "";
+document.getElementById("in-nguoinop").value = "";
+initDefaultDates();
+updatePreview();
+}
