@@ -18,8 +18,21 @@
     .btn-red { width: 100%; padding: 12px; background: #b80d14; color: #fff; border: none; border-radius: 4px; font-size: 15px; font-weight: bold; cursor: pointer; }
     .btn-red:hover { background: #8f080e; }
 
-    /* Màn hình Ma trận */
-    #matrix-overlay { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: #000; z-index: 20; pointer-events: none; }
+     #med-overlay {
+      position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+      background: linear-gradient(135deg, #ffffff 0%, #f0f7ff 100%);
+      z-index: 20; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      pointer-events: none; transition: opacity 0.6s ease;
+    }
+    .ecg-box { width: 260px; height: 80px; position: relative; }
+    .ecg-line {
+      fill: none; stroke: #b80d14; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round;
+      stroke-dasharray: 450; stroke-dashoffset: 450;
+      animation: drawECG 1.3s ease-in-out forwards;
+    }
+    .med-text { margin-top: 12px; font-weight: bold; color: #b80d14; letter-spacing: 1px; font-size: 15px; animation: pulseText 1s infinite alternate; }
+    @keyframes drawECG { to { stroke-dashoffset: 0; } }
+    @keyframes pulseText { from { opacity: 0.6; } to { opacity: 1; } }
     
     /* Khung trang tài khoản trồi từ cạnh dưới lên */
     #target-frame {
@@ -39,7 +52,12 @@
   </style>
 </head>
 <body>
-<canvas id="matrix-overlay" class="hidden"></canvas>
+<div id="med-overlay" class="hidden">
+  <svg class="ecg-box" viewBox="0 0 260 80">
+    <polyline class="ecg-line" points="0,40 70,40 85,20 100,60 115,10 130,70 145,30 160,40 260,40" />
+  </svg>
+  <div class="med-text">✚ ĐANG TẢI HỆ THỐNG GIÁM ĐỊNH Y KHOA...</div>
+</div>
 <iframe id="target-frame" class="hidden"></iframe>
 
 <div id="login-screen" class="login-wrapper">
@@ -80,43 +98,14 @@ function doLogin() {
   });
 }
 
-function runMatrixBottomReveal(onReachBottom) {
-  const canvas = document.getElementById('matrix-overlay');
-  const ctx = canvas.getContext('2d');
-  canvas.classList.remove('hidden');
-  canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+function runMatrixBottomReveal(onComplete) {
+  const overlay = document.getElementById('med-overlay');
+  overlay.classList.remove('hidden');
   
-  const chars = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZｦｱｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄ";
-  const fontSize = 16, colW = 28, cols = Math.floor(canvas.width / colW);
-  const drops = Array.from({ length: cols }, () => Math.floor(Math.random() * -18));
-  ctx.fillStyle = "#000"; ctx.fillRect(0, 0, canvas.width, canvas.height);
-  
-  let triggered = false;
-  const interval = setInterval(() => {
-    ctx.fillStyle = "rgba(0, 0, 0, 0.06)"; ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.font = "bold " + fontSize + "px monospace";
-    
-    for (let i = 0; i < drops.length; i++) {
-      if (drops[i] >= 0) {
-        const text = chars[Math.floor(Math.random() * chars.length)];
-        const x = i * colW, y = drops[i] * fontSize;
-        ctx.fillStyle = "#e8ffe8"; ctx.fillText(text, x, y);
-        if (drops[i] > 1) {
-          ctx.fillStyle = "#00e639";
-          ctx.fillText(chars[Math.floor(Math.random() * chars.length)], x, (drops[i] - 1) * fontSize);
-        }
-        // Kiểm tra khi giọt mưa chạm cạnh dưới màn hình
-        if (!triggered && y >= canvas.height - 20) {
-          triggered = true;
-          onReachBottom();
-        }
-      }
-      if (drops[i] * fontSize > canvas.height && Math.random() > 0.96) drops[i] = Math.floor(Math.random() * -15);
-      drops[i]++;
-    }
-  }, 40);
-  
-  setTimeout(() => clearInterval(interval), 3500);
+  // Chạy nhịp tim trong 1.2 giây rồi kéo trang làm việc từ cạnh dưới lên
+  setTimeout(() => {
+    onComplete();
+  }, 1200);
 }
 </script>
 </body>
