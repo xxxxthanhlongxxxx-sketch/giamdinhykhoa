@@ -16,15 +16,23 @@
 
     /* Giao diện Admin nổi lên trên nền hoa anh đào */
     .container { width: 100%; max-width: 100%; margin: 0; position: relative; z-index: 10; }
+    /* Làm trong suốt các khung để thấy rõ hoa anh đào 3D phía sau */
     .card { 
-      background: rgba(255, 255, 255, 0.92); padding: 15px; border-radius: 8px; 
-      margin-bottom: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.25); backdrop-filter: blur(5px);
+      background: rgba(255, 255, 255, 0.58) !important; 
+      padding: 15px; border-radius: 8px; 
+      margin-bottom: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.3); 
+      backdrop-filter: blur(3px);
+      color: #111;
     }
-    input, select { width: 100%; padding: 10px; margin-top: 6px; border: 1px solid #ccc; border-radius: 6px; font-size: 15px; }
+    input, select { 
+      width: 100%; padding: 10px; margin-top: 6px; 
+      border: 1px solid rgba(0,0,0,0.25); border-radius: 6px; font-size: 15px;
+      background: rgba(255, 255, 255, 0.75);
+    }
     button { width: 100%; padding: 11px; margin-top: 10px; border: none; border-radius: 6px; background: #b80d14; color: #fff; font-weight: bold; cursor: pointer; transition: 0.2s; }
     button:hover { opacity: 0.9; }
     .tabs { display: flex; gap: 6px; margin-bottom: 12px; }
-    .tab-btn { flex: 1; background: rgba(255, 255, 255, 0.85); color: #333; margin-top: 0; }
+    .tab-btn { flex: 1; background: rgba(255, 255, 255, 0.65); color: #111; margin-top: 0; backdrop-filter: blur(3px); }
     .tab-btn.active { background: #b80d14; color: #fff; }
     .badge-ok { background: #d1e7dd; color: #0f5132; padding: 3px 8px; border-radius: 4px; font-size: 12px; }
     .badge-no { background: #f8d7da; color: #842029; padding: 3px 8px; border-radius: 4px; font-size: 12px; }
