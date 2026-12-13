@@ -70,5 +70,6 @@ function checkAuth(requiredRole) {
 
 function logout() {
   sessionStorage.removeItem("gdyk_user");
-  window.location.href = "index.html";
+  window.top.location.href = "index.html";
 }
+
