@@ -3,30 +3,30 @@
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Bộ Phận Tiếp Nhận & Trả Kết Quả</title>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pizzip/3.1.4/pizzip.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/docxtemplater/3.37.11/docxtemplater.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/pizzip@3.1.6/dist/pizzip.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/docxtemplater@3.47.1/build/docxtemplater.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/file-saver@2.0.5/dist/FileSaver.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mammoth@1.6.0/mammoth.browser.min.js"></script>
   <style>
     * { box-sizing: border-box; font-family: "Segoe UI", sans-serif; }
     body { margin: 0; padding: 10px; background: #eef2f7; }
     .topbar { width: 100%; margin: 0 0 10px; background: #fff; padding: 10px 16px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
     
-    /* Bố cục 3 phần: Cột biểu tượng trái | Cột nhập liệu | Cột xem trước Word */
-    .main-layout { width: 100%; display: grid; grid-template-columns: 110px 1fr 1.15fr; gap: 12px; align-items: start; }
+        /* Cột 1 thu gọn còn 68px vừa khít biểu tượng tròn */
+    .main-layout { width: 100%; display: grid; grid-template-columns: 68px 1fr 1.15fr; gap: 12px; align-items: start; }
     @media (max-width: 1024px) { .main-layout { grid-template-columns: 1fr; } }
 
-    /* Thanh biểu tượng bên trái giống biển hiệu Trung tâm */
-    .icon-sidebar { background: #0d2d6c; padding: 8px; border-radius: 10px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 2px 6px rgba(13,45,108,0.25); }
-    @media (max-width: 1024px) { .icon-sidebar { flex-direction: row; overflow-x: auto; } }
+    .icon-sidebar { background: #0d2d6c; padding: 8px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; gap: 10px; box-shadow: 0 2px 6px rgba(13,45,108,0.25); }
+    @media (max-width: 1024px) { .icon-sidebar { flex-direction: row; overflow-x: auto; justify-content: center; } }
+    
     .cat-btn {
-      background: #fff; color: #0d2d6c; border: 2px solid transparent; border-radius: 24px;
-      padding: 8px 6px; cursor: pointer; display: flex; flex-direction: column; align-items: center;
-      text-align: center; transition: 0.2s; min-width: 88px;
+      background: #fff; color: #0d2d6c; border: 2px solid transparent; border-radius: 50%;
+      width: 48px; height: 48px; padding: 0; cursor: pointer; display: flex; align-items: center;
+      justify-content: center; transition: 0.2s; flex-shrink: 0;
     }
-    .cat-btn:hover { background: #e8f0fe; }
-    .cat-btn.active { background: #ffeaea; border-color: #b80d14; color: #b80d14; box-shadow: 0 0 0 2px rgba(255,255,255,0.4); }
-    .cat-icon { width: 34px; height: 34px; border-radius: 50%; background: #0d2d6c; color: #fff; display: flex; align-items: center; justify-content: center; margin-bottom: 4px; }
+    .cat-btn:hover { background: #e8f0fe; transform: scale(1.06); }
+    .cat-btn.active { background: #b80d14; border-color: #fff; color: #fff; box-shadow: 0 0 0 2px #b80d14; }
+    .cat-icon { display: flex; align-items: center; justify-content: center; }
     .cat-btn.active .cat-icon { background: #b80d14; }
     .cat-label { font-size: 11px; font-weight: 700; line-height: 1.2; text-transform: uppercase; }
 
@@ -204,9 +204,8 @@ async function syncData() {
 
 function renderSidebar() {
   document.getElementById("sidebar-cats").innerHTML = EXAM_GROUPS.map((g, i) => `
-    <button class="cat-btn ${i === activeGroupIdx ? 'active' : ''}" onclick="selectGroup(${i})">
+    <button class="cat-btn ${i === activeGroupIdx ? 'active' : ''}" title="${g.label}" onclick="selectGroup(${i})">
       <div class="cat-icon">${g.svg}</div>
-      <span class="cat-label">${g.label}</span>
     </button>
   `).join('');
 }
