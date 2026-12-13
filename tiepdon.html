@@ -3,37 +3,55 @@
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Bộ Phận Tiếp Nhận & Trả Kết Quả</title>
-  <script src="https://unpkg.com"></script>
-  <script src="https://cloudflare.com"></script>
-  <script src="https://cloudflare.com"></script>
-  <script src="https://cloudflare.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pizzip/3.1.4/pizzip.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/docxtemplater/3.37.11/docxtemplater.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
   <style>
     * { box-sizing: border-box; font-family: "Segoe UI", sans-serif; }
-    body { margin: 0; padding: 12px; background: #f0f2f5; }
-    .topbar { width: 100%; margin: 0 0 12px; background: #fff; padding: 12px 18px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
-    .split-grid { width: 100%; margin: 0; display: grid; grid-template-columns: 1fr 1.2fr; gap: 15px; }
-    @media (max-width: 900px) { .split-grid { grid-template-columns: 1fr; } }
-    .card { background: #fff; padding: 16px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
-    label { display: block; font-size: 13px; font-weight: 600; margin-top: 8px; color: #333; }
-    input, select, textarea { width: 100%; padding: 9px; margin-top: 3px; border: 1px solid #ccc; border-radius: 5px; font-size: 15px; }
+    body { margin: 0; padding: 10px; background: #eef2f7; }
+    .topbar { width: 100%; margin: 0 0 10px; background: #fff; padding: 10px 16px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+    
+    /* Bố cục 3 phần: Cột biểu tượng trái | Cột nhập liệu | Cột xem trước Word */
+    .main-layout { width: 100%; display: grid; grid-template-columns: 110px 1fr 1.15fr; gap: 12px; align-items: start; }
+    @media (max-width: 1024px) { .main-layout { grid-template-columns: 1fr; } }
+
+    /* Thanh biểu tượng bên trái giống biển hiệu Trung tâm */
+    .icon-sidebar { background: #0d2d6c; padding: 8px; border-radius: 10px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 2px 6px rgba(13,45,108,0.25); }
+    @media (max-width: 1024px) { .icon-sidebar { flex-direction: row; overflow-x: auto; } }
+    .cat-btn {
+      background: #fff; color: #0d2d6c; border: 2px solid transparent; border-radius: 24px;
+      padding: 8px 6px; cursor: pointer; display: flex; flex-direction: column; align-items: center;
+      text-align: center; transition: 0.2s; min-width: 88px;
+    }
+    .cat-btn:hover { background: #e8f0fe; }
+    .cat-btn.active { background: #ffeaea; border-color: #b80d14; color: #b80d14; box-shadow: 0 0 0 2px rgba(255,255,255,0.4); }
+    .cat-icon { width: 34px; height: 34px; border-radius: 50%; background: #0d2d6c; color: #fff; display: flex; align-items: center; justify-content: center; margin-bottom: 4px; }
+    .cat-btn.active .cat-icon { background: #b80d14; }
+    .cat-label { font-size: 11px; font-weight: 700; line-height: 1.2; text-transform: uppercase; }
+
+    /* Thẻ chọn loại hình viết tắt ở cạnh trên cột nhập liệu */
+    .sub-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid #eee; }
+    .sub-tab { padding: 6px 14px; border-radius: 16px; border: 1px solid #0d2d6c; background: #fff; color: #0d2d6c; font-weight: bold; font-size: 13px; cursor: pointer; width: auto; margin: 0; }
+    .sub-tab.active { background: #0d2d6c; color: #fff; }
+
+    .card { background: #fff; padding: 15px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+    label { display: block; font-size: 12px; font-weight: 600; margin-top: 7px; color: #333; }
+    input, textarea { width: 100%; padding: 8px 10px; margin-top: 3px; border: 1px solid #ccc; border-radius: 5px; font-size: 14px; }
     .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     
-    .btn-group-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 14px; }
+    .btn-group-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 12px; }
     @media (max-width: 600px) { .btn-group-3 { grid-template-columns: 1fr; } }
-    .btn-action { width: 100%; padding: 12px 8px; border: none; border-radius: 6px; color: #fff; font-weight: bold; font-size: 14px; cursor: pointer; transition: 0.2s; }
+    .btn-action { width: 100%; padding: 11px 6px; border: none; border-radius: 6px; color: #fff; font-weight: bold; font-size: 13px; cursor: pointer; }
     .btn-save { background: #b80d14; }
     .btn-word { background: #198754; }
     .btn-print { background: #0d6efd; }
 
-    /* Định dạng hiển thị đầy đủ nội dung & bảng biểu từ file Word */
-    .paper-preview {
-      font-family: "Times New Roman", Times, serif; background: #fff; border: 1px solid #999;
-      padding: 20px 24px; line-height: 1.4; font-size: 14px; color: #000; overflow-x: auto;
-    }
-    .paper-preview p { margin: 5px 0; }
-    .paper-preview table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 13px; }
-    .paper-preview td, .paper-preview th { border: 1px solid #000; padding: 5px 6px; vertical-align: top; }
-    /* Ẩn viền bảng tiêu đề trên cùng và bảng chữ ký cuối trang cho giống Word gốc */
+    /* Khung xem trước file Word A4 */
+    .paper-preview { font-family: "Times New Roman", Times, serif; background: #fff; border: 1px solid #999; padding: 18px 22px; line-height: 1.38; font-size: 14px; color: #000; overflow-x: auto; }
+    .paper-preview p { margin: 4px 0; }
+    .paper-preview table { width: 100%; border-collapse: collapse; margin: 6px 0; font-size: 13px; }
+    .paper-preview td, .paper-preview th { border: 1px solid #000; padding: 4px 6px; vertical-align: top; }
     .paper-preview table:first-of-type td, .paper-preview table:last-of-type td { border: none; text-align: center; }
 
     @media print {
@@ -53,11 +71,14 @@
   </div>
 </div>
 
-<div class="split-grid">
+<div class="main-layout">
+  <!-- CỘT 1: THANH BIỂU TƯỢNG BÊN TRÁI -->
+  <div class="icon-sidebar" id="sidebar-cats"></div>
+
+  <!-- CỘT 2: TAB CON & NHẬP THÔNG TIN -->
   <div class="card">
-    <h3 style="margin-top:0; color:#b80d14;">📋 Nhập Thông Tin Tiếp Nhận</h3>
-    <label>Chọn loại hình giám định (Mẫu Word):</label>
-    <select id="in-type" onchange="onTypeChange(); updatePreview();"></select>
+    <div id="sub-tabs-box" class="sub-tabs"></div>
+    <div id="selected-type-title" style="font-weight:bold; color:#b80d14; font-size:14px; margin-bottom:6px;"></div>
 
     <div class="row2">
       <div><label>1. Mã số:</label><input id="in-maso" oninput="updatePreview()" placeholder="VD: 221"></div>
@@ -82,7 +103,7 @@
     </div>
 
     <label>9. Thời gian trả kết quả giải quyết hồ sơ:</label>
-    <input id="in-tgtra" oninput="updatePreview()" placeholder="Trong vòng 60 ngày làm việc / ...">
+    <input id="in-tgtra" oninput="updatePreview()" placeholder="Trong vòng 60 ngày làm việc">
 
     <label>10. Địa chỉ khám và nhận kết quả (Giữ nguyên):</label>
     <input id="in-dckham" oninput="updatePreview()" value="Số 01 đường 21/8 phường Phan Rang, tỉnh Khánh Hòa">
@@ -95,13 +116,14 @@
     <div class="btn-group-3">
       <button class="btn-action btn-save" onclick="saveRecordOnly()">💾 Lưu hồ sơ</button>
       <button class="btn-action btn-word" onclick="exportWordOnly()">📥 Lưu về máy</button>
-      <button class="btn-action btn-print" onclick="printReceipt()">🖨️ In phiếu hẹn</button>
+      <button class="btn-action btn-print" onclick="window.print()">🖨️ In phiếu hẹn</button>
     </div>
   </div>
 
+  <!-- CỘT 3: XEM TRƯỚC PHIẾU HẸN WORD -->
   <div class="card">
-    <h3 style="margin-top:0; color:#0d6efd;">👁️ Xem Trước Toàn Bộ Phiếu Hẹn (Từ File Word)</h3>
-    <div class="paper-preview" id="preview-box">Đang tải nội dung file Word...</div>
+    <h4 style="margin:0 0 8px; color:#0d2d6c;">👁️ Xem Trước Phiếu Hẹn Trả Kết Quả</h4>
+    <div class="paper-preview" id="preview-box">Đang tải mẫu Word...</div>
   </div>
 </div>
 <script src="db.js"></script>
@@ -111,6 +133,52 @@ if (user) {
   document.getElementById("uname").innerText = "📋 " + user.n;
   document.getElementById("in-nguoinhan").value = user.n;
 }
+
+// Cấu hình 6 nhóm biểu tượng theo biển hiệu Trung tâm GĐYK Khánh Hòa
+const EXAM_GROUPS = [
+  {
+    id: "tnld", label: "Tai nạn LĐ",
+    svg: `<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="14" cy="4" r="2"/><path d="M15 7h-4l-3 5 2 1 2-3v4l-3 5 2 1 3-4 2 4 2-1-2-5V9l3 2 1-2-4-2z"/></svg>`,
+    items: [{ short: "TNLĐ", match: "01." }]
+  },
+  {
+    id: "bhxh", label: "Hưu trí - Tuất - BHXH",
+    svg: `<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="2.2"/><path d="M5 19v-5c0-1.7 1.3-3 3-3h2c1.7 0 3 1.3 3 3v5H5z"/><circle cx="16.5" cy="7.5" r="1.8"/><path d="M14 19v-4.5c0-1.2 1-2.2 2.2-2.2h1.3c1.2 0 2.2 1 2.2 2.2V19H14z"/></svg>`,
+    items: [
+      { short: "KNLĐ", match: "03." },
+      { short: "Tuất", match: "07." },
+      { short: "BHXH1L", match: "08." }
+    ]
+  },
+  {
+    id: "bnn", label: "Bệnh nghề nghiệp",
+    svg: `<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M2 20h20v-8l-6 3v-3l-6 3v-3l-8 4v4zm16-14h3v5h-3V6z"/></svg>`,
+    items: [{ short: "BNN", match: "02." }]
+  },
+  {
+    id: "yc", label: "Theo yêu cầu",
+    svg: `<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm2 14H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg>`,
+    items: [{ short: "Theo YC", match: "11." }]
+  },
+  {
+    id: "nkt", label: "Khuyết tật",
+    svg: `<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="4" r="2"/><path d="M19 13v-2c-1.54.02-3.09-.75-4.07-1.83l-1.29-1.43c-.17-.19-.38-.34-.61-.45-.01 0-.01-.01-.02-.01H13c-.35-.2-.75-.3-1.19-.26C10.76 7.11 10 8.04 10 9.09V15c0 1.1.9 2 2 2h5v5h2v-5.5c0-1.1-.9-2-2-2h-3v-3.45c1.29 1.07 3.25 1.94 5 1.95zm-6.17 5c-.41 1.16-1.52 2-2.83 2-1.66 0-3-1.34-3-3 0-1.31.84-2.41 2-2.83V12.1c-2.28.46-4 2.48-4 4.9 0 2.76 2.24 5 5 5 2.42 0 4.44-1.72 4.9-4h-2.07z"/></svg>`,
+    items: [{ short: "NKT", match: "04." }]
+  },
+  {
+    id: "khac", label: "Chính sách khác",
+    svg: `<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.4 7.4h7.6l-6.2 4.5 2.4 7.4-6.2-4.5-6.2 4.5 2.4-7.4-6.2-4.5h7.6z"/></svg>`,
+    items: [
+      { short: "Thương binh", match: "05." },
+      { short: "CĐHH", match: "06." },
+      { short: "Bệnh binh", match: "09." },
+      { short: "Tổng hợp", match: "10." }
+    ]
+  }
+];
+
+let activeGroupIdx = 0;
+let activeExamObj = null;
 
 window.onload = async () => {
   initDefaultDates();
@@ -130,19 +198,52 @@ function initDefaultDates() {
 
 async function syncData() {
   await loadFromGitHub();
-  const sel = document.getElementById("in-type");
-  const curIdx = sel.value || 0;
-  sel.innerHTML = db.examTypes.map((e, i) => `<option value="${i}">${e.name} ${e.docxBase64 ? '📄' : '(Chưa có mẫu Word)'}</option>`).join('');
-  sel.value = curIdx;
-  onTypeChange();
-  updatePreview();
+  renderSidebar();
+  selectGroup(activeGroupIdx);
 }
 
-function onTypeChange() {
-  const ex = db.examTypes[document.getElementById("in-type").value];
-  if (ex && ex.defaultContent) {
-    document.getElementById("in-noidung").value = ex.defaultContent;
+function renderSidebar() {
+  document.getElementById("sidebar-cats").innerHTML = EXAM_GROUPS.map((g, i) => `
+    <button class="cat-btn ${i === activeGroupIdx ? 'active' : ''}" onclick="selectGroup(${i})">
+      <div class="cat-icon">${g.svg}</div>
+      <span class="cat-label">${g.label}</span>
+    </button>
+  `).join('');
+}
+
+function selectGroup(gIdx) {
+  activeGroupIdx = gIdx;
+  renderSidebar();
+  const grp = EXAM_GROUPS[gIdx];
+  const tabBox = document.getElementById("sub-tabs-box");
+  
+  if (grp.items.length > 1) {
+    tabBox.style.display = "flex";
+    tabBox.innerHTML = grp.items.map((it, idx) => `
+      <button class="sub-tab ${idx === 0 ? 'active' : ''}" onclick="selectSubItem(${gIdx}, ${idx}, this)">${it.short}</button>
+    `).join('');
+  } else {
+    tabBox.style.display = "none";
+    tabBox.innerHTML = "";
   }
+  selectSubItem(gIdx, 0, tabBox.querySelector('.sub-tab'));
+}
+
+function selectSubItem(gIdx, itemIdx, btn) {
+  if (btn) {
+    document.querySelectorAll('.sub-tab').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+  const matchPrefix = EXAM_GROUPS[gIdx].items[itemIdx].match;
+  activeExamObj = db.examTypes.find(e => e.name.startsWith(matchPrefix)) || db.examTypes[0];
+  
+  if (activeExamObj) {
+    document.getElementById("selected-type-title").innerText = "📌 " + activeExamObj.name + (activeExamObj.docxBase64 ? " (Đã có file Word)" : " (Chưa có file Word)");
+    if (activeExamObj.defaultContent) {
+      document.getElementById("in-noidung").value = activeExamObj.defaultContent;
+    }
+  }
+  updatePreview();
 }
 
 function getFormData(isPreview = false) {
@@ -168,37 +269,46 @@ function getFormData(isPreview = false) {
   };
 }
 
-// Dựng trực tiếp toàn bộ nội dung và bảng biểu từ file Word (.docx)
+// Hàm tự động làm sạch các thẻ XML bị Word chèn xen vào giữa từ khóa {...}
+function buildCleanDocx(base64Str, dataObj) {
+  const zip = new PizZip(base64Str, { base64: true });
+  ["word/document.xml", "word/header1.xml", "word/footer1.xml"].forEach(fileName => {
+    if (zip.files[fileName]) {
+      let xml = zip.files[fileName].asText();
+      xml = xml.replace(/\{[^{}]*\}/g, match => match.replace(/<[^>]+>/g, ""));
+      zip.file(fileName, xml);
+    }
+  });
+  const doc = new window.docxtemplater(zip, { paragraphLoop: true, linebreaks: true, nullGetter: () => "" });
+  doc.render(dataObj);
+  return doc;
+}
+
 async function updatePreview() {
   const box = document.getElementById("preview-box");
-  const ex = db.examTypes[document.getElementById("in-type").value];
   const d = getFormData(true);
 
-  if (ex && ex.docxBase64) {
+  if (activeExamObj && activeExamObj.docxBase64) {
     try {
-      const zip = new PizZip(ex.docxBase64, { base64: true });
-      const doc = new window.docxtemplater(zip, { paragraphLoop: true, linebreaks: true });
-      doc.render(d);
+      const doc = buildCleanDocx(activeExamObj.docxBase64, d);
       const arrayBuffer = doc.getZip().generate({ type: "arraybuffer" });
       const result = await mammoth.convertToHtml({ arrayBuffer: arrayBuffer });
       box.innerHTML = result.value;
     } catch (err) {
-      box.innerHTML = `<p style="color:red;">⚠️ File Word mẫu có từ khóa chưa đúng cú pháp <b>{...}</b>. Vui lòng kiểm tra lại file Word!</p>`;
+      box.innerHTML = `<p style="color:red;">⚠️ Lỗi đọc file Word: ${err.message}</p>`;
     }
   } else {
-    box.innerHTML = `<p style="color:#666; text-align:center; padding:30px 0;">⚠️ Loại hình <b>${ex ? ex.name : ''}</b> chưa được Admin tải file Word mẫu (.docx).<br>Vui lòng vào tài khoản Admin để tải mẫu lên.</p>`;
+    box.innerHTML = `<p style="color:#666; text-align:center; padding:30px 0;">⚠️ Loại hình <b>${activeExamObj ? activeExamObj.name : ''}</b> chưa được Admin tải file Word mẫu (.docx).</p>`;
   }
 }
 
 async function saveRecordOnly() {
   const d = getFormData(false);
   if (!d.ho_ten) return alert("Vui lòng nhập họ tên đối tượng!");
-  const ex = db.examTypes[document.getElementById("in-type").value];
-
   db.records.push({
     id: d.ma_so || ("HS-" + (db.records.length + 1)),
     name: d.ho_ten,
-    type: ex.name,
+    type: activeExamObj.name,
     date: d.tg_kham,
     info: d,
     status: "Chờ lập biên bản",
@@ -222,22 +332,14 @@ async function saveRecordOnly() {
 function exportWordOnly() {
   const d = getFormData(false);
   if (!d.ho_ten) return alert("Vui lòng nhập họ tên đối tượng!");
-  const ex = db.examTypes[document.getElementById("in-type").value];
-
-  if (!ex.docxBase64) return alert("Loại hình này chưa có file Word mẫu!");
+  if (!activeExamObj || !activeExamObj.docxBase64) return alert("Loại hình này chưa có file Word mẫu!");
   try {
-    const zip = new PizZip(ex.docxBase64, { base64: true });
-    const doc = new window.docxtemplater(zip, { paragraphLoop: true, linebreaks: true });
-    doc.render(d);
+    const doc = buildCleanDocx(activeExamObj.docxBase64, d);
     const out = doc.getZip().generate({ type: "blob", mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
     saveAs(out, `PhieuHen_${d.ma_so || 'Moi'}_${d.ho_ten}.docx`);
   } catch (err) {
-    alert("Lỗi xuất file Word! Hãy kiểm tra lại các thẻ {ma_so}, {ho_ten}... trong file mẫu.");
+    alert("Lỗi xuất file Word: " + err.message);
   }
-}
-
-function printReceipt() {
-  window.print();
 }
 </script>
 </body>
