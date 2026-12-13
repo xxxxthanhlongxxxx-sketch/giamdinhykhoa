@@ -5,11 +5,19 @@
   <title>Quản Trị Hệ Thống</title>
   <style>
     * { box-sizing: border-box; font-family: "Segoe UI", sans-serif; }
-    body { margin: 0; padding: 12px; background: #f4f6f9; }
-    .container { width: 100%; max-width: 100%; margin: 0; }
-    .card { background: #fff; padding: 15px; border-radius: 8px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+    body { margin: 0; padding: 12px; background: linear-gradient(135deg, #fff5f7 0%, #f4f6f9 100%); min-height: 100vh; }
+    
+    /* Lớp hiệu ứng hoa anh đào rơi xuyên qua thao tác chuột */
+    #sakura-canvas {
+      position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+      pointer-events: none; z-index: 999;
+    }
+
+    .container { width: 100%; max-width: 100%; margin: 0; position: relative; z-index: 10; }
+    .card { background: rgba(255, 255, 255, 0.94); padding: 15px; border-radius: 8px; margin-bottom: 12px; box-shadow: 0 2px 6px rgba(184, 13, 20, 0.08); backdrop-filter: blur(4px); }
     input, select { width: 100%; padding: 10px; margin-top: 6px; border: 1px solid #ccc; border-radius: 6px; font-size: 15px; }
-    button { width: 100%; padding: 11px; margin-top: 10px; border: none; border-radius: 6px; background: #b80d14; color: #fff; font-weight: bold; cursor: pointer; }
+    button { width: 100%; padding: 11px; margin-top: 10px; border: none; border-radius: 6px; background: #b80d14; color: #fff; font-weight: bold; cursor: pointer; transition: 0.2s; }
+    button:hover { opacity: 0.9; }
     .tabs { display: flex; gap: 6px; margin-bottom: 12px; }
     .tab-btn { flex: 1; background: #e9ecef; color: #333; margin-top: 0; }
     .tab-btn.active { background: #b80d14; color: #fff; }
@@ -18,6 +26,9 @@
   </style>
 </head>
 <body>
+
+<canvas id="sakura-canvas"></canvas>
+
 <div class="container">
   <div class="card" style="display:flex; justify-content:space-between; align-items:center;">
     <strong id="uname"></strong>
@@ -29,11 +40,64 @@
   </div>
   <div id="body"></div>
 </div>
+
 <script src="db.js"></script>
 <script>
 const user = checkAuth("ADMIN");
 if (user) document.getElementById("uname").innerText = "⚙️ " + user.n;
-window.onload = async () => { await loadFromGitHub(); showTab('e', document.querySelector('.tab-btn')); };
+
+window.onload = async () => {
+  initSakura();
+  await loadFromGitHub();
+  showTab('e', document.querySelector('.tab-btn'));
+};
+
+// Hiệu ứng Sakura Animation (Hoa anh đào rơi nhẹ)
+function initSakura() {
+  const canvas = document.getElementById('sakura-canvas');
+  const ctx = canvas.getContext('2d');
+  let w = canvas.width = window.innerWidth;
+  let h = canvas.height = window.innerHeight;
+  window.addEventListener('resize', () => { w = canvas.width = window.innerWidth; h = canvas.height = window.innerHeight; });
+
+  const petals = Array.from({ length: 28 }, () => ({
+    x: Math.random() * w,
+    y: Math.random() * h,
+    r: Math.random() * 5 + 4,
+    speedY: Math.random() * 1.2 + 0.6,
+    speedX: Math.random() * 1 - 0.5,
+    angle: Math.random() * Math.PI * 2,
+    spin: Math.random() * 0.03 - 0.015,
+    opacity: Math.random() * 0.45 + 0.35
+  }));
+
+  function draw() {
+    ctx.clearRect(0, 0, w, h);
+    petals.forEach(p => {
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.angle);
+      ctx.beginPath();
+      // Vẽ hình cánh hoa anh đào mềm mại
+      ctx.moveTo(0, 0);
+      ctx.bezierCurveTo(-p.r, -p.r, -p.r * 1.5, p.r * 0.5, 0, p.r * 1.6);
+      ctx.bezierCurveTo(p.r * 1.5, p.r * 0.5, p.r, -p.r, 0, 0);
+      ctx.fillStyle = `rgba(255, 165, 185, ${p.opacity})`;
+      ctx.fill();
+      ctx.restore();
+
+      p.y += p.speedY;
+      p.x += p.speedX + Math.sin(p.angle) * 0.4;
+      p.angle += p.spin;
+
+      if (p.y > h + 15) { p.y = -15; p.x = Math.random() * w; }
+      if (p.x > w + 15) p.x = -15;
+      if (p.x < -15) p.x = w + 15;
+    });
+    requestAnimationFrame(draw);
+  }
+  draw();
+}
 
 function showTab(type, btn) {
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active');
@@ -48,7 +112,7 @@ function showTab(type, btn) {
         <input id="def-${i}" value="${e.defaultContent || ''}" placeholder="Nội dung yêu cầu giải quyết mặc định...">
         <label style="display:block; margin-top:8px; font-size:13px; color:#555;">Tải lên file Word (.docx) mẫu phiếu hẹn:</label>
         <input type="file" accept=".docx" onchange="uploadDocx(${i}, this)">
-        <button style="background:#0d6efd;" onclick="updateContent(${i}, btn)">💾 Lưu nội dung mặc định</button>
+        <button style="background:#0d6efd;" onclick="updateContent(${i})">💾 Lưu nội dung mặc định</button>
       </div>`).join('');
     ab.innerHTML = `<div class="card" style="background:#fff3cd; font-size:13px;">💡 Trong file Word mẫu, các dòng tô đỏ cần thay bạn gõ đúng thẻ: <b>{ma_so}</b>, <b>{ngay}</b>, <b>{thang}</b>, <b>{nam}</b>, <b>{ho_ten}</b>, <b>{dia_chi}</b>, <b>{sdt}</b>, <b>{noi_dung}</b>, <b>{tg_nhan}</b>, <b>{tg_kham}</b>, <b>{tg_tra}</b>, <b>{dia_chi_kham}</b>, <b>{nguoi_nop}</b>, <b>{nguoi_nhan}</b>.</div>${list}`;
   } else {
@@ -71,7 +135,7 @@ function uploadDocx(idx, input) {
   reader.readAsDataURL(file);
 }
 
-async function updateContent(idx, btn) {
+async function updateContent(idx) {
   db.examTypes[idx].defaultContent = document.getElementById(`def-${idx}`).value;
   await saveDB();
   alert("Đã lưu nội dung mặc định!");
