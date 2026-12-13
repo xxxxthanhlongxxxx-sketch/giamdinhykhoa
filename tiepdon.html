@@ -59,7 +59,12 @@
       margin-bottom: 0 !important;
       background: #fff !important;
     }
-
+    /* Ẩn toàn bộ khung Xem trước file Word khi mở trên màn hình điện thoại */
+    @media (max-width: 900px) {
+      #preview-box, .preview-card {
+        display: none !important;
+      }
+    }
     /* Định dạng khi bấm In Phiếu Hẹn: Giống hệt file Word 100%, nằm gọn 1 trang A4 */
     @page {
       size: A4 portrait;
@@ -68,10 +73,11 @@
     @media print {
       html, body { margin: 0 !important; padding: 0 !important; background: #fff !important; }
       body * { visibility: hidden; }
-      #preview-box, #preview-box * { visibility: visible; }
+      #preview-box, #preview-box *, .preview-card { visibility: visible; }
+      .preview-card { display: block !important; }
       #preview-box {
+        display: block !important;
         position: absolute; left: 0; top: 0; width: 210mm !important;
-        padding: 0 !important; border: none !important; background: #fff !important;
         overflow: visible !important;
       }
       #preview-box .docx-wrapper > section.docx {
@@ -142,8 +148,8 @@
     </div>
   </div>
 
-  <!-- CỘT 3: XEM TRƯỚC PHIẾU HẸN WORD -->
-  <div class="card">
+   <!-- CỘT 3: XEM TRƯỚC PHIẾU HẸN WORD -->
+  <div class="card preview-card">
     <h4 style="margin:0 0 8px; color:#0d2d6c;">👁️ Xem Trước Phiếu Hẹn Trả Kết Quả</h4>
     <div class="paper-preview" id="preview-box">Đang tải mẫu Word...</div>
   </div>
