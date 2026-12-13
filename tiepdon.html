@@ -16,26 +16,41 @@
     label { display: block; font-size: 13px; font-weight: 600; margin-top: 8px; color: #333; }
     input, select, textarea { width: 100%; padding: 9px; margin-top: 3px; border: 1px solid #ccc; border-radius: 5px; font-size: 15px; }
     .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    button { width: 100%; padding: 12px; margin-top: 12px; border: none; border-radius: 6px; background: #b80d14; color: #fff; font-weight: bold; font-size: 15px; cursor: pointer; }
-    button.word { background: #198754; }
     
+    /* 3 nút chức năng ở cuối form */
+    .btn-group-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 14px; }
+    @media (max-width: 600px) { .btn-group-3 { grid-template-columns: 1fr; } }
+    .btn-action { width: 100%; padding: 12px 8px; border: none; border-radius: 6px; color: #fff; font-weight: bold; font-size: 14px; cursor: pointer; transition: 0.2s; }
+    .btn-action:hover { opacity: 0.9; transform: translateY(-1px); }
+    .btn-save { background: #b80d14; }
+    .btn-word { background: #198754; }
+    .btn-print { background: #0d6efd; }
+
     /* Khung xem trước giống hệt tờ giấy A4 */
     .paper-preview { font-family: "Times New Roman", Times, serif; background: #fff; border: 1px solid #999; padding: 24px 28px; line-height: 1.45; font-size: 14px; color: #000; }
     .paper-header { display: flex; justify-content: space-between; text-align: center; font-weight: bold; font-size: 13px; margin-bottom: 14px; }
     .red-val { color: #b80d14; font-weight: bold; }
+
+    /* Cấu hình khi bấm nút In Phiếu Hẹn */
+    @media print {
+      body * { visibility: hidden; }
+      body { background: #fff; padding: 0; }
+      #preview-box, #preview-box * { visibility: visible; }
+      #preview-box { position: absolute; left: 0; top: 0; width: 100%; border: none; padding: 10mm 15mm; box-shadow: none; }
+      .red-val { color: #000 !important; font-weight: normal; }
+    }
   </style>
 </head>
 <body>
 <div class="topbar">
   <strong id="uname"></strong>
   <div>
-    <button style="width:auto; padding:6px 12px; margin:0; background:#0d6efd;" onclick="syncData()">🔄 Đồng bộ</button>
-    <button style="width:auto; padding:6px 12px; margin:0; background:#6c757d;" onclick="logout()">Thoát</button>
+    <button style="width:auto; padding:6px 12px; margin:0; border:none; border-radius:5px; color:#fff; background:#0d6efd; cursor:pointer;" onclick="syncData()">🔄 Đồng bộ</button>
+    <button style="width:auto; padding:6px 12px; margin:0; border:none; border-radius:5px; color:#fff; background:#6c757d; cursor:pointer;" onclick="logout()">Thoát</button>
   </div>
 </div>
 
 <div class="split-grid">
-  <!-- BÊN TRÁI: NHẬP THÔNG TIN -->
   <div class="card">
     <h3 style="margin-top:0; color:#b80d14;">📋 Nhập Thông Tin Tiếp Nhận</h3>
     <label>Chọn loại hình giám định (Mẫu Word):</label>
@@ -55,7 +70,7 @@
     <label>5. Số điện thoại:</label>
     <input id="in-sdt" oninput="updatePreview()" placeholder="VD: 0948.823.824">
 
-    <label>6. Nội dung yêu cầu giải quyết (Giữ nguyên cho hồ sơ sau):</label>
+    <label>6. Nội dung yêu cầu giải quyết (Giữ nguyên):</label>
     <textarea id="in-noidung" rows="2" oninput="updatePreview()"></textarea>
 
     <div class="row2">
@@ -66,7 +81,7 @@
     <label>9. Thời gian trả kết quả giải quyết hồ sơ:</label>
     <input id="in-tgtra" oninput="updatePreview()" placeholder="Trong vòng 60 ngày làm việc / ...">
 
-    <label>10. Địa chỉ khám và nhận kết quả (Giữ nguyên cho hồ sơ sau):</label>
+    <label>10. Địa chỉ khám và nhận kết quả (Giữ nguyên):</label>
     <input id="in-dckham" oninput="updatePreview()" value="Số 01 đường 21/8 phường Phan Rang, tỉnh Khánh Hòa">
 
     <div class="row2">
@@ -74,16 +89,18 @@
       <div><label>12. Người tiếp nhận hồ sơ (Giữ nguyên):</label><input id="in-nguoinhan" oninput="updatePreview()"></div>
     </div>
 
-    <button class="word" onclick="saveAndExportWord()">💾 Lưu Hồ Sơ & Tải Phiếu Hẹn Word (.docx)</button>
+    <div class="btn-group-3">
+      <button class="btn-action btn-save" onclick="saveRecordOnly()">💾 Lưu hồ sơ</button>
+      <button class="btn-action btn-word" onclick="exportWordOnly()">📥 Lưu về máy</button>
+      <button class="btn-action btn-print" onclick="printReceipt()">🖨️ In phiếu hẹn</button>
+    </div>
   </div>
 
-  <!-- BÊN PHẢI: XEM TRƯỚC PHIẾU HẸN -->
   <div class="card">
     <h3 style="margin-top:0; color:#0d6efd;">👁️ Xem Trước Phiếu Hẹn Trả Kết Quả</h3>
     <div class="paper-preview" id="preview-box"></div>
   </div>
 </div>
-
 <script src="db.js"></script>
 <script>
 const user = checkAuth("RECEPTION");
@@ -172,12 +189,12 @@ function updatePreview() {
     </div>`;
 }
 
-async function saveAndExportWord() {
+// Nút 1: Lưu hồ sơ lên hệ thống & xóa trắng để nhập người tiếp theo
+async function saveRecordOnly() {
   const d = getFormData();
   if (!d.ho_ten) return alert("Vui lòng nhập họ tên đối tượng!");
   const ex = db.examTypes[document.getElementById("in-type").value];
 
-  // 1. Lưu hồ sơ vào GitHub để chuyển sang bộ phận Tạo biên bản
   db.records.push({
     id: d.ma_so || ("HS-" + (db.records.length + 1)),
     name: d.ho_ten,
@@ -189,31 +206,43 @@ async function saveAndExportWord() {
     reviewNote: ""
   });
   await saveDB();
+  alert("Đã lưu hồ sơ của " + d.ho_ten + " lên hệ thống!");
 
-  // 2. Xuất file Word (.docx) từ file mẫu đã tải lên Admin
-  if (ex.docxBase64) {
-    try {
-      const zip = new PizZip(ex.docxBase64, { base64: true });
-      const doc = new window.docxtemplater(zip, { paragraphLoop: true, linebreaks: true });
-      doc.render(d);
-      const out = doc.getZip().generate({ type: "blob", mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
-      saveAs(out, `PhieuHen_${d.ma_so}_${d.ho_ten}.docx`);
-    } catch (err) {
-      alert("Lỗi khi xuất file Word! Hãy kiểm tra lại các thẻ {ma_so}, {ho_ten}... trong file mẫu.");
-    }
-  } else {
-alert("Đã lưu hồ sơ lên hệ thống! (Lưu ý: Admin chưa tải file Word mẫu cho loại hình này nên chưa xuất được file .docx).");
+  // Xóa trắng thông tin người vừa nhập, giữ nguyên 3 trường cố định
+  document.getElementById("in-maso").value = "";
+  document.getElementById("in-hoten").value = "";
+  document.getElementById("in-diachi").value = "";
+  document.getElementById("in-sdt").value = "";
+  document.getElementById("in-tgkham").value = "";
+  document.getElementById("in-tgtra").value = "";
+  document.getElementById("in-nguoinop").value = "";
+  initDefaultDates();
+  updatePreview();
 }
-// 3. Xóa trắng thông tin người vừa nhập, GIỮ NGUYÊN: Nội dung yêu cầu, Địa chỉ khám, Người tiếp nhận
-document.getElementById("in-maso").value = "";
-document.getElementById("in-hoten").value = "";
-document.getElementById("in-diachi").value = "";
-document.getElementById("in-sdt").value = "";
-document.getElementById("in-tgkham").value = "";
-document.getElementById("in-tgtra").value = "";
-document.getElementById("in-nguoinop").value = "";
-initDefaultDates();
-updatePreview();
+
+// Nút 2: Lưu 1 file Word (.docx) về máy tính
+function exportWordOnly() {
+  const d = getFormData();
+  if (!d.ho_ten) return alert("Vui lòng nhập họ tên đối tượng!");
+  const ex = db.examTypes[document.getElementById("in-type").value];
+
+  if (!ex.docxBase64) {
+    return alert("Loại hình này chưa có file Word mẫu! Vui lòng vào tài khoản Admin để tải file .docx lên.");
+  }
+  try {
+    const zip = new PizZip(ex.docxBase64, { base64: true });
+    const doc = new window.docxtemplater(zip, { paragraphLoop: true, linebreaks: true });
+    doc.render(d);
+    const out = doc.getZip().generate({ type: "blob", mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
+    saveAs(out, `PhieuHen_${d.ma_so || 'Moi'}_${d.ho_ten}.docx`);
+  } catch (err) {
+    alert("Lỗi xuất file Word! Hãy kiểm tra lại các thẻ {ma_so}, {ho_ten}... trong file mẫu.");
+  }
+}
+
+// Nút 3: Mở cửa sổ in của trình duyệt (tự động ẩn các nút bấm, chỉ in tờ phiếu hẹn)
+function printReceipt() {
+  window.print();
 }
 </script>
 </body>
