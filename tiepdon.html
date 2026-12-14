@@ -29,8 +29,6 @@
     .cat-btn.active { background: #fff; border: 3px solid #b80d14; box-shadow: 0 0 0 2px #fff; transform: scale(1.08); }
     .cat-icon { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
     .cat-icon img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
-
-    .cat-btn.active .cat-icon { background: #b80d14; }
     .cat-label { font-size: 11px; font-weight: 700; line-height: 1.2; text-transform: uppercase; }
 
     /* Thẻ chọn loại hình viết tắt ở cạnh trên cột nhập liệu */
@@ -235,7 +233,7 @@ async function syncData() {
 function renderSidebar() {
   document.getElementById("sidebar-cats").innerHTML = EXAM_GROUPS.map((g, i) => `
     <button class="cat-btn ${i === activeGroupIdx ? 'active' : ''}" title="${g.label}" onclick="selectGroup(${i})">
-      <div class="cat-icon">${g.svg}</div>
+      <div class="cat-icon">${g.iconHtml}</div>
     </button>
   `).join('');
 }
