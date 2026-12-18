@@ -11,50 +11,68 @@
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
     :root {
-      --bg-soft: #e6ebf2;
-      --shadow-light: #ffffff;
-      --shadow-dark: #c5cdd8;
-      --text-main: #2d3748;
-      --accent-blue: #0284c7;
-      --accent-red: #b80d14;
+      --bg-main: #ebeff3; --bg-card: #f2f5f8;
+      --shadow-light: #ffffff; --shadow-dark: #ccd3dc;
+      --text-dark: #1e293b; --text-muted: #64748b;
+      --accent-blue: #0284c7; --accent-red: #b80d14;
     }
     * { box-sizing: border-box; font-family: "Segoe UI", Roboto, sans-serif; }
-    body { margin: 0; padding: 14px; background: var(--bg-soft); color: var(--text-main); }
+    body { margin: 0; padding: 14px; background: var(--bg-main); color: var(--text-dark); }
 
-    .neu-box {
-      background: var(--bg-soft);
-      border-radius: 18px;
-      box-shadow: 7px 7px 15px var(--shadow-dark), -7px -7px 15px var(--shadow-light);
-      padding: 16px;
-    }
-    .topbar {
-      width: 100%; margin: 0 0 16px; padding: 12px 20px;
-      display: flex; justify-content: space-between; align-items: center;
-    }
-    .main-layout { width: 100%; display: grid; grid-template-columns: 74px 1fr 1.15fr; gap: 16px; align-items: start; }
-    @media (max-width: 1024px) { .main-layout { grid-template-columns: 1fr; } }
+    .outer-wrap { display: flex; gap: 16px; align-items: flex-start; width: 100%; }
+    @media (max-width: 1024px) { .outer-wrap { flex-direction: column; } }
 
-    .icon-sidebar { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 12px 8px; }
-    @media (max-width: 1024px) { .icon-sidebar { flex-direction: row; overflow-x: auto; justify-content: center; } }
+    .pill-dock {
+      background: var(--bg-card); border-radius: 36px; padding: 10px 8px;
+      display: flex; flex-direction: column; align-items: center; gap: 12px;
+      box-shadow: 7px 7px 16px var(--shadow-dark), -7px -7px 16px var(--shadow-light);
+      position: sticky; top: 14px; z-index: 20;
+    }
+    @media (max-width: 1024px) {
+      .pill-dock { flex-direction: row; width: 100%; overflow-x: auto; justify-content: center; position: static; border-radius: 24px; }
+    }
 
     .cat-btn {
-      background: var(--bg-soft); border: none; border-radius: 50%;
-      width: 52px; height: 52px; padding: 4px; cursor: pointer;
+      background: var(--bg-card); border: none; border-radius: 50%;
+      width: 48px; height: 48px; padding: 4px; cursor: pointer;
       display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-      box-shadow: 5px 5px 10px var(--shadow-dark), -5px -5px 10px var(--shadow-light);
+      box-shadow: 4px 4px 8px var(--shadow-dark), -4px -4px 8px var(--shadow-light);
       transition: all 0.2s ease;
     }
-    .cat-btn:hover { transform: scale(1.05); }
+    .cat-btn:hover { transform: scale(1.06); }
     .cat-btn.active {
-      box-shadow: inset 4px 4px 8px var(--shadow-dark), inset -4px -4px 8px var(--shadow-light);
-      border: 2px solid var(--accent-blue);
+      box-shadow: inset 3px 3px 6px var(--shadow-dark), inset -3px -3px 6px var(--shadow-light);
+      border: 2px solid var(--accent-blue); transform: scale(1.08);
     }
     .cat-icon { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
     .cat-icon img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+    .dock-divider { width: 28px; height: 2px; background: rgba(0,0,0,0.08); border-radius: 2px; }
+    @media (max-width: 1024px) { .dock-divider { width: 2px; height: 28px; } }
+    .main-shell {
+      flex: 1; width: 100%; background: var(--bg-card); border-radius: 24px; padding: 18px 22px;
+      box-shadow: 10px 10px 24px var(--shadow-dark), -10px -10px 24px var(--shadow-light);
+    }
+    .top-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px; }
+    .user-pill {
+      display: flex; align-items: center; gap: 10px; padding: 7px 14px; border-radius: 20px; background: var(--bg-card);
+      box-shadow: 4px 4px 8px var(--shadow-dark), -4px -4px 8px var(--shadow-light);
+    }
+    .user-avatar {
+      width: 32px; height: 32px; border-radius: 50%; background: var(--accent-blue); color: #fff;
+      display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 13px;
+    }
+
+    .work-grid { display: grid; grid-template-columns: 1fr 1.15fr; gap: 18px; align-items: start; }
+    @media (max-width: 900px) { .work-grid { grid-template-columns: 1fr; } }
+
+    .soft-card {
+      background: var(--bg-card); border-radius: 18px; padding: 16px;
+      box-shadow: 6px 6px 12px var(--shadow-dark), -6px -6px 12px var(--shadow-light);
+    }
     .sub-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid rgba(0,0,0,0.06); }
     .sub-tab {
-      padding: 7px 15px; border-radius: 20px; border: none; background: var(--bg-soft);
-      color: var(--text-main); font-weight: 700; font-size: 13px; cursor: pointer;
+      padding: 6px 14px; border-radius: 18px; border: none; background: var(--bg-card);
+      color: var(--text-muted); font-weight: 700; font-size: 13px; cursor: pointer;
       box-shadow: 4px 4px 8px var(--shadow-dark), -4px -4px 8px var(--shadow-light);
     }
     .sub-tab.active {
@@ -62,32 +80,23 @@
       box-shadow: inset 3px 3px 6px var(--shadow-dark), inset -3px -3px 6px var(--shadow-light);
     }
 
-    label { display: block; font-size: 12px; font-weight: 700; margin-top: 9px; color: #4a5568; }
+    label { display: block; font-size: 12px; font-weight: 700; margin-top: 8px; color: var(--text-muted); }
     input, textarea {
       width: 100%; padding: 9px 12px; margin-top: 4px; border: none; border-radius: 10px;
-      background: var(--bg-soft); color: #1a202c; font-size: 14px; outline: none;
+      background: var(--bg-card); color: var(--text-dark); font-size: 14px; outline: none;
       box-shadow: inset 3px 3px 7px var(--shadow-dark), inset -3px -3px 7px var(--shadow-light);
     }
     .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
-    .neu-btn-sm {
-      padding: 8px 14px; border: none; border-radius: 12px; background: var(--bg-soft);
+    .soft-btn {
+      padding: 10px 12px; border: none; border-radius: 12px; background: var(--bg-card);
       font-weight: 700; font-size: 13px; cursor: pointer;
       box-shadow: 4px 4px 8px var(--shadow-dark), -4px -4px 8px var(--shadow-light);
     }
-    .btn-action {
-      width: 100%; padding: 12px 8px; border: none; border-radius: 12px;
-      background: var(--bg-soft); font-weight: 800; font-size: 13px; cursor: pointer;
-      box-shadow: 5px 5px 10px var(--shadow-dark), -5px -5px 10px var(--shadow-light);
-      transition: 0.15s;
-    }
-    .btn-action:active { box-shadow: inset 4px 4px 8px var(--shadow-dark), inset -4px -4px 8px var(--shadow-light); }
-    .btn-save { color: var(--accent-red); }
-    .btn-word { color: #15803d; }
-    .btn-print { color: var(--accent-blue); }
+    .soft-btn:active { box-shadow: inset 3px 3px 6px var(--shadow-dark), inset -3px -3px 6px var(--shadow-light); }
 
     .paper-preview {
-      background: #dce3ec; border-radius: 12px; padding: 12px;
+      background: #e2e8f0; border-radius: 14px; padding: 12px;
       box-shadow: inset 4px 4px 8px var(--shadow-dark), inset -4px -4px 8px var(--shadow-light);
       overflow-x: auto; display: flex; flex-direction: column; align-items: center;
     }
@@ -98,15 +107,13 @@
       padding: 14mm 16mm !important; outline: none;
     }
 
-    @media (max-width: 900px) {
-      #preview-box, .preview-card { display: none !important; }
-    }
+    @media (max-width: 900px) { #preview-box, .preview-card { display: none !important; } }
 
     @page { size: A4 portrait; margin: 0 !important; }
     @media print {
       html, body { margin: 0 !important; padding: 0 !important; background: #fff !important; width: 210mm !important; height: auto !important; }
-      .no-print, .topbar, .icon-sidebar, .input-card { display: none !important; }
-      .main-layout, .preview-card {
+      .no-print, .pill-dock, .top-header, .input-card, #history-view { display: none !important; }
+      .outer-wrap, .main-shell, .work-grid, .preview-card {
         display: block !important; width: 100% !important; margin: 0 !important; padding: 0 !important;
         background: #fff !important; box-shadow: none !important; border-radius: 0 !important;
       }
@@ -120,160 +127,125 @@
   </style>
 </head>
 <body>
-<div class="topbar neu-box no-print">
-  <strong id="uname" style="color:#0284c7;"></strong>
-  <div style="display:flex; gap:8px;">
-    <button class="neu-btn-sm" style="color:#0284c7;" onclick="syncData()">🔄 Đồng bộ</button>
-    <button class="neu-btn-sm" style="color:#b80d14;" onclick="logout()">🚪 Thoát</button>
-  </div>
-</div>
+<div class="outer-wrap">
+  <div class="pill-dock no-print" id="sidebar-cats"></div>
 
-<div class="main-layout">
-  <div class="icon-sidebar neu-box no-print" id="sidebar-cats"></div>
-
-  <div class="neu-box input-card no-print">
-    <div id="sub-tabs-box" class="sub-tabs"></div>
-    <div id="selected-type-title" style="font-weight:bold; color:#b80d14; font-size:14px; margin-bottom:6px;"></div>
-
-    <div class="row2">
-      <div><label>1. Mã số:</label><input id="in-maso" oninput="updatePreview()" placeholder="VD: 221"></div>
-      <div><label>2. Ngày tháng năm:</label><input id="in-ngaylap" oninput="updatePreview()"></div>
-    </div>
-
-    <label>3. Tiếp nhận hồ sơ của (Bấm micro nói):</label>
-    <input id="in-hoten" oninput="updatePreview()" placeholder="VD: Ông NGUYỄN VĂN A">
-
-    <label>4. Địa chỉ liên lạc:</label>
-    <input id="in-diachi" oninput="updatePreview()" placeholder="VD: TDP 13, phường Phan Rang, tỉnh Khánh Hòa">
-
-    <label>5. Số điện thoại:</label>
-    <input id="in-sdt" oninput="updatePreview()" placeholder="VD: 0948.823.824">
-
-    <label>6. Nội dung yêu cầu giải quyết (Giữ nguyên):</label>
-    <textarea id="in-noidung" rows="2" oninput="updatePreview()"></textarea>
-
-    <div class="row2">
-      <div><label>7. Thời gian nhận hồ sơ:</label><input id="in-tgnhan" oninput="updatePreview()"></div>
-      <div><label>8. Thời gian khám giám định:</label><input id="in-tgkham" oninput="updatePreview()" placeholder="8h00 ngày ..."></div>
-    </div>
-
-    <label>9. Thời gian trả kết quả giải quyết hồ sơ:</label>
-    <input id="in-tgtra" oninput="updatePreview()" placeholder="Trong vòng 60 ngày làm việc">
-
-    <label>10. Địa chỉ khám và nhận kết quả (Giữ nguyên):</label>
-    <input id="in-dckham" oninput="updatePreview()" value="Số 01 đường 21/8 phường Phan Rang, tỉnh Khánh Hòa">
-
-    <div class="row2">
-      <div><label>11. Người nộp hồ sơ:</label><input id="in-nguoinop" oninput="updatePreview()"></div>
-      <div><label>12. Người tiếp nhận hồ sơ (Giữ nguyên):</label><input id="in-nguoinhan" oninput="updatePreview()"></div>
-    </div>
-
-     <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px; margin-top:14px;">
-      <button class="btn-action btn-save" onclick="saveRecordOnly()">💾 Lưu hồ sơ</button>
-      <button class="btn-action btn-word" onclick="exportWordOnly()">📥 Lưu về máy (.docx)</button>
-      <button class="btn-action btn-print" onclick="window.print()">🖨️ In phiếu hẹn</button>
-      <button class="btn-action" style="color:#d97706;" onclick="toggleHistoryPanel()">📂 Xem lại hồ sơ đã lưu</button>
-    </div>
-
-    <div id="history-panel" style="display:none; margin-top:16px; padding-top:12px; border-top:2px dashed #cbd5e1;">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-        <strong style="color:#0284c7; font-size:14px;">📊 Danh Sách Hồ Sơ Đã Lưu</strong>
-        <button class="neu-btn-sm" style="color:#15803d;" onclick="exportExcelList()">📗 Xuất File Excel</button>
+  <div class="main-shell">
+    <div class="top-header no-print">
+      <div>
+        <h2 style="margin:0; font-size:20px; color:var(--text-dark);">Tiếp Nhận & Trả Kết Quả</h2>
+        <span id="selected-type-title" style="font-size:13px; color:#b80d14; font-weight:700;"></span>
       </div>
+      <div class="user-pill">
+        <div class="user-avatar">TN</div>
+        <div>
+          <div style="font-size:11px; color:#64748b;">Cán bộ tiếp nhận</div>
+          <strong id="uname" style="font-size:13px;"></strong>
+        </div>
+        <button class="soft-btn" style="padding:6px 10px; color:#0284c7;" onclick="syncData()">🔄</button>
+        <button class="soft-btn" style="padding:6px 10px; color:#dc2626;" onclick="logout()">Thoát</button>
+      </div>
+    </div>
+
+    <div id="form-view" class="work-grid">
+      <div class="soft-card input-card no-print">
+        <div id="sub-tabs-box" class="sub-tabs"></div>
+
+        <div class="row2">
+          <div><label>1. Mã số:</label><input id="in-maso" oninput="updatePreview()" placeholder="VD: 221"></div>
+          <div><label>2. Ngày tháng năm:</label><input id="in-ngaylap" oninput="updatePreview()"></div>
+        </div>
+        <label>3. Tiếp nhận hồ sơ của (Bấm micro nói):</label>
+        <input id="in-hoten" oninput="updatePreview()" placeholder="VD: Ông NGUYỄN VĂN A">
+        <label>4. Địa chỉ liên lạc:</label>
+        <input id="in-diachi" oninput="updatePreview()" placeholder="VD: TDP 13, phường Phan Rang, tỉnh Khánh Hòa">
+        <label>5. Số điện thoại:</label>
+        <input id="in-sdt" oninput="updatePreview()" placeholder="VD: 0948.823.824">
+        <label>6. Nội dung yêu cầu giải quyết (Giữ nguyên):</label>
+        <textarea id="in-noidung" rows="2" oninput="updatePreview()"></textarea>
+        <div class="row2">
+          <div><label>7. Thời gian nhận hồ sơ:</label><input id="in-tgnhan" oninput="updatePreview()"></div>
+          <div><label>8. Thời gian khám giám định:</label><input id="in-tgkham" oninput="updatePreview()" placeholder="8h00 ngày ..."></div>
+        </div>
+        <label>9. Thời gian trả kết quả giải quyết hồ sơ:</label>
+        <input id="in-tgtra" oninput="updatePreview()" placeholder="Trong vòng 60 ngày làm việc">
+        <label>10. Địa chỉ khám và nhận kết quả (Giữ nguyên):</label>
+        <input id="in-dckham" oninput="updatePreview()" value="Số 01 đường 21/8 phường Phan Rang, tỉnh Khánh Hòa">
+        <div class="row2">
+          <div><label>11. Người nộp hồ sơ:</label><input id="in-nguoinop" oninput="updatePreview()"></div>
+          <div><label>12. Người tiếp nhận hồ sơ (Giữ nguyên):</label><input id="in-nguoinhan" oninput="updatePreview()"></div>
+        </div>
+
+        <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:8px; margin-top:14px;">
+          <button class="soft-btn" style="color:#b80d14;" onclick="saveRecordOnly()">💾 Lưu hồ sơ</button>
+          <button class="soft-btn" style="color:#15803d;" onclick="exportWordOnly()">📥 Lưu về máy</button>
+          <button class="soft-btn" style="color:#0284c7;" onclick="window.print()">🖨️ In phiếu hẹn</button>
+        </div>
+      </div>
+
+      <div class="soft-card preview-card">
+        <div class="no-print" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <h4 style="margin:0; color:#0284c7;">👁️ Xem Trước & Sửa Trực Tiếp</h4>
+          <span style="font-size:12px; color:#15803d; font-weight:700;">✏️ Bấm vào chữ để sửa</span>
+        </div>
+        <div class="paper-preview" id="preview-box" contenteditable="true" spellcheck="false">Đang tải mẫu Word...</div>
+      </div>
+    </div>
+
+    <div id="history-view" class="soft-card no-print" style="display:none;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
+        <h3 style="margin:0; color:#0284c7;">📂 Danh Sách Hồ Sơ Đã Tiếp Nhận</h3>
+        <button class="soft-btn" style="color:#15803d;" onclick="exportExcelList()">📗 Xuất File Excel (9 Cột)</button>
+      </div>
+
+      <div id="rut-modal" style="display:none; margin-bottom:14px; padding:14px; border-radius:14px; background:#fffbeb; border:1px solid #f59e0b;">
+        <strong style="color:#b45309;">📝 Lập Đơn Xin Rút Hồ Sơ</strong>
+        <input type="hidden" id="rut-rec-idx">
+        <div class="row2">
+          <div><label>Năm sinh:</label><input id="rut-namsinh" placeholder="VD: 1985"></div>
+          <div><label>Số CCCD:</label><input id="rut-cccd" placeholder="058..."></div>
+        </div>
+        <div class="row2">
+          <div><label>Ngày cấp CCCD:</label><input id="rut-ngaycap" placeholder="10/05/2021"></div>
+          <div><label>Lý do rút hồ sơ:</label><input id="rut-lydo" placeholder="VD: Cá nhân có nguyện vọng xin rút..."></div>
+        </div>
+        <div class="row2" style="margin-top:10px;">
+          <button class="soft-btn" style="color:#b80d14;" onclick="confirmRutHoSo()">🖨️ Xác nhận Rút & In Đơn</button>
+          <button class="soft-btn" style="color:#555;" onclick="document.getElementById('rut-modal').style.display='none'">Đóng</button>
+        </div>
+      </div>
+
       <div id="history-list"></div>
     </div>
-
-    <div id="rut-modal" style="display:none; margin-top:14px; padding:12px; border-radius:12px; background:#fffbeb; border:1px solid #f59e0b;">
-      <strong style="color:#b45309;">📝 Lập Đơn Xin Rút Hồ Sơ</strong>
-      <input type="hidden" id="rut-rec-idx">
-      <div class="row2">
-        <div><label>Năm sinh:</label><input id="rut-namsinh" placeholder="VD: 1985"></div>
-        <div><label>Số CCCD:</label><input id="rut-cccd" placeholder="058..."></div>
-      </div>
-      <div class="row2">
-        <div><label>Ngày cấp CCCD:</label><input id="rut-ngaycap" placeholder="10/05/2021"></div>
-        <div><label>Lý do rút hồ sơ:</label><input id="rut-lydo" placeholder="VD: Cá nhân có nguyện vọng xin rút..."></div>
-      </div>
-      <div class="row2" style="margin-top:8px;">
-        <button class="btn-action" style="color:#b80d14;" onclick="confirmRutHoSo()">🖨️ Xác nhận Rút & In Đơn</button>
-        <button class="btn-action" style="color:#555;" onclick="document.getElementById('rut-modal').style.display='none'">Đóng</button>
-      </div>
-    </div>
-  </div>
-  <div class="neu-box preview-card">
-    <div class="no-print" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-      <h4 style="margin:0; color:#0284c7;">👁️ Xem Trước & Sửa Trực Tiếp Phiếu Hẹn</h4>
-      <span style="font-size:12px; color:#15803d; font-weight:700;">✏️ Bấm vào chữ bên dưới để sửa</span>
-    </div>
-    <div class="paper-preview" id="preview-box" contenteditable="true" spellcheck="false">Đang tải mẫu Word...</div>
   </div>
 </div>
 <script src="db.js"></script>
 <script>
 const user = checkAuth("RECEPTION");
 if (user) {
-  document.getElementById("uname").innerText = "📋 " + user.n;
+  document.getElementById("uname").innerText = user.n;
   document.getElementById("in-nguoinhan").value = user.n;
 }
 
 const EXAM_GROUPS = [
-  {
-    id: "tnld", label: "Tai nạn lao động",
-    iconHtml: `<img src="icon-tnld.gif" alt="TNLĐ">`,
-    items: [{ short: "TNLĐ", match: "01." }]
-  },
-  {
-    id: "bhxh", label: "Hưu trí - Tuất - BHXH",
-    iconHtml: `<img src="icon-bhxh.gif" alt="BHXH">`,
-    items: [
-      { short: "KNLĐ", match: "03." },
-      { short: "Tuất", match: "07." },
-      { short: "BHXH1L", match: "08." }
-    ]
-  },
-  {
-    id: "bnn", label: "Bệnh nghề nghiệp",
-    iconHtml: `<img src="icon-bnn.gif" alt="BNN">`,
-    items: [{ short: "BNN", match: "02." }]
-  },
-  {
-    id: "cdhh", label: "Chất độc hóa học",
-    iconHtml: `<img src="icon-cdhh.gif" alt="CĐHH">`,
-    items: [
-      { short: "CĐHH", match: "06." },
-      { short: "Thương binh", match: "05." },
-      { short: "Bệnh binh", match: "09." },
-      { short: "Tổng hợp", match: "10." }
-    ]
-  },
-  {
-    id: "nkt", label: "Người khuyết tật",
-    iconHtml: `<img src="icon-nkt.gif" alt="NKT">`,
-    items: [{ short: "NKT", match: "04." }]
-  },
-  {
-    id: "yc", label: "Theo yêu cầu",
-    iconHtml: `<svg width="24" height="24" viewBox="0 0 24 24" fill="#0d2d6c"><path d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm2 14H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg>`,
-    items: [{ short: "Theo YC", match: "11." }]
-  }
+  { id: "tnld", label: "Tai nạn lao động", iconHtml: `<img src="icon-tnld.gif" alt="TNLĐ">`, items: [{ short: "TNLĐ", match: "01." }] },
+  { id: "bhxh", label: "Hưu trí - Tuất - BHXH", iconHtml: `<img src="icon-bhxh.gif" alt="BHXH">`, items: [{ short: "KNLĐ", match: "03." }, { short: "Tuất", match: "07." }, { short: "BHXH1L", match: "08." }] },
+  { id: "bnn", label: "Bệnh nghề nghiệp", iconHtml: `<img src="icon-bnn.gif" alt="BNN">`, items: [{ short: "BNN", match: "02." }] },
+  { id: "cdhh", label: "Chất độc hóa học", iconHtml: `<img src="icon-cdhh.gif" alt="CĐHH">`, items: [{ short: "CĐHH", match: "06." }, { short: "Thương binh", match: "05." }, { short: "Bệnh binh", match: "09." }, { short: "Tổng hợp", match: "10." }] },
+  { id: "nkt", label: "Người khuyết tật", iconHtml: `<img src="icon-nkt.gif" alt="NKT">`, items: [{ short: "NKT", match: "04." }] },
+  { id: "yc", label: "Theo yêu cầu", iconHtml: `<svg width="24" height="24" viewBox="0 0 24 24" fill="#0d2d6c"><path d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm2 14H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg>`, items: [{ short: "Theo YC", match: "11." }] }
 ];
 
+let activeMode = "FORM";
 let activeGroupIdx = 0;
 let activeExamObj = null;
 
-window.onload = async () => {
-  initDefaultDates();
-  renderSidebar();
-  await syncData();
-};
+window.onload = async () => { initDefaultDates(); renderSidebar(); await syncData(); };
 
 function initDefaultDates() {
   const now = new Date();
-  const d = String(now.getDate()).padStart(2, '0');
-  const m = String(now.getMonth() + 1).padStart(2, '0');
-  const y = now.getFullYear();
-  const hh = String(now.getHours()).padStart(2, '0');
-  const mm = String(now.getMinutes()).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0'), m = String(now.getMonth() + 1).padStart(2, '0'), y = now.getFullYear();
+  const hh = String(now.getHours()).padStart(2, '0'), mm = String(now.getMinutes()).padStart(2, '0');
   document.getElementById("in-ngaylap").value = `Khánh Hòa, ngày ${d} tháng ${m} năm ${y}`;
   document.getElementById("in-tgnhan").value = `${hh}h${mm} ngày ${d}/${m}/${y}`;
 }
@@ -281,49 +253,62 @@ function initDefaultDates() {
 async function syncData() {
   await loadFromGitHub();
   renderSidebar();
-  selectGroup(activeGroupIdx);
+  if (activeMode === "FORM") selectGroup(activeGroupIdx);
+  else renderHistoryList();
 }
 
 function renderSidebar() {
-  document.getElementById("sidebar-cats").innerHTML = EXAM_GROUPS.map((g, i) => `
-    <button class="cat-btn ${i === activeGroupIdx ? 'active' : ''}" title="${g.label}" onclick="selectGroup(${i})">
+  let html = EXAM_GROUPS.map((g, i) => `
+    <button class="cat-btn ${activeMode === 'FORM' && i === activeGroupIdx ? 'active' : ''}" title="${g.label}" onclick="selectGroup(${i})">
       <div class="cat-icon">${g.iconHtml}</div>
     </button>
   `).join('');
+
+  html += `<div class="dock-divider"></div>
+    <button class="cat-btn ${activeMode === 'HISTORY' ? 'active' : ''}" title="Xem lại hồ sơ đã lưu & Xuất Excel" onclick="openHistoryView()">
+      <span style="font-size:20px;">📂</span>
+    </button>`;
+  document.getElementById("sidebar-cats").innerHTML = html;
 }
+
 function selectGroup(gIdx) {
+  activeMode = "FORM";
   activeGroupIdx = gIdx;
+  document.getElementById("form-view").style.display = "grid";
+  document.getElementById("history-view").style.display = "none";
   renderSidebar();
+
   const grp = EXAM_GROUPS[gIdx];
   const tabBox = document.getElementById("sub-tabs-box");
-  
   if (grp.items.length > 1) {
     tabBox.style.display = "flex";
-    tabBox.innerHTML = grp.items.map((it, idx) => `
-      <button class="sub-tab ${idx === 0 ? 'active' : ''}" onclick="selectSubItem(${gIdx}, ${idx}, this)">${it.short}</button>
-    `).join('');
+    tabBox.innerHTML = grp.items.map((it, idx) => `<button class="sub-tab ${idx === 0 ? 'active' : ''}" onclick="selectSubItem(${gIdx}, ${idx}, this)">${it.short}</button>`).join('');
   } else {
-    tabBox.style.display = "none";
-    tabBox.innerHTML = "";
+    tabBox.style.display = "none"; tabBox.innerHTML = "";
   }
   selectSubItem(gIdx, 0, tabBox.querySelector('.sub-tab'));
 }
 
 function selectSubItem(gIdx, itemIdx, btn) {
-  if (btn) {
-    document.querySelectorAll('.sub-tab').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-  }
+  if (btn) { document.querySelectorAll('.sub-tab').forEach(b => b.classList.remove('active')); btn.classList.add('active'); }
   const matchPrefix = EXAM_GROUPS[gIdx].items[itemIdx].match;
   activeExamObj = db.examTypes.find(e => e.name.startsWith(matchPrefix)) || db.examTypes[0];
-  
   if (activeExamObj) {
     document.getElementById("selected-type-title").innerText = "📌 " + activeExamObj.name + (activeExamObj.docxBase64 ? " (Đã có file Word)" : " (Chưa có file Word)");
-    if (activeExamObj.defaultContent) {
-      document.getElementById("in-noidung").value = activeExamObj.defaultContent;
-    }
+    if (activeExamObj.defaultContent) document.getElementById("in-noidung").value = activeExamObj.defaultContent;
   }
   updatePreview();
+}
+
+async function openHistoryView() {
+  activeMode = "HISTORY";
+  document.getElementById("form-view").style.display = "none";
+  document.getElementById("history-view").style.display = "block";
+  document.getElementById("selected-type-title").innerText = "📂 Danh sách hồ sơ đã lưu & Xuất sổ Excel";
+  renderSidebar();
+  document.getElementById("history-list").innerHTML = "<small>Đang đồng bộ dữ liệu từ GitHub...</small>";
+  await loadFromGitHub();
+  renderHistoryList();
 }
 
 function getFormData(isPreview = false) {
@@ -331,58 +316,36 @@ function getFormData(isPreview = false) {
   const match = ngayLapStr.match(/ngày\s*(\d+)\s*tháng\s*(\d+)\s*năm\s*(\d+)/i);
   const ph = (val) => isPreview ? (val || "...") : val;
   return {
-    ma_so: ph(document.getElementById("in-maso").value),
-    ngay_lap: ngayLapStr,
-    ngay: match ? match[1] : "",
-    thang: match ? match[2] : "",
-    nam: match ? match[3] : "",
-    ho_ten: ph(document.getElementById("in-hoten").value),
-    dia_chi: ph(document.getElementById("in-diachi").value),
-    sdt: ph(document.getElementById("in-sdt").value),
-    noi_dung: ph(document.getElementById("in-noidung").value),
-    tg_nhan: ph(document.getElementById("in-tgnhan").value),
-    tg_kham: ph(document.getElementById("in-tgkham").value),
-    tg_tra: ph(document.getElementById("in-tgtra").value),
-    dia_chi_kham: ph(document.getElementById("in-dckham").value),
-    nguoi_nop: ph(document.getElementById("in-nguoinop").value),
-    nguoi_nhan: ph(document.getElementById("in-nguoinhan").value)
+    ma_so: ph(document.getElementById("in-maso").value), ngay_lap: ngayLapStr,
+    ngay: match ? match[1] : "", thang: match ? match[2] : "", nam: match ? match[3] : "",
+    ho_ten: ph(document.getElementById("in-hoten").value), dia_chi: ph(document.getElementById("in-diachi").value),
+    sdt: ph(document.getElementById("in-sdt").value), noi_dung: ph(document.getElementById("in-noidung").value),
+    tg_nhan: ph(document.getElementById("in-tgnhan").value), tg_kham: ph(document.getElementById("in-tgkham").value),
+    tg_tra: ph(document.getElementById("in-tgtra").value), dia_chi_kham: ph(document.getElementById("in-dckham").value),
+    nguoi_nop: ph(document.getElementById("in-nguoinop").value), nguoi_nhan: ph(document.getElementById("in-nguoinhan").value)
   };
 }
-
 function buildCleanDocx(base64Str, dataObj) {
   const zip = new PizZip(base64Str, { base64: true });
-  ["word/document.xml", "word/header1.xml", "word/footer1.xml"].forEach(fileName => {
-    if (zip.files[fileName]) {
-      let xml = zip.files[fileName].asText();
-      xml = xml.replace(/\{[^{}]*\}/g, match => match.replace(/<[^>]+>/g, ""));
-      zip.file(fileName, xml);
+  ["word/document.xml", "word/header1.xml", "word/footer1.xml"].forEach(f => {
+    if (zip.files[f]) {
+      let xml = zip.files[f].asText().replace(/\{[^{}]*\}/g, m => m.replace(/<[^>]+>/g, ""));
+      zip.file(f, xml);
     }
   });
   const doc = new window.docxtemplater(zip, { paragraphLoop: true, linebreaks: true, nullGetter: () => "" });
-  doc.render(dataObj);
-  return doc;
+  doc.render(dataObj); return doc;
 }
 
 async function updatePreview() {
   const box = document.getElementById("preview-box");
   const d = getFormData(true);
-
   if (activeExamObj && activeExamObj.docxBase64) {
     try {
       const doc = buildCleanDocx(activeExamObj.docxBase64, d);
-      const blob = doc.getZip().generate({
-        type: "blob",
-        mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-      });
-      await window.docx.renderAsync(blob, box, null, {
-        inWrapper: true,
-        ignoreWidth: true,
-        ignoreHeight: true,
-        breakPages: true
-      });
-    } catch (err) {
-      box.innerHTML = `<p style="color:red; background:#fff; padding:15px;">⚠️ Lỗi đọc file Word: ${err.message}</p>`;
-    }
+      const blob = doc.getZip().generate({ type: "blob", mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
+      await window.docx.renderAsync(blob, box, null, { inWrapper: true, ignoreWidth: true, ignoreHeight: true, breakPages: true });
+    } catch (err) { box.innerHTML = `<p style="color:red; background:#fff; padding:15px;">⚠️ Lỗi đọc file Word: ${err.message}</p>`; }
   } else {
     box.innerHTML = `<p style="color:#666; background:#fff; text-align:center; padding:30px;">⚠️ Loại hình <b>${activeExamObj ? activeExamObj.name : ''}</b> chưa được Admin tải file Word mẫu (.docx).</p>`;
   }
@@ -391,37 +354,15 @@ async function updatePreview() {
 async function saveRecordOnly() {
   const d = getFormData(false);
   if (!d.ho_ten) return alert("Vui lòng nhập họ tên đối tượng!");
-  const nowStr = new Date().toLocaleDateString('vi-VN');
-
   db.records.push({
-    id: d.ma_so || String(db.records.length + 1),
-    name: d.ho_ten,
-    diaChi: d.dia_chi,
-    sdt: d.sdt,
-    type: activeExamObj.name,
-    ngayNop: nowStr,
-    kyNopKetQua: "", // Khi rút hồ sơ sẽ tự động ghi "Rút hồ sơ" vào cột này
-    kyNhanBienBan: "",
-    date: d.tg_kham,
-    info: d,
-    createdBy: user.n,
-    status: "Chờ lập biên bản",
-    minutes: {},
-    reviewNote: ""
+    id: d.ma_so || String(db.records.length + 1), name: d.ho_ten, diaChi: d.dia_chi, sdt: d.sdt,
+    type: activeExamObj.name, ngayNop: new Date().toLocaleDateString('vi-VN'),
+    kyNopKetQua: "", kyNhanBienBan: "", date: d.tg_kham, info: d,
+    createdBy: user.n, status: "Chờ lập biên bản", minutes: {}, reviewNote: ""
   });
-  await saveDB();
-  alert("Đã lưu hồ sơ của " + d.ho_ten + " và cập nhật vào sổ Excel!");
-
-  document.getElementById("in-maso").value = "";
-  document.getElementById("in-hoten").value = "";
-  document.getElementById("in-diachi").value = "";
-  document.getElementById("in-sdt").value = "";
-  document.getElementById("in-tgkham").value = "";
-  document.getElementById("in-tgtra").value = "";
-  document.getElementById("in-nguoinop").value = "";
-  initDefaultDates();
-  updatePreview();
-  if (document.getElementById("history-panel").style.display === "block") renderHistoryList();
+  await saveDB(); alert("Đã lưu hồ sơ của " + d.ho_ten + " và cập nhật vào sổ Excel!");
+  ["in-maso", "in-hoten", "in-diachi", "in-sdt", "in-tgkham", "in-tgtra", "in-nguoinop"].forEach(id => document.getElementById(id).value = "");
+  initDefaultDates(); updatePreview();
 }
 
 function exportWordOnly() {
@@ -432,62 +373,41 @@ function exportWordOnly() {
     const doc = buildCleanDocx(activeExamObj.docxBase64, d);
     const out = doc.getZip().generate({ type: "blob", mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
     saveAs(out, `PhieuHen_${d.ma_so || 'Moi'}_${d.ho_ten}.docx`);
-  } catch (err) {
-    alert("Lỗi xuất file Word: " + err.message);
-  }
-}
-
-// Mở / Đóng khung Xem lại hồ sơ đã lưu (Tự đồng bộ từ GitHub mỗi khi bấm)
-async function toggleHistoryPanel() {
-  const panel = document.getElementById("history-panel");
-  if (panel.style.display === "none") {
-    panel.style.display = "block";
-    document.getElementById("history-list").innerHTML = "<small>Đang đồng bộ danh sách...</small>";
-    await loadFromGitHub();
-    renderHistoryList();
-  } else {
-    panel.style.display = "none";
-  }
+  } catch (err) { alert("Lỗi xuất file Word: " + err.message); }
 }
 
 function renderHistoryList() {
   const box = document.getElementById("history-list");
   if (!db.records.length) return box.innerHTML = "<small>Chưa có hồ sơ nào được lưu.</small>";
   box.innerHTML = db.records.map((r, idx) => `
-    <div style="padding:10px; margin-bottom:8px; border-radius:10px; background:#fff; font-size:13px; box-shadow: 0 1px 3px rgba(0,0,0,0.08);">
+    <div style="padding:12px; margin-bottom:10px; border-radius:14px; background:#fff; font-size:13px; box-shadow: 0 2px 6px rgba(0,0,0,0.05);">
       <div style="display:flex; justify-content:space-between; align-items:center;">
         <strong>${idx + 1}. [Mã: ${r.id}] ${r.name}</strong>
         <span style="font-weight:bold; color:${r.kyNopKetQua === 'Rút hồ sơ' ? '#b80d14' : '#0284c7'};">
           ${r.kyNopKetQua === 'Rút hồ sơ' ? '🚫 Rút hồ sơ' : r.status}
         </span>
       </div>
-      <div style="color:#555; margin:4px 0;">${r.type} | Ngày nộp: ${r.ngayNop || ''} | SĐT: ${r.sdt || ''}</div>
-      <div style="display:flex; gap:6px; margin-top:6px;">
-        <button class="neu-btn-sm" style="color:#0284c7; padding:5px 10px;" onclick="reloadRecordToForm(${idx})">👁️ Mở lại phiếu</button>
-        ${r.kyNopKetQua !== 'Rút hồ sơ' ? `<button class="neu-btn-sm" style="color:#b80d14; padding:5px 10px;" onclick="openRutModal(${idx})">↩️ Rút hồ sơ</button>` : ''}
+      <div style="color:#64748b; margin:4px 0;">${r.type} • Ngày nộp: ${r.ngayNop || ''} • SĐT: ${r.sdt || ''}</div>
+      <div style="display:flex; gap:8px; margin-top:8px;">
+        <button class="soft-btn" style="color:#0284c7; padding:6px 12px;" onclick="reloadRecordToForm(${idx})">👁️ Mở lại phiếu</button>
+        ${r.kyNopKetQua !== 'Rút hồ sơ' ? `<button class="soft-btn" style="color:#b80d14; padding:6px 12px;" onclick="openRutModal(${idx})">↩️ Rút hồ sơ</button>` : ''}
       </div>
     </div>
   `).reverse().join('');
 }
 
 function reloadRecordToForm(idx) {
-  const r = db.records[idx];
-  if (!r || !r.info) return;
+  const r = db.records[idx]; if (!r || !r.info) return;
+  const gIdx = EXAM_GROUPS.findIndex(g => g.items.some(it => r.type.startsWith(it.match)));
+  selectGroup(gIdx >= 0 ? gIdx : 0);
   const d = r.info;
-  document.getElementById("in-maso").value = d.ma_so || "";
-  document.getElementById("in-ngaylap").value = d.ngay_lap || "";
-  document.getElementById("in-hoten").value = d.ho_ten || "";
-  document.getElementById("in-diachi").value = d.dia_chi || "";
-  document.getElementById("in-sdt").value = d.sdt || "";
-  document.getElementById("in-noidung").value = d.noi_dung || "";
-  document.getElementById("in-tgnhan").value = d.tg_nhan || "";
-  document.getElementById("in-tgkham").value = d.tg_kham || "";
-  document.getElementById("in-tgtra").value = d.tg_tra || "";
-  document.getElementById("in-dckham").value = d.dia_chi_kham || "";
-  document.getElementById("in-nguoinop").value = d.nguoi_nop || "";
-  document.getElementById("in-nguoinhan").value = d.nguoi_nhan || "";
+  document.getElementById("in-maso").value = d.ma_so || ""; document.getElementById("in-ngaylap").value = d.ngay_lap || "";
+  document.getElementById("in-hoten").value = d.ho_ten || ""; document.getElementById("in-diachi").value = d.dia_chi || "";
+  document.getElementById("in-sdt").value = d.sdt || ""; document.getElementById("in-noidung").value = d.noi_dung || "";
+  document.getElementById("in-tgnhan").value = d.tg_nhan || ""; document.getElementById("in-tgkham").value = d.tg_kham || "";
+  document.getElementById("in-tgtra").value = d.tg_tra || ""; document.getElementById("in-dckham").value = d.dia_chi_kham || "";
+  document.getElementById("in-nguoinop").value = d.nguoi_nop || ""; document.getElementById("in-nguoinhan").value = d.nguoi_nhan || "";
   updatePreview();
-  window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 function openRutModal(idx) {
@@ -497,63 +417,43 @@ function openRutModal(idx) {
 
 async function confirmRutHoSo() {
   const idx = parseInt(document.getElementById("rut-rec-idx").value);
-  const r = db.records[idx];
-  if (!r) return;
-
-  // 1. Cập nhật cột "Ký nộp kết quả" trong Excel thành "Rút hồ sơ"
-  r.kyNopKetQua = "Rút hồ sơ";
-  r.status = "Đã rút hồ sơ";
+  const r = db.records[idx]; if (!r) return;
+  r.kyNopKetQua = "Rút hồ sơ"; r.status = "Đã rút hồ sơ";
   await saveDB();
-
   document.getElementById("rut-modal").style.display = "none";
   renderHistoryList();
 
-  // 2. Dựng mẫu Word Đơn xin rút hồ sơ lên khung giấy A4 và bật ngay cửa sổ In
   if (db.rutHoSoDocx) {
     const now = new Date();
     const rutData = {
-      ho_ten: r.name,
-      nam_sinh: document.getElementById("rut-namsinh").value,
-      cccd: document.getElementById("rut-cccd").value,
-      ngay_cap: document.getElementById("rut-ngaycap").value,
-      dia_chi: r.diaChi || "",
-      loai_gd: r.type,
-      ly_do: document.getElementById("rut-lydo").value,
-      ngay: String(now.getDate()).padStart(2, '0'),
-      thang: String(now.getMonth() + 1).padStart(2, '0'),
-      nam: now.getFullYear()
+      ho_ten: r.name, nam_sinh: document.getElementById("rut-namsinh").value,
+      cccd: document.getElementById("rut-cccd").value, ngay_cap: document.getElementById("rut-ngaycap").value,
+      dia_chi: r.diaChi || "", loai_gd: r.type, ly_do: document.getElementById("rut-lydo").value,
+      ngay: String(now.getDate()).padStart(2, '0'), thang: String(now.getMonth() + 1).padStart(2, '0'), nam: now.getFullYear()
     };
     try {
+      document.getElementById("form-view").style.display = "grid";
       const box = document.getElementById("preview-box");
       const doc = buildCleanDocx(db.rutHoSoDocx, rutData);
       const blob = doc.getZip().generate({ type: "blob", mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
       await window.docx.renderAsync(blob, box, null, { inWrapper: true, ignoreWidth: true, ignoreHeight: true, breakPages: true });
-      setTimeout(() => { window.print(); }, 300);
-    } catch (e) { alert("Lỗi dựng Đơn rút hồ sơ để in: " + e.message); }
-  } else {
-    alert("Đã ghi nhận 'Rút hồ sơ' vào danh sách Excel! (Admin chưa tải mẫu Word Đơn xin rút hồ sơ nên không mở được bản in).");
-  }
+      setTimeout(() => { window.print(); document.getElementById("form-view").style.display = "none"; }, 300);
+    } catch (e) { alert("Lỗi dựng Đơn rút hồ sơ: " + e.message); }
+  } else alert("Đã ghi nhận 'Rút hồ sơ' vào sổ Excel! (Admin chưa tải mẫu Đơn xin rút hồ sơ).");
 }
 
-// Xuất file Excel chuẩn 9 cột theo đúng thứ tự yêu cầu
 function exportExcelList() {
-  if (!db.records.length) return alert("Chưa có dữ liệu hồ sơ để xuất Excel!");
+  if (!db.records.length) return alert("Chưa có dữ liệu hồ sơ!");
   const rows = db.records.map((r, index) => ({
-    "STT": index + 1,
-    "Mã số": r.id,
-    "Họ tên": r.name,
+    "STT": index + 1, "Mã số": r.id, "Họ tên": r.name,
     "Địa chỉ": r.diaChi || (r.info ? r.info.dia_chi : ""),
     "Số điện thoại": r.sdt || (r.info ? r.info.sdt : ""),
-    "Loại hình giám định": r.type,
-    "Ngày nộp hồ sơ": r.ngayNop || "",
-    "Ký nộp kết quả": r.kyNopKetQua || "",
-    "Ký nhận biên bản": r.kyNhanBienBan || ""
+    "Loại hình giám định": r.type, "Ngày nộp hồ sơ": r.ngayNop || "",
+    "Ký nộp kết quả": r.kyNopKetQua || "", "Ký nhận biên bản": r.kyNhanBienBan || ""
   }));
-
-  const worksheet = XLSX.utils.json_to_sheet(rows);
-  const workbook = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(workbook, worksheet, "DanhSachHoSo");
-  XLSX.writeFile(workbook, `DanhSachHoSo_GDYK_${new Date().toLocaleDateString('vi-VN').replace(/\//g, '-')}.xlsx`);
+  const ws = XLSX.utils.json_to_sheet(rows), wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "DanhSachHoSo");
+  XLSX.writeFile(wb, `DanhSachHoSo_GDYK_${new Date().toLocaleDateString('vi-VN').replace(/\//g, '-')}.xlsx`);
 }
 </script>
 </body>
