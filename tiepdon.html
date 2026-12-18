@@ -8,6 +8,7 @@
   <script src="https://cdn.jsdelivr.net/npm/file-saver@2.0.5/dist/FileSaver.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/docx-preview@0.1.20/dist/docx-preview.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
     :root {
       --bg-soft: #e6ebf2;
@@ -74,13 +75,13 @@
       font-weight: 700; font-size: 13px; cursor: pointer;
       box-shadow: 4px 4px 8px var(--shadow-dark), -4px -4px 8px var(--shadow-light);
     }
-    .btn-group-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-top: 16px; }
-    @media (max-width: 600px) { .btn-group-3 { grid-template-columns: 1fr; } }
     .btn-action {
       width: 100%; padding: 12px 8px; border: none; border-radius: 12px;
       background: var(--bg-soft); font-weight: 800; font-size: 13px; cursor: pointer;
       box-shadow: 5px 5px 10px var(--shadow-dark), -5px -5px 10px var(--shadow-light);
+      transition: 0.15s;
     }
+    .btn-action:active { box-shadow: inset 4px 4px 8px var(--shadow-dark), inset -4px -4px 8px var(--shadow-light); }
     .btn-save { color: var(--accent-red); }
     .btn-word { color: #15803d; }
     .btn-print { color: var(--accent-blue); }
@@ -167,13 +168,38 @@
       <div><label>12. Người tiếp nhận hồ sơ (Giữ nguyên):</label><input id="in-nguoinhan" oninput="updatePreview()"></div>
     </div>
 
-    <div class="btn-group-3">
+     <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px; margin-top:14px;">
       <button class="btn-action btn-save" onclick="saveRecordOnly()">💾 Lưu hồ sơ</button>
-      <button class="btn-action btn-word" onclick="exportWordOnly()">📥 Lưu về máy</button>
+      <button class="btn-action btn-word" onclick="exportWordOnly()">📥 Lưu về máy (.docx)</button>
       <button class="btn-action btn-print" onclick="window.print()">🖨️ In phiếu hẹn</button>
+      <button class="btn-action" style="color:#d97706;" onclick="toggleHistoryPanel()">📂 Xem lại hồ sơ đã lưu</button>
+    </div>
+
+    <div id="history-panel" style="display:none; margin-top:16px; padding-top:12px; border-top:2px dashed #cbd5e1;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <strong style="color:#0284c7; font-size:14px;">📊 Danh Sách Hồ Sơ Đã Lưu</strong>
+        <button class="neu-btn-sm" style="color:#15803d;" onclick="exportExcelList()">📗 Xuất File Excel</button>
+      </div>
+      <div id="history-list"></div>
+    </div>
+
+    <div id="rut-modal" style="display:none; margin-top:14px; padding:12px; border-radius:12px; background:#fffbeb; border:1px solid #f59e0b;">
+      <strong style="color:#b45309;">📝 Lập Đơn Xin Rút Hồ Sơ</strong>
+      <input type="hidden" id="rut-rec-idx">
+      <div class="row2">
+        <div><label>Năm sinh:</label><input id="rut-namsinh" placeholder="VD: 1985"></div>
+        <div><label>Số CCCD:</label><input id="rut-cccd" placeholder="058..."></div>
+      </div>
+      <div class="row2">
+        <div><label>Ngày cấp CCCD:</label><input id="rut-ngaycap" placeholder="10/05/2021"></div>
+        <div><label>Lý do rút hồ sơ:</label><input id="rut-lydo" placeholder="VD: Cá nhân có nguyện vọng xin rút..."></div>
+      </div>
+      <div class="row2" style="margin-top:8px;">
+        <button class="btn-action" style="color:#b80d14;" onclick="confirmRutHoSo()">🖨️ Xác nhận Rút & In Đơn</button>
+        <button class="btn-action" style="color:#555;" onclick="document.getElementById('rut-modal').style.display='none'">Đóng</button>
+      </div>
     </div>
   </div>
-
   <div class="neu-box preview-card">
     <div class="no-print" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
       <h4 style="margin:0; color:#0284c7;">👁️ Xem Trước & Sửa Trực Tiếp Phiếu Hẹn</h4>
@@ -365,18 +391,26 @@ async function updatePreview() {
 async function saveRecordOnly() {
   const d = getFormData(false);
   if (!d.ho_ten) return alert("Vui lòng nhập họ tên đối tượng!");
+  const nowStr = new Date().toLocaleDateString('vi-VN');
+
   db.records.push({
-    id: d.ma_so || ("HS-" + (db.records.length + 1)),
+    id: d.ma_so || String(db.records.length + 1),
     name: d.ho_ten,
+    diaChi: d.dia_chi,
+    sdt: d.sdt,
     type: activeExamObj.name,
+    ngayNop: nowStr,
+    kyNopKetQua: "", // Khi rút hồ sơ sẽ tự động ghi "Rút hồ sơ" vào cột này
+    kyNhanBienBan: "",
     date: d.tg_kham,
     info: d,
+    createdBy: user.n,
     status: "Chờ lập biên bản",
     minutes: {},
     reviewNote: ""
   });
   await saveDB();
-  alert("Đã lưu hồ sơ của " + d.ho_ten + " lên hệ thống!");
+  alert("Đã lưu hồ sơ của " + d.ho_ten + " và cập nhật vào sổ Excel!");
 
   document.getElementById("in-maso").value = "";
   document.getElementById("in-hoten").value = "";
@@ -387,6 +421,7 @@ async function saveRecordOnly() {
   document.getElementById("in-nguoinop").value = "";
   initDefaultDates();
   updatePreview();
+  if (document.getElementById("history-panel").style.display === "block") renderHistoryList();
 }
 
 function exportWordOnly() {
@@ -400,6 +435,125 @@ function exportWordOnly() {
   } catch (err) {
     alert("Lỗi xuất file Word: " + err.message);
   }
+}
+
+// Mở / Đóng khung Xem lại hồ sơ đã lưu (Tự đồng bộ từ GitHub mỗi khi bấm)
+async function toggleHistoryPanel() {
+  const panel = document.getElementById("history-panel");
+  if (panel.style.display === "none") {
+    panel.style.display = "block";
+    document.getElementById("history-list").innerHTML = "<small>Đang đồng bộ danh sách...</small>";
+    await loadFromGitHub();
+    renderHistoryList();
+  } else {
+    panel.style.display = "none";
+  }
+}
+
+function renderHistoryList() {
+  const box = document.getElementById("history-list");
+  if (!db.records.length) return box.innerHTML = "<small>Chưa có hồ sơ nào được lưu.</small>";
+  box.innerHTML = db.records.map((r, idx) => `
+    <div style="padding:10px; margin-bottom:8px; border-radius:10px; background:#fff; font-size:13px; box-shadow: 0 1px 3px rgba(0,0,0,0.08);">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <strong>${idx + 1}. [Mã: ${r.id}] ${r.name}</strong>
+        <span style="font-weight:bold; color:${r.kyNopKetQua === 'Rút hồ sơ' ? '#b80d14' : '#0284c7'};">
+          ${r.kyNopKetQua === 'Rút hồ sơ' ? '🚫 Rút hồ sơ' : r.status}
+        </span>
+      </div>
+      <div style="color:#555; margin:4px 0;">${r.type} | Ngày nộp: ${r.ngayNop || ''} | SĐT: ${r.sdt || ''}</div>
+      <div style="display:flex; gap:6px; margin-top:6px;">
+        <button class="neu-btn-sm" style="color:#0284c7; padding:5px 10px;" onclick="reloadRecordToForm(${idx})">👁️ Mở lại phiếu</button>
+        ${r.kyNopKetQua !== 'Rút hồ sơ' ? `<button class="neu-btn-sm" style="color:#b80d14; padding:5px 10px;" onclick="openRutModal(${idx})">↩️ Rút hồ sơ</button>` : ''}
+      </div>
+    </div>
+  `).reverse().join('');
+}
+
+function reloadRecordToForm(idx) {
+  const r = db.records[idx];
+  if (!r || !r.info) return;
+  const d = r.info;
+  document.getElementById("in-maso").value = d.ma_so || "";
+  document.getElementById("in-ngaylap").value = d.ngay_lap || "";
+  document.getElementById("in-hoten").value = d.ho_ten || "";
+  document.getElementById("in-diachi").value = d.dia_chi || "";
+  document.getElementById("in-sdt").value = d.sdt || "";
+  document.getElementById("in-noidung").value = d.noi_dung || "";
+  document.getElementById("in-tgnhan").value = d.tg_nhan || "";
+  document.getElementById("in-tgkham").value = d.tg_kham || "";
+  document.getElementById("in-tgtra").value = d.tg_tra || "";
+  document.getElementById("in-dckham").value = d.dia_chi_kham || "";
+  document.getElementById("in-nguoinop").value = d.nguoi_nop || "";
+  document.getElementById("in-nguoinhan").value = d.nguoi_nhan || "";
+  updatePreview();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function openRutModal(idx) {
+  document.getElementById("rut-rec-idx").value = idx;
+  document.getElementById("rut-modal").style.display = "block";
+}
+
+async function confirmRutHoSo() {
+  const idx = parseInt(document.getElementById("rut-rec-idx").value);
+  const r = db.records[idx];
+  if (!r) return;
+
+  // 1. Cập nhật cột "Ký nộp kết quả" trong Excel thành "Rút hồ sơ"
+  r.kyNopKetQua = "Rút hồ sơ";
+  r.status = "Đã rút hồ sơ";
+  await saveDB();
+
+  document.getElementById("rut-modal").style.display = "none";
+  renderHistoryList();
+
+  // 2. Dựng mẫu Word Đơn xin rút hồ sơ lên khung giấy A4 và bật ngay cửa sổ In
+  if (db.rutHoSoDocx) {
+    const now = new Date();
+    const rutData = {
+      ho_ten: r.name,
+      nam_sinh: document.getElementById("rut-namsinh").value,
+      cccd: document.getElementById("rut-cccd").value,
+      ngay_cap: document.getElementById("rut-ngaycap").value,
+      dia_chi: r.diaChi || "",
+      loai_gd: r.type,
+      ly_do: document.getElementById("rut-lydo").value,
+      ngay: String(now.getDate()).padStart(2, '0'),
+      thang: String(now.getMonth() + 1).padStart(2, '0'),
+      nam: now.getFullYear()
+    };
+    try {
+      const box = document.getElementById("preview-box");
+      const doc = buildCleanDocx(db.rutHoSoDocx, rutData);
+      const blob = doc.getZip().generate({ type: "blob", mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
+      await window.docx.renderAsync(blob, box, null, { inWrapper: true, ignoreWidth: true, ignoreHeight: true, breakPages: true });
+      setTimeout(() => { window.print(); }, 300);
+    } catch (e) { alert("Lỗi dựng Đơn rút hồ sơ để in: " + e.message); }
+  } else {
+    alert("Đã ghi nhận 'Rút hồ sơ' vào danh sách Excel! (Admin chưa tải mẫu Word Đơn xin rút hồ sơ nên không mở được bản in).");
+  }
+}
+
+// Xuất file Excel chuẩn 9 cột theo đúng thứ tự yêu cầu
+function exportExcelList() {
+  if (!db.records.length) return alert("Chưa có dữ liệu hồ sơ để xuất Excel!");
+  const rows = db.records.map((r, index) => ({
+    "STT": index + 1,
+    "Mã số": r.id,
+    "Họ tên": r.name,
+    "Địa chỉ": r.diaChi || (r.info ? r.info.dia_chi : ""),
+    "Số điện thoại": r.sdt || (r.info ? r.info.sdt : ""),
+    "Loại hình giám định": r.type,
+    "Ngày nộp hồ sơ": r.ngayNop || "",
+    "Ký nộp kết quả": r.kyNopKetQua || "",
+    "Ký nhận biên bản": r.kyNhanBienBan || ""
+  }));
+
+  const worksheet = XLSX.utils.json_to_sheet(rows);
+  const workbook = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(workbook, worksheet, "DanhSachHoSo");
+  XLSX.writeFile(workbook, `DanhSachHoSo_GDYK_${new Date().toLocaleDateString('vi-VN').replace(/\//g, '-')}.xlsx`);
 }
 </script>
 </body>
