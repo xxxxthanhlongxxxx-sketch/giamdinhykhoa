@@ -11,93 +11,113 @@
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
     :root {
-      --bg-main: #ebeff3; --bg-card: #f2f5f8;
-      --shadow-light: #ffffff; --shadow-dark: #ccd3dc;
-      --text-dark: #1e293b; --text-muted: #64748b;
-      --accent-blue: #0284c7; --accent-red: #b80d14;
+      --bg-navy: radial-gradient(circle at 20% 20%, #1d4e89 0%, #0d254c 55%, #071327 100%);
+      --glass-panel: rgba(255, 255, 255, 0.09);
+      --glass-border: rgba(255, 255, 255, 0.18);
+      --card-surface: #f4f7fb;
+      --text-dark: #1e293b;
+      --accent-blue: #0284c7;
     }
     * { box-sizing: border-box; font-family: "Segoe UI", Roboto, sans-serif; }
-    body { margin: 0; padding: 14px; background: var(--bg-main); color: var(--text-dark); }
+    body { margin: 0; padding: 14px; background: var(--bg-navy); color: #fff; min-height: 100vh; }
 
-    .outer-wrap { display: flex; gap: 16px; align-items: flex-start; width: 100%; }
-    @media (max-width: 1024px) { .outer-wrap { flex-direction: column; } }
-
-    .pill-dock {
-      background: var(--bg-card); border-radius: 36px; padding: 10px 8px;
-      display: flex; flex-direction: column; align-items: center; gap: 12px;
-      box-shadow: 7px 7px 16px var(--shadow-dark), -7px -7px 16px var(--shadow-light);
-      position: sticky; top: 14px; z-index: 20;
+    /* Thanh trên cùng dạng kính mờ xanh biển sâu */
+    .top-header {
+      width: 100%; margin-bottom: 16px; padding: 12px 20px; border-radius: 20px;
+      background: var(--glass-panel); border: 1px solid var(--glass-border);
+      backdrop-filter: blur(12px);
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
     }
-    @media (max-width: 1024px) {
-      .pill-dock { flex-direction: row; width: 100%; overflow-x: auto; justify-content: center; position: static; border-radius: 24px; }
-    }
-
-    .cat-btn {
-      background: var(--bg-card); border: none; border-radius: 50%;
-      width: 48px; height: 48px; padding: 4px; cursor: pointer;
-      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-      box-shadow: 4px 4px 8px var(--shadow-dark), -4px -4px 8px var(--shadow-light);
-      transition: all 0.2s ease;
-    }
-    .cat-btn:hover { transform: scale(1.06); }
-    .cat-btn.active {
-      box-shadow: inset 3px 3px 6px var(--shadow-dark), inset -3px -3px 6px var(--shadow-light);
-      border: 2px solid var(--accent-blue); transform: scale(1.08);
-    }
-    .cat-icon { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
-    .cat-icon img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
-    .dock-divider { width: 28px; height: 2px; background: rgba(0,0,0,0.08); border-radius: 2px; }
-    @media (max-width: 1024px) { .dock-divider { width: 2px; height: 28px; } }
-    .main-shell {
-      flex: 1; width: 100%; background: var(--bg-card); border-radius: 24px; padding: 18px 22px;
-      box-shadow: 10px 10px 24px var(--shadow-dark), -10px -10px 24px var(--shadow-light);
-    }
-    .top-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px; }
     .user-pill {
-      display: flex; align-items: center; gap: 10px; padding: 7px 14px; border-radius: 20px; background: var(--bg-card);
-      box-shadow: 4px 4px 8px var(--shadow-dark), -4px -4px 8px var(--shadow-light);
+      display: flex; align-items: center; gap: 10px; padding: 6px 14px; border-radius: 20px;
+      background: rgba(255, 255, 255, 0.12); border: 1px solid rgba(255, 255, 255, 0.2);
     }
     .user-avatar {
-      width: 32px; height: 32px; border-radius: 50%; background: var(--accent-blue); color: #fff;
-      display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 13px;
+      width: 32px; height: 32px; border-radius: 50%; background: #38bdf8; color: #071327;
+      display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 13px;
     }
 
-    .work-grid { display: grid; grid-template-columns: 1fr 1.15fr; gap: 18px; align-items: start; }
+    /* Hàng ngang chính: Cột Icon hạ thấp bằng đỉnh 2 bảng bên phải, khoảng cách gap = 0 để nối liền mạch */
+    .workspace-row { display: flex; align-items: flex-start; width: 100%; }
+    @media (max-width: 1024px) { .workspace-row { flex-direction: column; } }
+
+    .pill-dock {
+      width: 68px; flex-shrink: 0; padding: 12px 0 12px 8px;
+      background: var(--glass-panel); border: 1px solid var(--glass-border); border-right: none;
+      border-radius: 24px 0 0 24px; backdrop-filter: blur(12px);
+      display: flex; flex-direction: column; align-items: center; gap: 10px;
+      position: relative; z-index: 5;
+    }
+    @media (max-width: 1024px) {
+      .pill-dock {
+        flex-direction: row; width: 100%; padding: 8px; border-radius: 20px; border-right: 1px solid var(--glass-border);
+        margin-bottom: 12px; overflow-x: auto; justify-content: center;
+      }
+    }
+
+    /* Nút Icon: Khi chọn sẽ bật nền sáng và vươn đường nối sang bảng bên phải giống hình mẫu */
+    .cat-btn {
+      position: relative; width: 52px; height: 52px; padding: 4px; border: none;
+      border-radius: 50%; background: rgba(255, 255, 255, 0.12); cursor: pointer;
+      display: flex; align-items: center; justify-content: center; transition: 0.2s;
+    }
+    .cat-btn:hover { background: rgba(255, 255, 255, 0.25); }
+    .cat-btn.active {
+      background: var(--card-surface);
+      width: 60px; margin-left: 8px;
+      border-radius: 26px 0 0 26px; /* Tạo cầu nối liền sang cạnh trái của bảng nhập liệu */
+      box-shadow: -4px 2px 10px rgba(0, 0, 0, 0.2);
+    }
+    @media (max-width: 1024px) {
+      .cat-btn.active { width: 52px; margin-left: 0; border-radius: 50%; }
+    }
+    .cat-icon { width: 42px; height: 42px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .cat-icon img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+    .dock-divider { width: 28px; height: 1px; background: rgba(255,255,255,0.25); margin-right: 8px; }
+    @media (max-width: 1024px) { .dock-divider { width: 1px; height: 28px; margin: 0; } }
+
+    /* Khung chứa 2 bảng bên phải nối liền với cầu nối của Icon */
+    .main-shell {
+      flex: 1; width: 100%; background: var(--card-surface); color: var(--text-dark);
+      border-radius: 0 24px 24px 24px; padding: 18px; min-height: 82vh;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+    @media (max-width: 1024px) { .main-shell { border-radius: 24px; } }
+
+    .work-grid { display: grid; grid-template-columns: 1fr 1.15fr; gap: 16px; align-items: start; }
     @media (max-width: 900px) { .work-grid { grid-template-columns: 1fr; } }
 
     .soft-card {
-      background: var(--bg-card); border-radius: 18px; padding: 16px;
-      box-shadow: 6px 6px 12px var(--shadow-dark), -6px -6px 12px var(--shadow-light);
+      background: #ffffff; border-radius: 18px; padding: 16px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06); border: 1px solid #e2e8f0;
     }
-    .sub-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid rgba(0,0,0,0.06); }
+    .sub-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid #e2e8f0; }
     .sub-tab {
-      padding: 6px 14px; border-radius: 18px; border: none; background: var(--bg-card);
-      color: var(--text-muted); font-weight: 700; font-size: 13px; cursor: pointer;
-      box-shadow: 4px 4px 8px var(--shadow-dark), -4px -4px 8px var(--shadow-light);
+      padding: 6px 14px; border-radius: 18px; border: 1px solid #cbd5e1; background: #f8fafc;
+      color: #475569; font-weight: 700; font-size: 13px; cursor: pointer; transition: 0.15s;
     }
-    .sub-tab.active {
-      color: var(--accent-blue);
-      box-shadow: inset 3px 3px 6px var(--shadow-dark), inset -3px -3px 6px var(--shadow-light);
-    }
+    .sub-tab.active { background: #0d254c; color: #ffffff; border-color: #0d254c; }
 
-    label { display: block; font-size: 12px; font-weight: 700; margin-top: 8px; color: var(--text-muted); }
+    label { display: block; font-size: 12px; font-weight: 700; margin-top: 8px; color: #475569; }
     input, textarea {
-      width: 100%; padding: 9px 12px; margin-top: 4px; border: none; border-radius: 10px;
-      background: var(--bg-card); color: var(--text-dark); font-size: 14px; outline: none;
-      box-shadow: inset 3px 3px 7px var(--shadow-dark), inset -3px -3px 7px var(--shadow-light);
+      width: 100%; padding: 9px 12px; margin-top: 4px; border: 1px solid #cbd5e1; border-radius: 10px;
+      background: #f8fafc; color: #0f172a; font-size: 14px; outline: none;
     }
+    input:focus, textarea:focus { border-color: #0284c7; background: #fff; }
     .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
     .soft-btn {
-      padding: 10px 12px; border: none; border-radius: 12px; background: var(--bg-card);
-      font-weight: 700; font-size: 13px; cursor: pointer;
-      box-shadow: 4px 4px 8px var(--shadow-dark), -4px -4px 8px var(--shadow-light);
+      padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 12px; background: #fff;
+      font-weight: 700; font-size: 13px; cursor: pointer; transition: 0.15s;
     }
-    .soft-btn:active { box-shadow: inset 3px 3px 6px var(--shadow-dark), inset -3px -3px 6px var(--shadow-light); }
+    .soft-btn:hover { background: #f1f5f9; }
+    .top-btn {
+      padding: 6px 11px; border: 1px solid rgba(255,255,255,0.25); border-radius: 12px;
+      background: rgba(255,255,255,0.12); color: #fff; font-weight: 700; font-size: 13px; cursor: pointer;
+    }
 
     .paper-preview {
-      background: #e2e8f0; border-radius: 14px; padding: 12px;
-      box-shadow: inset 4px 4px 8px var(--shadow-dark), inset -4px -4px 8px var(--shadow-light);
+      background: #e2e8f0; border-radius: 14px; padding: 12px; border: 1px solid #cbd5e1;
       overflow-x: auto; display: flex; flex-direction: column; align-items: center;
     }
     .paper-preview .docx-wrapper { background: transparent !important; padding: 0 !important; width: 100% !important; }
@@ -113,11 +133,11 @@
     @media print {
       html, body { margin: 0 !important; padding: 0 !important; background: #fff !important; width: 210mm !important; height: auto !important; }
       .no-print, .pill-dock, .top-header, .input-card, #history-view { display: none !important; }
-      .outer-wrap, .main-shell, .work-grid, .preview-card {
+      .workspace-row, .main-shell, .work-grid, .preview-card {
         display: block !important; width: 100% !important; margin: 0 !important; padding: 0 !important;
-        background: #fff !important; box-shadow: none !important; border-radius: 0 !important;
+        background: #fff !important; box-shadow: none !important; border: none !important;
       }
-      #preview-box { display: block !important; width: 100% !important; padding: 0 !important; background: #fff !important; box-shadow: none !important; }
+      #preview-box { display: block !important; width: 100% !important; padding: 0 !important; background: #fff !important; border: none !important; }
       #preview-box .docx-wrapper > section.docx {
         width: 210mm !important; max-width: 210mm !important; min-height: auto !important; height: auto !important;
         padding: 12mm 16mm !important; margin: 0 !important; box-shadow: none !important;
@@ -127,26 +147,26 @@
   </style>
 </head>
 <body>
-<div class="outer-wrap">
+<div class="top-header no-print">
+  <div>
+    <h2 style="margin:0; font-size:20px; color:#fff;">Tiếp Nhận & Trả Kết Quả</h2>
+    <span id="selected-type-title" style="font-size:13px; color:#7dd3fc; font-weight:600;"></span>
+  </div>
+  <div class="user-pill">
+    <div class="user-avatar">TN</div>
+    <div>
+      <div style="font-size:11px; color:#bae6fd;">Cán bộ tiếp nhận</div>
+      <strong id="uname" style="font-size:13px; color:#fff;"></strong>
+    </div>
+    <button class="top-btn" onclick="syncData()">🔄</button>
+    <button class="top-btn" style="color:#fca5a5;" onclick="logout()">Thoát</button>
+  </div>
+</div>
+
+<div class="workspace-row">
   <div class="pill-dock no-print" id="sidebar-cats"></div>
 
   <div class="main-shell">
-    <div class="top-header no-print">
-      <div>
-        <h2 style="margin:0; font-size:20px; color:var(--text-dark);">Tiếp Nhận & Trả Kết Quả</h2>
-        <span id="selected-type-title" style="font-size:13px; color:#b80d14; font-weight:700;"></span>
-      </div>
-      <div class="user-pill">
-        <div class="user-avatar">TN</div>
-        <div>
-          <div style="font-size:11px; color:#64748b;">Cán bộ tiếp nhận</div>
-          <strong id="uname" style="font-size:13px;"></strong>
-        </div>
-        <button class="soft-btn" style="padding:6px 10px; color:#0284c7;" onclick="syncData()">🔄</button>
-        <button class="soft-btn" style="padding:6px 10px; color:#dc2626;" onclick="logout()">Thoát</button>
-      </div>
-    </div>
-
     <div id="form-view" class="work-grid">
       <div class="soft-card input-card no-print">
         <div id="sub-tabs-box" class="sub-tabs"></div>
@@ -177,15 +197,15 @@
         </div>
 
         <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:8px; margin-top:14px;">
-          <button class="soft-btn" style="color:#b80d14;" onclick="saveRecordOnly()">💾 Lưu hồ sơ</button>
-          <button class="soft-btn" style="color:#15803d;" onclick="exportWordOnly()">📥 Lưu về máy</button>
-          <button class="soft-btn" style="color:#0284c7;" onclick="window.print()">🖨️ In phiếu hẹn</button>
+          <button class="soft-btn" style="color:#b80d14; border-color:#fecaca;" onclick="saveRecordOnly()">💾 Lưu hồ sơ</button>
+          <button class="soft-btn" style="color:#15803d; border-color:#bbf7d0;" onclick="exportWordOnly()">📥 Lưu về máy</button>
+          <button class="soft-btn" style="color:#0284c7; border-color:#bae6fd;" onclick="window.print()">🖨️ In phiếu hẹn</button>
         </div>
       </div>
 
       <div class="soft-card preview-card">
         <div class="no-print" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-          <h4 style="margin:0; color:#0284c7;">👁️ Xem Trước & Sửa Trực Tiếp</h4>
+          <h4 style="margin:0; color:#0d254c;">👁️ Xem Trước & Sửa Trực Tiếp</h4>
           <span style="font-size:12px; color:#15803d; font-weight:700;">✏️ Bấm vào chữ để sửa</span>
         </div>
         <div class="paper-preview" id="preview-box" contenteditable="true" spellcheck="false">Đang tải mẫu Word...</div>
@@ -194,7 +214,7 @@
 
     <div id="history-view" class="soft-card no-print" style="display:none;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
-        <h3 style="margin:0; color:#0284c7;">📂 Danh Sách Hồ Sơ Đã Tiếp Nhận</h3>
+        <h3 style="margin:0; color:#0d254c;">📂 Danh Sách Hồ Sơ Đã Tiếp Nhận</h3>
         <button class="soft-btn" style="color:#15803d;" onclick="exportExcelList()">📗 Xuất File Excel (9 Cột)</button>
       </div>
 
@@ -219,6 +239,7 @@
     </div>
   </div>
 </div>
+
 <script src="db.js"></script>
 <script>
 const user = checkAuth("RECEPTION");
