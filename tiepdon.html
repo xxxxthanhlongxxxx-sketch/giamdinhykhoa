@@ -182,3 +182,225 @@
     <div class="paper-preview" id="preview-box" contenteditable="true" spellcheck="false">Đang tải mẫu Word...</div>
   </div>
 </div>
+<script src="db.js"></script>
+<script>
+const user = checkAuth("RECEPTION");
+if (user) {
+  document.getElementById("uname").innerText = "📋 " + user.n;
+  document.getElementById("in-nguoinhan").value = user.n;
+}
+
+const EXAM_GROUPS = [
+  {
+    id: "tnld", label: "Tai nạn lao động",
+    iconHtml: `<img src="icon-tnld.gif" alt="TNLĐ">`,
+    items: [{ short: "TNLĐ", match: "01." }]
+  },
+  {
+    id: "bhxh", label: "Hưu trí - Tuất - BHXH",
+    iconHtml: `<img src="icon-bhxh.gif" alt="BHXH">`,
+    items: [
+      { short: "KNLĐ", match: "03." },
+      { short: "Tuất", match: "07." },
+      { short: "BHXH1L", match: "08." }
+    ]
+  },
+  {
+    id: "bnn", label: "Bệnh nghề nghiệp",
+    iconHtml: `<img src="icon-bnn.gif" alt="BNN">`,
+    items: [{ short: "BNN", match: "02." }]
+  },
+  {
+    id: "cdhh", label: "Chất độc hóa học",
+    iconHtml: `<img src="icon-cdhh.gif" alt="CĐHH">`,
+    items: [
+      { short: "CĐHH", match: "06." },
+      { short: "Thương binh", match: "05." },
+      { short: "Bệnh binh", match: "09." },
+      { short: "Tổng hợp", match: "10." }
+    ]
+  },
+  {
+    id: "nkt", label: "Người khuyết tật",
+    iconHtml: `<img src="icon-nkt.gif" alt="NKT">`,
+    items: [{ short: "NKT", match: "04." }]
+  },
+  {
+    id: "yc", label: "Theo yêu cầu",
+    iconHtml: `<svg width="24" height="24" viewBox="0 0 24 24" fill="#0d2d6c"><path d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm2 14H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg>`,
+    items: [{ short: "Theo YC", match: "11." }]
+  }
+];
+
+let activeGroupIdx = 0;
+let activeExamObj = null;
+
+window.onload = async () => {
+  initDefaultDates();
+  renderSidebar();
+  await syncData();
+};
+
+function initDefaultDates() {
+  const now = new Date();
+  const d = String(now.getDate()).padStart(2, '0');
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const y = now.getFullYear();
+  const hh = String(now.getHours()).padStart(2, '0');
+  const mm = String(now.getMinutes()).padStart(2, '0');
+  document.getElementById("in-ngaylap").value = `Khánh Hòa, ngày ${d} tháng ${m} năm ${y}`;
+  document.getElementById("in-tgnhan").value = `${hh}h${mm} ngày ${d}/${m}/${y}`;
+}
+
+async function syncData() {
+  await loadFromGitHub();
+  renderSidebar();
+  selectGroup(activeGroupIdx);
+}
+
+function renderSidebar() {
+  document.getElementById("sidebar-cats").innerHTML = EXAM_GROUPS.map((g, i) => `
+    <button class="cat-btn ${i === activeGroupIdx ? 'active' : ''}" title="${g.label}" onclick="selectGroup(${i})">
+      <div class="cat-icon">${g.iconHtml}</div>
+    </button>
+  `).join('');
+}
+function selectGroup(gIdx) {
+  activeGroupIdx = gIdx;
+  renderSidebar();
+  const grp = EXAM_GROUPS[gIdx];
+  const tabBox = document.getElementById("sub-tabs-box");
+  
+  if (grp.items.length > 1) {
+    tabBox.style.display = "flex";
+    tabBox.innerHTML = grp.items.map((it, idx) => `
+      <button class="sub-tab ${idx === 0 ? 'active' : ''}" onclick="selectSubItem(${gIdx}, ${idx}, this)">${it.short}</button>
+    `).join('');
+  } else {
+    tabBox.style.display = "none";
+    tabBox.innerHTML = "";
+  }
+  selectSubItem(gIdx, 0, tabBox.querySelector('.sub-tab'));
+}
+
+function selectSubItem(gIdx, itemIdx, btn) {
+  if (btn) {
+    document.querySelectorAll('.sub-tab').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+  const matchPrefix = EXAM_GROUPS[gIdx].items[itemIdx].match;
+  activeExamObj = db.examTypes.find(e => e.name.startsWith(matchPrefix)) || db.examTypes[0];
+  
+  if (activeExamObj) {
+    document.getElementById("selected-type-title").innerText = "📌 " + activeExamObj.name + (activeExamObj.docxBase64 ? " (Đã có file Word)" : " (Chưa có file Word)");
+    if (activeExamObj.defaultContent) {
+      document.getElementById("in-noidung").value = activeExamObj.defaultContent;
+    }
+  }
+  updatePreview();
+}
+
+function getFormData(isPreview = false) {
+  const ngayLapStr = document.getElementById("in-ngaylap").value;
+  const match = ngayLapStr.match(/ngày\s*(\d+)\s*tháng\s*(\d+)\s*năm\s*(\d+)/i);
+  const ph = (val) => isPreview ? (val || "...") : val;
+  return {
+    ma_so: ph(document.getElementById("in-maso").value),
+    ngay_lap: ngayLapStr,
+    ngay: match ? match[1] : "",
+    thang: match ? match[2] : "",
+    nam: match ? match[3] : "",
+    ho_ten: ph(document.getElementById("in-hoten").value),
+    dia_chi: ph(document.getElementById("in-diachi").value),
+    sdt: ph(document.getElementById("in-sdt").value),
+    noi_dung: ph(document.getElementById("in-noidung").value),
+    tg_nhan: ph(document.getElementById("in-tgnhan").value),
+    tg_kham: ph(document.getElementById("in-tgkham").value),
+    tg_tra: ph(document.getElementById("in-tgtra").value),
+    dia_chi_kham: ph(document.getElementById("in-dckham").value),
+    nguoi_nop: ph(document.getElementById("in-nguoinop").value),
+    nguoi_nhan: ph(document.getElementById("in-nguoinhan").value)
+  };
+}
+
+function buildCleanDocx(base64Str, dataObj) {
+  const zip = new PizZip(base64Str, { base64: true });
+  ["word/document.xml", "word/header1.xml", "word/footer1.xml"].forEach(fileName => {
+    if (zip.files[fileName]) {
+      let xml = zip.files[fileName].asText();
+      xml = xml.replace(/\{[^{}]*\}/g, match => match.replace(/<[^>]+>/g, ""));
+      zip.file(fileName, xml);
+    }
+  });
+  const doc = new window.docxtemplater(zip, { paragraphLoop: true, linebreaks: true, nullGetter: () => "" });
+  doc.render(dataObj);
+  return doc;
+}
+
+async function updatePreview() {
+  const box = document.getElementById("preview-box");
+  const d = getFormData(true);
+
+  if (activeExamObj && activeExamObj.docxBase64) {
+    try {
+      const doc = buildCleanDocx(activeExamObj.docxBase64, d);
+      const blob = doc.getZip().generate({
+        type: "blob",
+        mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+      });
+      await window.docx.renderAsync(blob, box, null, {
+        inWrapper: true,
+        ignoreWidth: true,
+        ignoreHeight: true,
+        breakPages: true
+      });
+    } catch (err) {
+      box.innerHTML = `<p style="color:red; background:#fff; padding:15px;">⚠️ Lỗi đọc file Word: ${err.message}</p>`;
+    }
+  } else {
+    box.innerHTML = `<p style="color:#666; background:#fff; text-align:center; padding:30px;">⚠️ Loại hình <b>${activeExamObj ? activeExamObj.name : ''}</b> chưa được Admin tải file Word mẫu (.docx).</p>`;
+  }
+}
+
+async function saveRecordOnly() {
+  const d = getFormData(false);
+  if (!d.ho_ten) return alert("Vui lòng nhập họ tên đối tượng!");
+  db.records.push({
+    id: d.ma_so || ("HS-" + (db.records.length + 1)),
+    name: d.ho_ten,
+    type: activeExamObj.name,
+    date: d.tg_kham,
+    info: d,
+    status: "Chờ lập biên bản",
+    minutes: {},
+    reviewNote: ""
+  });
+  await saveDB();
+  alert("Đã lưu hồ sơ của " + d.ho_ten + " lên hệ thống!");
+
+  document.getElementById("in-maso").value = "";
+  document.getElementById("in-hoten").value = "";
+  document.getElementById("in-diachi").value = "";
+  document.getElementById("in-sdt").value = "";
+  document.getElementById("in-tgkham").value = "";
+  document.getElementById("in-tgtra").value = "";
+  document.getElementById("in-nguoinop").value = "";
+  initDefaultDates();
+  updatePreview();
+}
+
+function exportWordOnly() {
+  const d = getFormData(false);
+  if (!d.ho_ten) return alert("Vui lòng nhập họ tên đối tượng!");
+  if (!activeExamObj || !activeExamObj.docxBase64) return alert("Loại hình này chưa có file Word mẫu!");
+  try {
+    const doc = buildCleanDocx(activeExamObj.docxBase64, d);
+    const out = doc.getZip().generate({ type: "blob", mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
+    saveAs(out, `PhieuHen_${d.ma_so || 'Moi'}_${d.ho_ten}.docx`);
+  } catch (err) {
+    alert("Lỗi xuất file Word: " + err.message);
+  }
+}
+</script>
+</body>
+</html>
