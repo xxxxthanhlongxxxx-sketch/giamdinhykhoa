@@ -1,375 +1,195 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Quản Trị Hệ Thống</title>
   <style>
-    * { box-sizing: border-box; font-family: "Segoe UI", sans-serif; }
-    body { margin: 0; padding: 12px; background: #0d060a; min-height: 100vh; }
-    
-    /* Cố định nền Sakura 3D toàn màn hình và cho phép bấm xuyên qua */
-    canvas#sakura {
-      position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
-      z-index: 0; pointer-events: none;
+    :root {
+      --bg-soft: #e6ebf2;
+      --shadow-light: #ffffff;
+      --shadow-dark: #c5cdd8;
+      --text-main: #2d3748;
+      --accent-blue: #0284c7;
+      --accent-red: #b80d14;
     }
-
-    /* Giao diện Admin nổi lên trên nền hoa anh đào */
-    .container { width: 100%; max-width: 100%; margin: 0; position: relative; z-index: 10; }
-    /* Làm trong suốt các khung để thấy rõ hoa anh đào 3D phía sau */
-    .card { 
-      background: rgba(255, 255, 255, 0.58) !important; 
-      padding: 15px; border-radius: 8px; 
-      margin-bottom: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.3); 
-      backdrop-filter: blur(3px);
-      color: #111;
+    * { box-sizing: border-box; font-family: "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; padding: 14px; background: var(--bg-soft); color: var(--text-main); }
+    .container { width: 100%; max-width: 100%; margin: 0; }
+    .neu-box {
+      background: var(--bg-soft); border-radius: 18px; padding: 16px; margin-bottom: 14px;
+      box-shadow: 7px 7px 15px var(--shadow-dark), -7px -7px 15px var(--shadow-light);
     }
-    input, select { 
-      width: 100%; padding: 10px; margin-top: 6px; 
-      border: 1px solid rgba(0,0,0,0.25); border-radius: 6px; font-size: 15px;
-      background: rgba(255, 255, 255, 0.75);
+    .topbar { display: flex; justify-content: space-between; align-items: center; padding: 12px 20px; }
+    .tabs { display: flex; gap: 10px; margin-bottom: 14px; }
+    .tab-btn {
+      flex: 1; padding: 12px; border: none; border-radius: 14px; background: var(--bg-soft);
+      font-weight: 700; font-size: 14px; cursor: pointer; color: var(--text-main);
+      box-shadow: 5px 5px 10px var(--shadow-dark), -5px -5px 10px var(--shadow-light);
     }
-    button { width: 100%; padding: 11px; margin-top: 10px; border: none; border-radius: 6px; background: #b80d14; color: #fff; font-weight: bold; cursor: pointer; transition: 0.2s; }
-    button:hover { opacity: 0.9; }
-    .tabs { display: flex; gap: 6px; margin-bottom: 12px; }
-    .tab-btn { flex: 1; background: rgba(255, 255, 255, 0.65); color: #111; margin-top: 0; backdrop-filter: blur(3px); }
-    .tab-btn.active { background: #b80d14; color: #fff; }
-    .badge-ok { background: #d1e7dd; color: #0f5132; padding: 3px 8px; border-radius: 4px; font-size: 12px; }
-    .badge-no { background: #f8d7da; color: #842029; padding: 3px 8px; border-radius: 4px; font-size: 12px; }
+    .tab-btn.active {
+      color: var(--accent-blue);
+      box-shadow: inset 4px 4px 8px var(--shadow-dark), inset -4px -4px 8px var(--shadow-light);
+    }
+    label { display: block; font-size: 12px; font-weight: 700; margin-top: 8px; color: #4a5568; }
+    input, select {
+      width: 100%; padding: 10px 12px; margin-top: 4px; border: none; border-radius: 10px;
+      background: var(--bg-soft); color: #1a202c; font-size: 14px; outline: none;
+      box-shadow: inset 3px 3px 7px var(--shadow-dark), inset -3px -3px 7px var(--shadow-light);
+    }
+    .neu-btn {
+      padding: 10px 14px; margin-top: 10px; border: none; border-radius: 12px; background: var(--bg-soft);
+      font-weight: 700; font-size: 13px; cursor: pointer;
+      box-shadow: 4px 4px 8px var(--shadow-dark), -4px -4px 8px var(--shadow-light);
+    }
+    .neu-btn:active { box-shadow: inset 3px 3px 6px var(--shadow-dark), inset -3px -3px 6px var(--shadow-light); }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+    .badge-ok { background: #d1e7dd; color: #0f5132; padding: 3px 8px; border-radius: 8px; font-size: 12px; font-weight: bold; }
+    .badge-no { background: #f8d7da; color: #842029; padding: 3px 8px; border-radius: 8px; font-size: 12px; font-weight: bold; }
   </style>
 </head>
 <body>
-
-<canvas id="sakura"></canvas>
-
 <div class="container">
-  <div class="card" style="display:flex; justify-content:space-between; align-items:center;">
-    <strong id="uname"></strong>
-    <button style="width:auto; padding:6px 14px; margin:0; background:#6c757d;" onclick="logout()">Đăng xuất</button>
+  <div class="neu-box topbar">
+    <strong id="uname" style="color:#0284c7; font-size:16px;"></strong>
+    <button class="neu-btn" style="margin:0; color:#b80d14;" onclick="logout()">🚪 Đăng xuất</button>
   </div>
   <div class="tabs">
-    <button class="tab-btn active" onclick="showTab('e', this)">📄 Mẫu Word Loại Hình</button>
-    <button class="tab-btn" onclick="showTab('u', this)">👥 Quản Lý Tài Khoản</button>
+    <button class="tab-btn active" onclick="showTab('u', this)">👥 Quản Lý Tài Khoản</button>
+    <button class="tab-btn" onclick="showTab('e', this)">📄 Mẫu Word & Đơn Rút Hồ Sơ</button>
   </div>
   <div id="body"></div>
 </div>
-<!-- sakura shader -->
-<script id="sakura_point_vsh" type="x-shader/x_vertex">
-uniform mat4 uProjection;
-uniform mat4 uModelview;
-uniform vec3 uResolution;
-uniform vec3 uOffset;
-uniform vec3 uDOF;  //x:focus distance, y:focus radius, z:max radius
-uniform vec3 uFade; //x:start distance, y:half distance, z:near fade start
-
-attribute vec3 aPosition;
-attribute vec3 aEuler;
-attribute vec2 aMisc; //x:size, y:fade
-
-varying vec3 pposition;
-varying float psize;
-varying float palpha;
-varying float pdist;
-
-//varying mat3 rotMat;
-varying vec3 normX;
-varying vec3 normY;
-varying vec3 normZ;
-varying vec3 normal;
-
-varying float diffuse;
-varying float specular;
-varying float rstop;
-varying float distancefade;
-
-void main(void) {
-    // Projection is based on vertical angle
-    vec4 pos = uModelview * vec4(aPosition + uOffset, 1.0);
-    gl_Position = uProjection * pos;
-    gl_PointSize = aMisc.x * uProjection[1][1] / -pos.z * uResolution.y * 0.5;
-    
-    pposition = pos.xyz;
-    psize = aMisc.x;
-    pdist = length(pos.xyz);
-    palpha = smoothstep(0.0, 1.0, (pdist - 0.1) / uFade.z);
-    
-    vec3 elrsn = sin(aEuler);
-    vec3 elrcs = cos(aEuler);
-    mat3 rotx = mat3(
-        1.0, 0.0, 0.0,
-        0.0, elrcs.x, elrsn.x,
-        0.0, -elrsn.x, elrcs.x
-    );
-    mat3 roty = mat3(
-        elrcs.y, 0.0, -elrsn.y,
-        0.0, 1.0, 0.0,
-        elrsn.y, 0.0, elrcs.y
-    );
-    mat3 rotz = mat3(
-        elrcs.z, elrsn.z, 0.0, 
-        -elrsn.z, elrcs.z, 0.0,
-        0.0, 0.0, 1.0
-    );
-    mat3 rotmat = rotx * roty * rotz;
-    normal = rotmat[2];
-    
-    mat3 trrotm = mat3(
-        rotmat[0][0], rotmat[1][0], rotmat[2][0],
-        rotmat[0][1], rotmat[1][1], rotmat[2][1],
-        rotmat[0][2], rotmat[1][2], rotmat[2][2]
-    );
-    normX = trrotm[0];
-    normY = trrotm[1];
-    normZ = trrotm[2];
-    
-    const vec3 lit = vec3(0.6917144638660746, 0.6917144638660746, -0.20751433915982237);
-    
-    float tmpdfs = dot(lit, normal);
-    if(tmpdfs < 0.0) {
-        normal = -normal;
-        tmpdfs = dot(lit, normal);
-    }
-    diffuse = 0.4 + tmpdfs;
-    
-    vec3 eyev = normalize(-pos.xyz);
-    if(dot(eyev, normal) > 0.0) {
-        vec3 hv = normalize(eyev + lit);
-        specular = pow(max(dot(hv, normal), 0.0), 20.0);
-    }
-    else {
-        specular = 0.0;
-    }
-    
-    rstop = clamp((abs(pdist - uDOF.x) - uDOF.y) / uDOF.z, 0.0, 1.0);
-    rstop = pow(rstop, 0.5);
-    //-0.69315 = ln(0.5)
-    distancefade = min(1.0, exp((uFade.x - pdist) * 0.69315 / uFade.y));
-}
-</script>
-<script id="sakura_point_fsh" type="x-shader/x_fragment">
-#ifdef GL_ES
-//precision mediump float;
-precision highp float;
-#endif
-
-uniform vec3 uDOF;  //x:focus distance, y:focus radius, z:max radius
-uniform vec3 uFade; //x:start distance, y:half distance, z:near fade start
-
-const vec3 fadeCol = vec3(0.08, 0.03, 0.06);
-
-varying vec3 pposition;
-varying float psize;
-varying float palpha;
-varying float pdist;
-
-//varying mat3 rotMat;
-varying vec3 normX;
-varying vec3 normY;
-varying vec3 normZ;
-varying vec3 normal;
-
-varying float diffuse;
-varying float specular;
-varying float rstop;
-varying float distancefade;
-
-float ellipse(vec2 p, vec2 o, vec2 r) {
-    vec2 lp = (p - o) / r;
-    return length(lp) - 1.0;
-}
-
-void main(void) {
-    vec3 p = vec3(gl_PointCoord - vec2(0.5, 0.5), 0.0) * 2.0;
-    vec3 d = vec3(0.0, 0.0, -1.0);
-    float nd = normZ.z; //dot(-normZ, d);
-    if(abs(nd) < 0.0001) discard;
-    
-    float np = dot(normZ, p);
-    vec3 tp = p + d * np / nd;
-    vec2 coord = vec2(dot(normX, tp), dot(normY, tp));
-    
-    //angle = 15 degree
-    const float flwrsn = 0.258819045102521;
-    const float flwrcs = 0.965925826289068;
-    mat2 flwrm = mat2(flwrcs, -flwrsn, flwrsn, flwrcs);
-    vec2 flwrp = vec2(abs(coord.x), coord.y) * flwrm;
-    
-    float r;
-    if(flwrp.x < 0.0) {
-        r = ellipse(flwrp, vec2(0.065, 0.024) * 0.5, vec2(0.36, 0.96) * 0.5);
-    }
-    else {
-        r = ellipse(flwrp, vec2(0.065, 0.024) * 0.5, vec2(0.58, 0.96) * 0.5);
-    }
-    
-    if(r > rstop) discard;
-    
-    vec3 col = mix(vec3(1.0, 0.8, 0.75), vec3(1.0, 0.9, 0.87), r);
-    float grady = mix(0.0, 1.0, pow(coord.y * 0.5 + 0.5, 0.35));
-    col *= vec3(1.0, grady, grady);
-    col *= mix(0.8, 1.0, pow(abs(coord.x), 0.3));
-    col = col * diffuse + specular;
-    
-    col = mix(fadeCol, col, distancefade);
-    
-    float alpha = (rstop > 0.001)? (0.5 - r / (rstop * 2.0)) : 1.0;
-    alpha = smoothstep(0.0, 1.0, alpha) * palpha;
-    
-    gl_FragColor = vec4(col * 0.5, alpha);
-}
-</script>
-<!-- effects -->
-<script id="fx_common_vsh" type="x-shader/x_vertex">
-uniform vec3 uResolution;
-attribute vec2 aPosition;
-
-varying vec2 texCoord;
-varying vec2 screenCoord;
-
-void main(void) {
-    gl_Position = vec4(aPosition, 0.0, 1.0);
-    texCoord = aPosition.xy * 0.5 + vec2(0.5, 0.5);
-    screenCoord = aPosition.xy * vec2(uResolution.z, 1.0);
-}
-</script>
-<script id="bg_fsh" type="x-shader/x_fragment">
-#ifdef GL_ES
-//precision mediump float;
-precision highp float;
-#endif
-
-uniform vec2 uTimes;
-
-varying vec2 texCoord;
-varying vec2 screenCoord;
-
-void main(void) {
-    vec3 col;
-    float c;
-    vec2 tmpv = texCoord * vec2(0.8, 1.0) - vec2(0.95, 1.0);
-    c = exp(-pow(length(tmpv) * 1.8, 2.0));
-    col = mix(vec3(0.02, 0.0, 0.03), vec3(0.96, 0.98, 1.0) * 1.5, c);
-    gl_FragColor = vec4(col * 0.5, 1.0);
-}
-</script>
-<script id="fx_brightbuf_fsh" type="x-shader/x_fragment">
-#ifdef GL_ES
-//precision mediump float;
-precision highp float;
-#endif
-uniform sampler2D uSrc;
-uniform vec2 uDelta;
-
-varying vec2 texCoord;
-varying vec2 screenCoord;
-
-void main(void) {
-    vec4 col = texture2D(uSrc, texCoord);
-    gl_FragColor = vec4(col.rgb * 2.0 - vec3(0.5), 1.0);
-}
-</script>
-<script id="fx_dirblur_r4_fsh" type="x-shader/x_fragment">
-#ifdef GL_ES
-//precision mediump float;
-precision highp float;
-#endif
-uniform sampler2D uSrc;
-uniform vec2 uDelta;
-uniform vec4 uBlurDir; //dir(x, y), stride(z, w)
-
-varying vec2 texCoord;
-varying vec2 screenCoord;
-
-void main(void) {
-    vec4 col = texture2D(uSrc, texCoord);
-    col = col + texture2D(uSrc, texCoord + uBlurDir.xy * uDelta);
-    col = col + texture2D(uSrc, texCoord - uBlurDir.xy * uDelta);
-    col = col + texture2D(uSrc, texCoord + (uBlurDir.xy + uBlurDir.zw) * uDelta);
-    col = col + texture2D(uSrc, texCoord - (uBlurDir.xy + uBlurDir.zw) * uDelta);
-    gl_FragColor = col / 5.0;
-}
-</script>
-<!-- effect fragment shader template -->
-<script id="fx_common_fsh" type="x-shader/x_fragment">
-#ifdef GL_ES
-//precision mediump float;
-precision highp float;
-#endif
-uniform sampler2D uSrc;
-uniform vec2 uDelta;
-
-varying vec2 texCoord;
-varying vec2 screenCoord;
-
-void main(void) {
-    gl_FragColor = texture2D(uSrc, texCoord);
-}
-</script>
-<!-- post processing -->
-<script id="pp_final_vsh" type="x-shader/x_vertex">
-uniform vec3 uResolution;
-attribute vec2 aPosition;
-varying vec2 texCoord;
-varying vec2 screenCoord;
-void main(void) {
-    gl_Position = vec4(aPosition, 0.0, 1.0);
-    texCoord = aPosition.xy * 0.5 + vec2(0.5, 0.5);
-    screenCoord = aPosition.xy * vec2(uResolution.z, 1.0);
-}
-</script>
-<script id="pp_final_fsh" type="x-shader/x_fragment">
-#ifdef GL_ES
-//precision mediump float;
-precision highp float;
-#endif
-uniform sampler2D uSrc;
-uniform sampler2D uBloom;
-uniform vec2 uDelta;
-varying vec2 texCoord;
-varying vec2 screenCoord;
-void main(void) {
-    vec4 srccol = texture2D(uSrc, texCoord) * 2.0;
-    vec4 bloomcol = texture2D(uBloom, texCoord);
-    vec4 col;
-    col = srccol + bloomcol * (vec4(1.0) + srccol);
-    col *= smoothstep(1.0, 0.0, pow(length((texCoord - vec2(0.5)) * 2.0), 1.2) * 0.5);
-    col = pow(col, vec4(0.45454545454545)); //(1.0 / 2.2)
-    
-    gl_FragColor = vec4(col.rgb, 1.0);
-    gl_FragColor.a = 1.0;
-}
-</script>
 <script src="db.js"></script>
-<script src="sakura.js"></script>
 <script>
 const user = checkAuth("ADMIN");
 if (user) document.getElementById("uname").innerText = "⚙️ " + user.n;
 
+let currentTab = 'u';
 window.onload = async () => {
   await loadFromGitHub();
-  showTab('e', document.querySelector('.tab-btn'));
+  showTab('u', document.querySelector('.tab-btn'));
 };
 
 function showTab(type, btn) {
-  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active');
+  currentTab = type;
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
   const ab = document.getElementById('body');
-  if (type === 'e') {
+
+  if (type === 'u') {
+    const roleNames = { ADMIN: "Quản trị viên", RECEPTION: "Tiếp đón", CREATOR: "Tạo biên bản", REVIEWER: "Kiểm tra" };
+    let list = db.users.map((u, i) => `
+      <div class="neu-box">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <div>
+            <strong style="font-size:15px; color:#0284c7;">${u.n}</strong>
+            <span style="font-size:13px; color:#555;"> (Tài khoản: <b>${u.u}</b> | Vai trò: <b>${roleNames[u.r] || u.r}</b>)</span>
+          </div>
+          <div class="btn-row" style="margin:0;">
+            <button class="neu-btn" style="margin:0; color:#0284c7;" onclick="editUser(${i})">✏️ Sửa</button>
+            <button class="neu-btn" style="margin:0; color:#d97706;" onclick="resetPass(${i})">🔑 Reset MK (123)</button>
+            ${u.u !== 'admin' ? `<button class="neu-btn" style="margin:0; color:#b80d14;" onclick="deleteUser(${i})">🗑️ Xóa</button>` : ''}
+          </div>
+        </div>
+      </div>`).join('');
+
+    ab.innerHTML = `
+      <div class="neu-box">
+        <h3 id="u-form-title" style="margin-top:0; color:#0284c7;">➕ Thêm Tài Khoản Mới</h3>
+        <input type="hidden" id="u-edit-idx" value="-1">
+        <label>Họ và tên:</label>
+        <input id="au-n" placeholder="Nhập họ và tên (VD: Trần Thị B)">
+        <label>Tên đăng nhập:</label>
+        <input id="au-u" placeholder="Nhập tên đăng nhập (VD: tranthib)">
+        <label>Mật khẩu:</label>
+        <input id="au-p" type="text" value="123" placeholder="Nhập mật khẩu">
+        <label>Vai trò bộ phận:</label>
+        <select id="au-r">
+          <option value="RECEPTION">1. Tiếp đón</option>
+          <option value="CREATOR">2. Tạo biên bản</option>
+          <option value="REVIEWER">3. Kiểm tra</option>
+          <option value="ADMIN">4. Quản trị (Admin)</option>
+        </select>
+        <div class="btn-row">
+          <button class="neu-btn" style="flex:1; color:#15803d;" onclick="saveUser()">💾 Lưu Tài Khoản</button>
+          <button class="neu-btn" style="color:#666;" onclick="cancelEditUser()">Hủy / Nhập mới</button>
+        </div>
+      </div>${list}`;
+  } else {
     let list = db.examTypes.map((e, i) => `
-      <div class="card">
+      <div class="neu-box">
         <div style="display:flex; justify-content:space-between; align-items:center;">
           <b>${e.name}</b>
-          ${e.docxBase64 ? '<span class="badge-ok">✅ Đã có file Word</span>' : '<span class="badge-no">⚠️ Chưa tải mẫu</span>'}
+          ${e.docxBase64 ? '<span class="badge-ok">✅ Đã có mẫu Word</span>' : '<span class="badge-no">⚠️ Chưa tải mẫu</span>'}
         </div>
         <input id="def-${i}" value="${e.defaultContent || ''}" placeholder="Nội dung yêu cầu giải quyết mặc định...">
-        <label style="display:block; margin-top:8px; font-size:13px; color:#555;">Tải lên file Word (.docx) mẫu phiếu hẹn:</label>
+        <label>Tải lên file Word (.docx) mẫu phiếu hẹn:</label>
         <input type="file" accept=".docx" onchange="uploadDocx(${i}, this)">
-        <button style="background:#0d6efd;" onclick="updateContent(${i})">💾 Lưu nội dung mặc định</button>
+        <button class="neu-btn" style="width:100%; color:#0284c7;" onclick="updateContent(${i})">💾 Lưu nội dung mặc định</button>
       </div>`).join('');
-    ab.innerHTML = `<div class="card" style="background:#fff3cd; font-size:13px;">💡 Trong file Word mẫu, các dòng tô đỏ cần thay bạn gõ đúng thẻ: <b>{ma_so}</b>, <b>{ngay}</b>, <b>{thang}</b>, <b>{nam}</b>, <b>{ho_ten}</b>, <b>{dia_chi}</b>, <b>{sdt}</b>, <b>{noi_dung}</b>, <b>{tg_nhan}</b>, <b>{tg_kham}</b>, <b>{tg_tra}</b>, <b>{dia_chi_kham}</b>, <b>{nguoi_nop}</b>, <b>{nguoi_nhan}</b>.</div>${list}`;
-  } else {
-    let list = db.users.map((u, i) => `<div class="card"><b>${u.n}</b> (${u.u}) - ${u.r} ${u.u!=='admin'?`<button onclick="db.users.splice(${i},1);saveDB().then(()=>showTab('u',btn))">Xóa</button>`:''}</div>`).join('');
-    ab.innerHTML = `<div class="card"><h3>➕ Thêm Tài Khoản</h3><input id="au-n" placeholder="Họ tên cán bộ"><input id="au-u" placeholder="Tên đăng nhập"><select id="au-r"><option value="RECEPTION">Đón tiếp</option><option value="CREATOR">Tạo biên bản</option><option value="REVIEWER">Kiểm tra</option></select><button onclick="addUser(btn)">Lưu tài khoản</button></div>${list}`;
+
+    ab.innerHTML = `
+      <div class="neu-box" style="border: 2px solid #0284c7;">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <b style="color:#b80d14; font-size:15px;">📄 MẪU ĐƠN XIN RÚT HỒ SƠ (.docx)</b>
+          ${db.rutHoSoDocx ? '<span class="badge-ok">✅ Đã có mẫu Đơn rút</span>' : '<span class="badge-no">⚠️ Chưa tải mẫu</span>'}
+        </div>
+        <p style="font-size:12px; color:#555; margin:6px 0;">Thẻ từ khóa trong Word: <b>{ho_ten}</b>, <b>{nam_sinh}</b>, <b>{cccd}</b>, <b>{ngay_cap}</b>, <b>{dia_chi}</b>, <b>{loai_gd}</b>, <b>{ly_do}</b>, <b>{ngay}</b>, <b>{thang}</b>, <b>{nam}</b></p>
+        <input type="file" accept=".docx" onchange="uploadRutHoSoDocx(this)">
+      </div>${list}`;
   }
+}
+
+function editUser(i) {
+  const u = db.users[i];
+  document.getElementById('u-form-title').innerText = "✏️ Chỉnh Sửa Tài Khoản: " + u.n;
+  document.getElementById('u-edit-idx').value = i;
+  document.getElementById('au-n').value = u.n;
+  document.getElementById('au-u').value = u.u;
+  document.getElementById('au-p').value = u.p;
+  document.getElementById('au-r').value = u.r;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function cancelEditUser() {
+  document.getElementById('u-form-title').innerText = "➕ Thêm Tài Khoản Mới";
+  document.getElementById('u-edit-idx').value = "-1";
+  document.getElementById('au-n').value = "";
+  document.getElementById('au-u').value = "";
+  document.getElementById('au-p').value = "123";
+}
+
+async function saveUser() {
+  const idx = parseInt(document.getElementById('u-edit-idx').value);
+  const n = document.getElementById('au-n').value.trim();
+  const u = document.getElementById('au-u').value.trim();
+  const p = document.getElementById('au-p').value.trim() || "123";
+  const r = document.getElementById('au-r').value;
+  if (!n || !u) return alert("Vui lòng nhập đủ Họ và tên và Tên đăng nhập!");
+
+  if (idx >= 0) {
+    db.users[idx] = { n, u, p, r };
+  } else {
+    if (db.users.some(x => x.u === u)) return alert("Tên đăng nhập này đã tồn tại!");
+    db.users.push({ n, u, p, r });
+  }
+  await saveDB();
+  alert("Đã lưu thông tin tài khoản thành công!");
+  showTab('u', document.querySelectorAll('.tab-btn')[0]);
+}
+
+async function resetPass(i) {
+  if (!confirm(`Đặt lại mật khẩu của "${db.users[i].n}" về mặc định 123?`)) return;
+  db.users[i].p = "123";
+  await saveDB();
+  alert("Đã đặt lại mật khẩu thành 123!");
+}
+
+async function deleteUser(i) {
+  if (!confirm(`Xóa vĩnh viễn tài khoản "${db.users[i].n}"?`)) return;
+  db.users.splice(i, 1);
+  await saveDB();
+  showTab('u', document.querySelectorAll('.tab-btn')[0]);
 }
 
 function uploadDocx(idx, input) {
@@ -377,11 +197,23 @@ function uploadDocx(idx, input) {
   if (!file) return;
   const reader = new FileReader();
   reader.onload = async function(e) {
-    const base64 = e.target.result.split(',')[1];
-    db.examTypes[idx].docxBase64 = base64;
+    db.examTypes[idx].docxBase64 = e.target.result.split(',')[1];
     await saveDB();
-    alert("Đã tải lên file Word mẫu cho: " + db.examTypes[idx].name);
-    showTab('e', document.querySelector('.tab-btn'));
+    alert("Đã tải lên mẫu Word cho: " + db.examTypes[idx].name);
+    showTab('e', document.querySelectorAll('.tab-btn')[1]);
+  };
+  reader.readAsDataURL(file);
+}
+
+function uploadRutHoSoDocx(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = async function(e) {
+    db.rutHoSoDocx = e.target.result.split(',')[1];
+    await saveDB();
+    alert("Đã tải lên mẫu Đơn xin rút hồ sơ thành công!");
+    showTab('e', document.querySelectorAll('.tab-btn')[1]);
   };
   reader.readAsDataURL(file);
 }
@@ -390,14 +222,6 @@ async function updateContent(idx) {
   db.examTypes[idx].defaultContent = document.getElementById(`def-${idx}`).value;
   await saveDB();
   alert("Đã lưu nội dung mặc định!");
-}
-
-async function addUser(btn) {
-  const n = document.getElementById('au-n').value.trim();
-  const u = document.getElementById('au-u').value.trim();
-  if (!n || !u) return alert("Nhập đủ thông tin!");
-  db.users.push({ n, u, p: '123', r: document.getElementById('au-r').value });
-  await saveDB(); showTab('u', btn);
 }
 </script>
 </body>
