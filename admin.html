@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Quản Trị Hệ Thống - Giám Định Y Khoa</title>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/docx-preview@0.1.20/dist/docx-preview.min.js"></script>
   <style>
     :root {
       --bg-main: #ebeff3;
@@ -119,6 +121,17 @@
     <div id="body"></div>
   </div>
 </div>
+  <!-- KHUNG XEM TRƯỚC FILE WORD MẪU (MODAL) -->
+<div id="word-preview-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.65); z-index:9999; padding:16px; overflow:auto;">
+  <div style="max-width:860px; margin:10px auto; background:#f2f5f8; border-radius:20px; padding:18px; box-shadow:0 15px 40px rgba(0,0,0,0.4);">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+      <strong id="modal-doc-title" style="color:#0284c7; font-size:16px;">📄 Xem trước mẫu</strong>
+      <button class="soft-btn" style="margin:0; color:#dc2626;" onclick="document.getElementById('word-preview-modal').style.display='none'">✖️ Đóng</button>
+    </div>
+    <div id="modal-doc-body" style="background:#e2e8f0; padding:12px; border-radius:12px; overflow-x:auto;"></div>
+  </div>
+</div>
+
 <script src="db.js"></script>
 <script>
 const user = checkAuth("ADMIN");
@@ -174,14 +187,19 @@ function showTab(type, btn) {
           <button class="soft-btn" style="color:#64748b;" onclick="cancelEditUser()">Làm mới ô nhập</button>
         </div>
       </div>${list}`;
-  } else {
+   } else {
     document.getElementById('header-title').innerText = "Quản lý Hồ sơ mẫu (.docx)";
-    document.getElementById('header-sub').innerText = "Cập nhật biểu mẫu Word cho 11 loại hình giám định và Đơn xin rút hồ sơ";
+    document.getElementById('header-sub').innerText = "Cập nhật và kiểm tra biểu mẫu Word cho 11 loại hình giám định và Đơn xin rút hồ sơ";
     let list = db.examTypes.map((e, i) => `
       <div class="soft-card">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
           <b>${e.name}</b>
-          ${e.docxBase64 ? '<span class="badge-ok">✅ Đã có mẫu Word</span>' : '<span class="badge-no">⚠️ Chưa tải mẫu</span>'}
+          <div style="display:flex; align-items:center; gap:8px;">
+            ${e.docxBase64 
+              ? `<span class="badge-ok">✅ Đã có mẫu Word</span>
+                 <button class="soft-btn" style="margin:0; padding:5px 10px; color:#0284c7;" onclick="previewSavedDocx(${i})">👁️ Xem lại mẫu</button>` 
+              : '<span class="badge-no">⚠️ Chưa tải mẫu</span>'}
+          </div>
         </div>
         <input id="def-${i}" value="${e.defaultContent || ''}" placeholder="Nội dung yêu cầu giải quyết mặc định...">
         <label>Tải lên file Word (.docx) mẫu phiếu hẹn:</label>
@@ -191,88 +209,48 @@ function showTab(type, btn) {
 
     ab.innerHTML = `
       <div class="soft-card" style="border: 1.5px solid #0284c7;">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
           <b style="color:#dc2626; font-size:15px;">📄 MẪU ĐƠN XIN RÚT HỒ SƠ (.docx)</b>
-          ${db.rutHoSoDocx ? '<span class="badge-ok">✅ Đã có mẫu Đơn rút</span>' : '<span class="badge-no">⚠️ Chưa tải mẫu</span>'}
+          <div style="display:flex; align-items:center; gap:8px;">
+            ${db.rutHoSoDocx 
+              ? `<span class="badge-ok">✅ Đã có mẫu Đơn rút</span>
+                 <button class="soft-btn" style="margin:0; padding:5px 10px; color:#0284c7;" onclick="previewSavedDocx('rut')">👁️ Xem lại mẫu</button>` 
+              : '<span class="badge-no">⚠️ Chưa tải mẫu</span>'}
+          </div>
         </div>
-        <p style="font-size:12px; color:#64748b; margin:6px 0;">Thẻ từ khóa: <b>{ho_ten}</b>, <b>{nam_sinh}</b>, <b>{cccd}</b>, <b>{ngay_cap}</b>, <b>{dia_chi}</b>, <b>{loai_gd}</b>, <b>{ly_do}</b>, <b>{ngay}</b>, <b>{thang}</b>, <b>{nam}</b></p>
         <input type="file" accept=".docx" onchange="uploadRutHoSoDocx(this)">
       </div>${list}`;
   }
 }
 
-function editUser(i) {
-  const u = db.users[i];
-  document.getElementById('u-form-title').innerText = "✏️ Chỉnh Sửa Tài Khoản: " + u.n;
-  document.getElementById('u-edit-idx').value = i;
-  document.getElementById('au-n').value = u.n;
-  document.getElementById('au-u').value = u.u;
-  document.getElementById('au-p').value = u.p;
-  document.getElementById('au-r').value = u.r;
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-}
-
-function cancelEditUser() {
-  document.getElementById('u-form-title').innerText = "➕ Thêm Tài Khoản Mới";
-  document.getElementById('u-edit-idx').value = "-1";
-  document.getElementById('au-n').value = "";
-  document.getElementById('au-u').value = "";
-  document.getElementById('au-p').value = "123";
-}
-
-async function saveUser() {
-  const idx = parseInt(document.getElementById('u-edit-idx').value);
-  const n = document.getElementById('au-n').value.trim();
-  const u = document.getElementById('au-u').value.trim();
-  const p = document.getElementById('au-p').value.trim() || "123";
-  const r = document.getElementById('au-r').value;
-  if (!n || !u) return alert("Vui lòng nhập đủ Họ và tên và Tên đăng nhập!");
-
-  if (idx >= 0) db.users[idx] = { n, u, p, r };
-  else {
-    if (db.users.some(x => x.u === u)) return alert("Tên đăng nhập này đã tồn tại!");
-    db.users.push({ n, u, p, r });
+async function previewSavedDocx(target) {
+  const modal = document.getElementById('word-preview-modal');
+  const titleEl = document.getElementById('modal-doc-title');
+  const bodyEl = document.getElementById('modal-doc-body');
+  
+  let base64Str = "";
+  if (target === 'rut') {
+    titleEl.innerText = "📄 Xem lại: Đơn Xin Rút Hồ Sơ";
+    base64Str = db.rutHoSoDocx;
+  } else {
+    const item = db.examTypes[target];
+    titleEl.innerText = "📄 Xem lại: " + item.name;
+    base64Str = item.docxBase64;
   }
-  await saveDB(); alert("Đã lưu tài khoản!");
-  showTab('u', document.querySelectorAll('.nav-item')[0]);
-}
 
-async function resetPass(i) {
-  if (!confirm(`Đặt lại mật khẩu của "${db.users[i].n}" về 123?`)) return;
-  db.users[i].p = "123"; await saveDB(); alert("Đã đặt lại mật khẩu thành 123!");
-}
+  if (!base64Str) return alert("Chưa có file Word để xem!");
+  modal.style.display = "block";
+  bodyEl.innerHTML = "<p style='text-align:center; padding:20px;'>Đang tải nội dung file Word...</p>";
 
-async function deleteUser(i) {
-  if (!confirm(`Xóa tài khoản "${db.users[i].n}"?`)) return;
-  db.users.splice(i, 1); await saveDB();
-  showTab('u', document.querySelectorAll('.nav-item')[0]);
-}
-
-function uploadDocx(idx, input) {
-  const file = input.files[0]; if (!file) return;
-  const reader = new FileReader();
-  reader.onload = async function(e) {
-    db.examTypes[idx].docxBase64 = e.target.result.split(',')[1];
-    await saveDB(); alert("Đã tải lên mẫu Word cho: " + db.examTypes[idx].name);
-    showTab('e', document.querySelectorAll('.nav-item')[1]);
-  };
-  reader.readAsDataURL(file);
-}
-
-function uploadRutHoSoDocx(input) {
-  const file = input.files[0]; if (!file) return;
-  const reader = new FileReader();
-  reader.onload = async function(e) {
-    db.rutHoSoDocx = e.target.result.split(',')[1];
-    await saveDB(); alert("Đã tải lên mẫu Đơn xin rút hồ sơ!");
-    showTab('e', document.querySelectorAll('.nav-item')[1]);
-  };
-  reader.readAsDataURL(file);
-}
-
-async function updateContent(idx) {
-  db.examTypes[idx].defaultContent = document.getElementById(`def-${idx}`).value;
-  await saveDB(); alert("Đã lưu nội dung mặc định!");
+  try {
+    const byteChars = atob(base64Str);
+    const byteNumbers = new Array(byteChars.length);
+    for (let i = 0; i < byteChars.length; i++) byteNumbers[i] = byteChars.charCodeAt(i);
+    const blob = new Blob([new Uint8Array(byteNumbers)], { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
+    await window.docx.renderAsync(blob, bodyEl, null, { inWrapper: true, ignoreWidth: true, ignoreHeight: true, breakPages: true });
+  } catch (err) {
+    bodyEl.innerHTML = `<p style="color:red; padding:15px;">⚠️ Lỗi hiển thị file Word: ${err.message}</p>`;
+  }
 }
 </script>
 </body>
