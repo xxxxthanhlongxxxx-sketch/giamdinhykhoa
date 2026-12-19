@@ -131,6 +131,17 @@
     <div id="modal-doc-body" style="background:#e2e8f0; padding:12px; border-radius:12px; overflow-x:auto;"></div>
   </div>
 </div>
+<!-- HỘP THOẠI TIẾN TRÌNH TẢI LÊN % (BẤM VÀO MÀN HÌNH ĐỂ ĐÓNG KHI XONG) -->
+<div id="upload-progress-modal" onclick="closeUploadModalIfDone()" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.55); z-index:10000; align-items:center; justify-content:center; padding:16px; backdrop-filter:blur(4px);">
+  <div style="width:100%; max-width:380px; background:#f2f5f8; border-radius:22px; padding:24px; text-align:center; box-shadow:0 15px 35px rgba(0,0,0,0.3);">
+    <div id="up-icon" style="font-size:34px; margin-bottom:8px;">⏳</div>
+    <h3 id="up-status-text" style="margin:0 0 14px; font-size:17px; color:#1e293b;">Đang tải lên... 0%</h3>
+    <div style="width:100%; height:14px; background:#e4e8e5; border-radius:99px; overflow:hidden; box-shadow:inset 2px 2px 5px #ccd3dc, inset -2px -2px 5px #ffffff;">
+      <div id="up-bar-fill" style="width:0%; height:100%; background:linear-gradient(90deg, #0284c7, #16a34a); border-radius:99px; transition:width 0.2s ease;"></div>
+    </div>
+    <p id="up-hint-text" style="margin:12px 0 0; font-size:12.5px; color:#64748b;">Vui lòng chờ trong giây lát...</p>
+  </div>
+</div>
 
 <script src="db.js"></script>
 <script>
@@ -221,6 +232,60 @@ function showTab(type, btn) {
         <input type="file" accept=".docx" onchange="uploadRutHoSoDocx(this)">
       </div>${list}`;
   }
+}
+let isUploadFinished = false;
+
+function openUploadModal() {
+  isUploadFinished = false;
+  const modal = document.getElementById("upload-progress-modal");
+  modal.style.display = "flex";
+  updateUploadUI(0, "Đang đọc file từ máy...");
+}
+
+function updateUploadUI(pct, text) {
+  document.getElementById("up-bar-fill").style.width = pct + "%";
+  if (pct >= 100) {
+    isUploadFinished = true;
+    document.getElementById("up-icon").innerText = "✅";
+    document.getElementById("up-status-text").innerText = "Đã hoàn thành! (100%)";
+    document.getElementById("up-status-text").style.color = "#15803d";
+    document.getElementById("up-hint-text").innerText = "Nhấp vào bất kỳ đâu trên màn hình để đóng";
+  } else {
+    document.getElementById("up-icon").innerText = "📤";
+    document.getElementById("up-status-text").innerText = `${text} (${pct}%)`;
+    document.getElementById("up-status-text").style.color = "#0284c7";
+    document.getElementById("up-hint-text").innerText = "Đang đồng bộ lên máy chủ GitHub...";
+  }
+}
+
+function closeUploadModalIfDone() {
+  if (isUploadFinished) {
+    document.getElementById("upload-progress-modal").style.display = "none";
+  }
+}
+
+function uploadDocx(idx, input) {
+  const file = input.files[0]; if (!file) return;
+  openUploadModal();
+  const reader = new FileReader();
+  reader.onload = async function(e) {
+    db.examTypes[idx].docxBase64 = e.target.result.split(',')[1];
+    await saveDBWithProgress((pct, msg) => updateUploadUI(pct, msg));
+    showTab('e', document.querySelectorAll('.nav-item')[1]);
+  };
+  reader.readAsDataURL(file);
+}
+
+function uploadRutHoSoDocx(input) {
+  const file = input.files[0]; if (!file) return;
+  openUploadModal();
+  const reader = new FileReader();
+  reader.onload = async function(e) {
+    db.rutHoSoDocx = e.target.result.split(',')[1];
+    await saveDBWithProgress((pct, msg) => updateUploadUI(pct, msg));
+    showTab('e', document.querySelectorAll('.nav-item')[1]);
+  };
+  reader.readAsDataURL(file);
 }
 
 async function previewSavedDocx(target) {
