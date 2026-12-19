@@ -72,4 +72,52 @@ function logout() {
   sessionStorage.removeItem("gdyk_user");
   window.top.location.href = "index.html";
 }
+async function saveDBWithProgress(onProgress) {
+  try {
+    if (onProgress) onProgress(5, "Đang đồng bộ phiên bản dữ liệu...");
+    const url = `https://api.github.com/repos/${GH_CONFIG.owner}/${GH_CONFIG.repo}/contents/${GH_CONFIG.path}`;
+    const resSha = await fetch(url + `?t=${Date.now()}`, { headers: { "Authorization": `Bearer ${GH_CONFIG.token}` } });
+    if (resSha.ok) { const d = await resSha.json(); fileSha = d.sha; }
+
+    if (onProgress) onProgress(15, "Đang đóng gói file Word...");
+    const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(db))));
+    const payload = JSON.stringify({ message: "Cập nhật mẫu Word GDYK", content: encoded, sha: fileSha });
+
+    return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open("PUT", url, true);
+      xhr.setRequestHeader("Authorization", `Bearer ${GH_CONFIG.token}`);
+      xhr.setRequestHeader("Content-Type", "application/json");
+
+      // Cập nhật tỷ lệ % trực tiếp trong quá trình đẩy dữ liệu lên GitHub
+      xhr.upload.onprogress = (e) => {
+        if (e.lengthComputable && onProgress) {
+          const pct = Math.min(95, Math.round(15 + (e.loaded / e.total) * 80));
+          onProgress(pct, "Đang tải lên máy chủ GitHub...");
+        }
+      };
+
+      xhr.onload = () => {
+        if (xhr.status >= 200 && xhr.status < 300) {
+          const r = JSON.parse(xhr.responseText);
+          fileSha = r.content.sha;
+          if (onProgress) onProgress(100, "✅ Đã hoàn thành!");
+          resolve(true);
+        } else {
+          alert("Lỗi lưu dữ liệu lên GitHub!");
+          reject(false);
+        }
+      };
+
+      xhr.onerror = () => {
+        alert("Lỗi kết nối mạng khi tải lên!");
+        reject(false);
+      };
+
+      xhr.send(payload);
+    });
+  } catch (e) {
+    alert("Lỗi hệ thống: " + e.message);
+  }
+}
 
