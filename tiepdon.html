@@ -286,12 +286,14 @@
         </div>
       </div>
 
-      <!-- KHU VỰC XEM LẠI HỒ SƠ ĐÃ LƯU -->
+      <!-- KHU VỰC XEM LẠI HỒ SƠ ĐÃ LƯU THU GỌN THEO TỪNG TUẦN -->
       <div id="history-view" class="glass-card no-print" style="display:none;">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
-          <h3 style="margin:0; font-size:17px;">📂 Danh Sách Hồ Sơ Đã Tiếp Nhận</h3>
-          <button class="btn-3d" style="width:auto; flex-direction:row; padding:8px 14px;" onclick="exportExcelList()">📗 Xuất File Excel (9 Cột)</button>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:8px;">
+          <h3 style="margin:0; font-size:17px;">📂 Danh Sách Hồ Sơ Theo Tuần</h3>
+          <button class="btn-3d" style="width:auto; flex-direction:row; padding:8px 14px;" onclick="exportExcelList()">📗 Xuất Toàn Bộ Excel (9 Cột)</button>
         </div>
+        <div id="history-list"></div>
+      </div>
 
         <div id="rut-modal" style="display:none; margin-bottom:14px; padding:14px; border-radius:14px; background:var(--well); border:1px solid var(--accent);">
           <strong style="color:var(--accent);">📝 Lập Đơn Xin Rút Hồ Sơ</strong>
@@ -325,11 +327,11 @@ if (user) {
 
 const EXAM_GROUPS = [
   { id: "tnld", label: "Tai nạn lao động", iconHtml: `<img src="icon-tnld.png" alt="TNLĐ">`, items: [{ short: "TNLĐ", match: "01." }] },
-  { id: "bhxh", label: "Hưu trí - Tuất - BHXH", iconHtml: `<img src="icon-bhxh.png" alt="BHXH">`, items: [{ short: "KNLĐ", match: "03." }, { short: "Tuất", match: "07." }, { short: "BHXH1L", match: "08." }] },
+  { id: "bhxh", label: "Hưu trí - BHXH 1 lần", iconHtml: `<img src="icon-bhxh.png" alt="BHXH">`, items: [{ short: "KNLĐ", match: "03." }, { short: "BHXH1L", match: "08." }] },
   { id: "bnn", label: "Bệnh nghề nghiệp", iconHtml: `<img src="icon-bnn.png" alt="BNN">`, items: [{ short: "BNN", match: "02." }] },
-  { id: "cdhh", label: "Chất độc hóa học", iconHtml: `<img src="icon-cdhh.png" alt="CĐHH">`, items: [{ short: "CĐHH", match: "06." }, { short: "Thương binh", match: "05." }, { short: "Bệnh binh", match: "09." }, { short: "Tổng hợp", match: "10." }] },
+  { id: "cdhh", label: "Chất độc hóa học - Chính sách", iconHtml: `<img src="icon-cdhh.png" alt="CĐHH">`, items: [{ short: "CĐHH", match: "06." }, { short: "Thương binh", match: "05." }, { short: "Bệnh binh", match: "09." }, { short: "Tuất", match: "07." }] },
   { id: "nkt", label: "Người khuyết tật", iconHtml: `<img src="icon-nkt.png" alt="NKT">`, items: [{ short: "NKT", match: "04." }] },
-  { id: "yc", label: "Theo yêu cầu", iconHtml: `<img src="icon-yc.png" alt="Theo YC">`, items: [{ short: "Theo YC", match: "11." }] }
+  { id: "yc", label: "Theo yêu cầu - Tổng hợp", iconHtml: `<img src="icon-yc.png" alt="Theo YC">`, items: [{ short: "Theo YC", match: "11." }, { short: "Tổng hợp", match: "10." }] }
 ];
 
 let activeMode = "FORM";
@@ -501,24 +503,84 @@ function exportWordOnly() {
   } catch (err) { alert("Lỗi xuất file Word: " + err.message); }
 }
 
+// Hàm tính khoảng ngày của tuần (Bắt đầu từ Thứ 2, gộp cả T7 & CN)
+function getWeekInfo(dateStr) {
+  let d = new Date();
+  if (dateStr && dateStr.includes('/')) {
+    const parts = dateStr.split('/');
+    if (parts.length === 3) d = new Date(parseInt(parts[2]), parseInt(parts[1]) - 1, parseInt(parts[0]));
+  }
+  const day = d.getDay(); // 0 là Chủ Nhật, 1 là Thứ 2...
+  const diffToMon = (day === 0 ? -6 : 1 - day);
+  const mon = new Date(d.getFullYear(), d.getMonth(), d.getDate() + diffToMon);
+  const sun = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 6);
+
+  const d1 = String(mon.getDate()).padStart(2, '0');
+  const m1 = String(mon.getMonth() + 1).padStart(2, '0');
+  const d2 = String(sun.getDate()).padStart(2, '0');
+  const m2 = String(sun.getMonth() + 1).padStart(2, '0');
+  const y2 = sun.getFullYear();
+
+  const key = `${mon.getFullYear()}-${m1}-${d1}`;
+  const label = (m1 === m2) ? `${d1} - ${d2}/${m2}/${y2}` : `${d1}/${m1} - ${d2}/${m2}/${y2}`;
+  return { key, label, sortTime: mon.getTime() };
+}
+
 function renderHistoryList() {
   const box = document.getElementById("history-list");
   if (!db.records.length) return box.innerHTML = "<small>Chưa có hồ sơ nào được lưu.</small>";
-  box.innerHTML = db.records.map((r, idx) => `
-    <div class="glass-card" style="margin-bottom:10px; padding:12px;">
-      <div style="display:flex; justify-content:space-between; align-items:center;">
-        <strong>${idx + 1}. [Mã: ${r.id}] ${r.name}</strong>
-        <span style="font-weight:bold; color:${r.kyNopKetQua === 'Rút hồ sơ' ? '#dc2626' : 'var(--accent)'};">
-          ${r.kyNopKetQua === 'Rút hồ sơ' ? '🚫 Rút hồ sơ' : r.status}
-        </span>
-      </div>
-      <div style="color:var(--muted); font-size:12.5px; margin:4px 0;">${r.type} • Ngày nộp: ${r.ngayNop || ''} • SĐT: ${r.sdt || ''}</div>
-      <div style="display:flex; gap:8px; margin-top:8px;">
-        <button class="view-tab" onclick="reloadRecordToForm(${idx})">👁️ Mở lại phiếu</button>
-        ${r.kyNopKetQua !== 'Rút hồ sơ' ? `<button class="view-tab" style="color:#dc2626;" onclick="openRutModal(${idx})">↩️ Rút hồ sơ</button>` : ''}
-      </div>
-    </div>
-  `).reverse().join('');
+
+  // Gom nhóm hồ sơ theo từng tuần
+  const weeks = {};
+  db.records.forEach((r, idx) => {
+    const w = getWeekInfo(r.ngayNop);
+    if (!weeks[w.key]) weeks[w.key] = { key: w.key, label: w.label, sortTime: w.sortTime, items: [] };
+    weeks[w.key].items.push({ rec: r, idx });
+  });
+
+  // Sắp xếp tuần mới nhất lên trên cùng
+  const sortedWeeks = Object.values(weeks).sort((a, b) => b.sortTime - a.sortTime);
+
+  box.innerHTML = sortedWeeks.map((w, wIndex) => {
+    const itemsHtml = w.items.slice().reverse().map(({ rec: r, idx }, stt) => {
+      const isWithdrawn = r.kyNopKetQua === "Rút hồ sơ";
+      return `
+        <div class="glass-card" style="margin-bottom:8px; padding:11px 14px; ${isWithdrawn ? 'opacity:0.48;' : ''}">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+            <strong>${w.items.length - stt}. [Mã: ${r.id}] ${r.name}</strong>
+            <span style="font-size:12px; font-weight:bold; color:${isWithdrawn ? '#dc2626' : 'var(--accent)'};">
+              ${isWithdrawn ? '🚫 Đã rút hồ sơ' : r.status}
+            </span>
+          </div>
+          <div style="color:var(--muted); font-size:12.5px; margin:4px 0;">${r.type} • Ngày nộp: ${r.ngayNop || ''} • SĐT: ${r.sdt || ''}</div>
+          <div style="display:flex; gap:8px; margin-top:8px;">
+            <button class="view-tab" onclick="reloadRecordToForm(${idx})">👁️ Mở lại phiếu</button>
+            ${!isWithdrawn ? `<button class="view-tab" style="color:#dc2626;" onclick="rutHoSoDirect(${idx})">↩️ Rút hồ sơ & In đơn</button>` : ''}
+          </div>
+        </div>`;
+    }).join('');
+
+    return `
+      <details class="glass-card" style="margin-bottom:12px; padding:12px 16px;" ${wIndex === 0 ? 'open' : ''}>
+        <summary style="cursor:pointer; font-weight:700; font-size:15px; color:var(--accent); display:flex; justify-content:space-between; align-items:center; list-style:none;">
+          <span>📅 ${w.label} <small style="color:var(--muted); font-weight:500;">(${w.items.length} hồ sơ)</small></span>
+          <div style="display:flex; gap:6px;">
+            <button class="view-tab" style="padding:4px 10px; font-size:12px;" onclick="event.preventDefault(); exportWeekExcel('${w.key}', '${w.label}')">📗 Excel tuần</button>
+            <button class="view-tab" style="padding:4px 10px; font-size:12px; color:#dc2626;" onclick="event.preventDefault(); deleteWeek('${w.key}', '${w.label}')">🗑️ Xóa tuần</button>
+          </div>
+        </summary>
+        <div style="margin-top:12px; padding-top:10px; border-top:1px solid var(--line);">
+          ${itemsHtml}
+        </div>
+      </details>`;
+  }).join('');
+}
+
+async function deleteWeek(weekKey, weekLabel) {
+  if (!confirm(`Xóa toàn bộ hồ sơ trong tuần "${weekLabel}"?`)) return;
+  db.records = db.records.filter(r => getWeekInfo(r.ngayNop).key !== weekKey);
+  await saveDB();
+  renderHistoryList();
 }
 
 function reloadRecordToForm(idx) {
@@ -535,49 +597,56 @@ function reloadRecordToForm(idx) {
   updatePreview();
 }
 
-function openRutModal(idx) {
-  document.getElementById("rut-rec-idx").value = idx;
-  document.getElementById("rut-modal").style.display = "block";
-}
-
-async function confirmRutHoSo() {
-  const idx = parseInt(document.getElementById("rut-rec-idx").value);
+// Bấm Rút hồ sơ -> Đánh dấu Excel, làm mờ dòng đó và in thẳng mẫu Đơn rút hồ sơ đã tải lên Admin
+async function rutHoSoDirect(idx) {
   const r = db.records[idx]; if (!r) return;
-  r.kyNopKetQua = "Rút hồ sơ"; r.status = "Đã rút hồ sơ";
+  if (!confirm(`Xác nhận rút hồ sơ của "${r.name}" và mở cửa sổ in Đơn xin rút?`)) return;
+
+  r.kyNopKetQua = "Rút hồ sơ";
+  r.status = "Đã rút hồ sơ";
   await saveDB();
-  document.getElementById("rut-modal").style.display = "none";
   renderHistoryList();
 
   if (db.rutHoSoDocx) {
-    const now = new Date();
-    const rutData = {
-      ho_ten: r.name, nam_sinh: document.getElementById("rut-namsinh").value,
-      cccd: document.getElementById("rut-cccd").value, ngay_cap: document.getElementById("rut-ngaycap").value,
-      dia_chi: r.diaChi || "", loai_gd: r.type, ly_do: document.getElementById("rut-lydo").value,
-      ngay: String(now.getDate()).padStart(2, '0'), thang: String(now.getMonth() + 1).padStart(2, '0'), nam: now.getFullYear()
-    };
     try {
       document.getElementById("form-view").style.display = "grid";
       const box = document.getElementById("preview-box");
-      const doc = buildCleanDocx(db.rutHoSoDocx, rutData);
-      const blob = doc.getZip().generate({ type: "blob", mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
+      // Dựng nguyên bản file Word Đơn xin rút hồ sơ đã tải lên Admin (không điền thêm gì)
+      const zip = new PizZip(db.rutHoSoDocx, { base64: true });
+      const blob = zip.generate({ type: "blob", mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
       await window.docx.renderAsync(blob, box, null, { inWrapper: true, ignoreWidth: true, ignoreHeight: true, breakPages: true });
-      setTimeout(() => { window.print(); document.getElementById("form-view").style.display = "none"; }, 300);
-    } catch (e) { alert("Lỗi dựng Đơn rút hồ sơ: " + e.message); }
-  } else alert("Đã ghi nhận 'Rút hồ sơ' vào sổ Excel! (Admin chưa tải mẫu Đơn xin rút hồ sơ).");
+      setTimeout(() => {
+        window.print();
+        document.getElementById("form-view").style.display = "none";
+      }, 300);
+    } catch (e) { alert("Lỗi dựng Đơn rút hồ sơ để in: " + e.message); }
+  } else {
+    alert("Đã cập nhật 'Rút hồ sơ' vào sổ Excel! (Admin chưa tải file Word Đơn xin rút hồ sơ lên hệ thống).");
+  }
 }
 
-function exportExcelList() {
-  if (!db.records.length) return alert("Chưa có dữ liệu hồ sơ!");
-  const rows = db.records.map((r, index) => ({
+function buildExcelRows(list) {
+  return list.map((r, index) => ({
     "STT": index + 1, "Mã số": r.id, "Họ tên": r.name,
     "Địa chỉ": r.diaChi || (r.info ? r.info.dia_chi : ""),
     "Số điện thoại": r.sdt || (r.info ? r.info.sdt : ""),
     "Loại hình giám định": r.type, "Ngày nộp hồ sơ": r.ngayNop || "",
     "Ký nộp kết quả": r.kyNopKetQua || "", "Ký nhận biên bản": r.kyNhanBienBan || ""
   }));
-  const ws = XLSX.utils.json_to_sheet(rows), wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, "DanhSachHoSo");
+}
+
+function exportWeekExcel(weekKey, weekLabel) {
+  const list = db.records.filter(r => getWeekInfo(r.ngayNop).key === weekKey);
+  if (!list.length) return;
+  const ws = XLSX.utils.json_to_sheet(buildExcelRows(list)), wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "HoSoTuan");
+  XLSX.writeFile(wb, `HoSo_${weekLabel.replace(/\//g, '-').replace(/\s+/g, '')}.xlsx`);
+}
+
+function exportExcelList() {
+  if (!db.records.length) return alert("Chưa có dữ liệu hồ sơ!");
+  const ws = XLSX.utils.json_to_sheet(buildExcelRows(db.records)), wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "TatCaHoSo");
   XLSX.writeFile(wb, `DanhSachHoSo_GDYK_${new Date().toLocaleDateString('vi-VN').replace(/\//g, '-')}.xlsx`);
 }
 </script>
