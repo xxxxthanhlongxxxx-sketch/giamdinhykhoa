@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="vi" data-theme="light">
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Bộ Phận Tiếp Nhận & Trả Kết Quả</title>
+  <title>Tiếp Nhận & Trả Kết Quả - Daymark UI</title>
   <script src="https://cdn.jsdelivr.net/npm/pizzip@3.1.6/dist/pizzip.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/docxtemplater@3.47.1/build/docxtemplater.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/file-saver@2.0.5/dist/FileSaver.min.js"></script>
@@ -10,120 +10,138 @@
   <script src="https://cdn.jsdelivr.net/npm/docx-preview@0.1.20/dist/docx-preview.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
+    /* Bảng màu & Bề mặt vát 3D trích xuất từ Daymark Supply */
     :root {
-      --bg-navy: radial-gradient(circle at 20% 20%, #1d4e89 0%, #0d254c 55%, #071327 100%);
-      --glass-panel: rgba(255, 255, 255, 0.09);
-      --glass-border: rgba(255, 255, 255, 0.18);
-      --card-surface: #f4f7fb;
-      --text-dark: #1e293b;
-      --accent-blue: #0284c7;
+      --canvas: #e1e5e2; --surface: #ebeeeb; --card: #eef1ee; --well: #e4e8e5;
+      --line: #ccd3ce; --rim: #dee4df; --face-light: #f5f7f4; --face-shade: #e5e9e5;
+      --recess-light: #edf1ed; --recess-shade: #dae1dc; --edge-light: #fcfdfb; --edge-shade: #bfcac2;
+      --highlight: #ffffffe0; --shade: #405a4849; --ink: #232b28; --muted: #52605a;
+      --accent: #38586b; --accent-hover: #294758;
+      --raised-face: linear-gradient(148deg, var(--face-light), var(--face-shade));
+      --recessed-face: linear-gradient(148deg, var(--recess-shade), var(--recess-light));
+      --raised-border: linear-gradient(to bottom right, var(--edge-light) 12%, var(--rim) 54%, var(--edge-shade) 94%);
+      --recessed-border: linear-gradient(to bottom right, var(--edge-shade) 6%, var(--rim) 46%, var(--edge-light) 88%);
+      --raised-bg: var(--raised-face) padding-box, var(--raised-border) border-box;
+      --recessed-bg: var(--recessed-face) padding-box, var(--recessed-border) border-box;
+      --workspace-shadow: 6px 8px 13px -5px var(--shade), -4px -4px 11px -5px var(--highlight);
+      --button-shadow: 3px 4px 6px -2px var(--shade), -2px -2px 5px -1px var(--highlight);
+      --inset-shadow: inset 3px 4px 6px -2px var(--shade), inset -2px -2px 5px -1px var(--highlight);
+      --well-shadow: inset 6px 7px 12px -3px var(--shade), inset -5px -5px 11px -2px var(--highlight);
     }
-    * { box-sizing: border-box; font-family: "Segoe UI", Roboto, sans-serif; }
-    body { margin: 0; padding: 14px; background: var(--bg-navy); color: #fff; min-height: 100vh; }
-
-    /* Thanh trên cùng dạng kính mờ xanh biển sâu */
-    .top-header {
-      width: 100%; margin-bottom: 16px; padding: 12px 20px; border-radius: 20px;
-      background: var(--glass-panel); border: 1px solid var(--glass-border);
-      backdrop-filter: blur(12px);
-      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
-    }
-    .user-pill {
-      display: flex; align-items: center; gap: 10px; padding: 6px 14px; border-radius: 20px;
-      background: rgba(255, 255, 255, 0.12); border: 1px solid rgba(255, 255, 255, 0.2);
-    }
-    .user-avatar {
-      width: 32px; height: 32px; border-radius: 50%; background: #38bdf8; color: #071327;
-      display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 13px;
+    [data-theme="dark"] {
+      --canvas: #111110; --surface: #191b1b; --card: #242729; --well: #151616;
+      --line: #34414d; --rim: #334658; --face-light: #282c2f; --face-shade: #1e2020;
+      --recess-light: #1a1d20; --recess-shade: #111212; --edge-light: #4a637c; --edge-shade: #121516;
+      --highlight: #8bb8ea32; --shade: #030405dc; --ink: #e7edf5; --muted: #a5b3c1;
+      --accent: #77a9ea; --accent-hover: #568dcc;
     }
 
-    /* Hàng ngang chính: Cột Icon hạ thấp bằng đỉnh 2 bảng bên phải, khoảng cách gap = 0 để nối liền mạch */
-    .workspace-row { display: flex; align-items: flex-start; width: 100%; }
-    @media (max-width: 1024px) { .workspace-row { flex-direction: column; } }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; padding: 16px; background: var(--canvas); color: var(--ink); min-height: 100vh; }
 
-    .pill-dock {
-      width: 68px; flex-shrink: 0; padding: 12px 0 12px 8px;
-      background: var(--glass-panel); border: 1px solid var(--glass-border); border-right: none;
-      border-radius: 24px 0 0 24px; backdrop-filter: blur(12px);
-      display: flex; flex-direction: column; align-items: center; gap: 10px;
-      position: relative; z-index: 5;
+    /* Bố cục ngoài cùng: Thanh Dock bên trái + Khung Workspace chính */
+    .shell-wrap { display: flex; gap: 16px; align-items: flex-start; width: 100%; }
+    @media (max-width: 1050px) { .shell-wrap { flex-direction: column; } }
+
+    .dock-bar {
+      width: 66px; flex-shrink: 0; padding: 14px 8px; border-radius: 34px;
+      border: 1px solid transparent; background: var(--raised-bg); box-shadow: var(--workspace-shadow);
+      display: flex; flex-direction: column; align-items: center; gap: 12px;
+      position: sticky; top: 16px;
     }
-    @media (max-width: 1024px) {
-      .pill-dock {
-        flex-direction: row; width: 100%; padding: 8px; border-radius: 20px; border-right: 1px solid var(--glass-border);
-        margin-bottom: 12px; overflow-x: auto; justify-content: center;
-      }
+    @media (max-width: 1050px) {
+      .dock-bar { flex-direction: row; width: 100%; position: static; overflow-x: auto; justify-content: center; border-radius: 22px; }
     }
 
-    /* Nút Icon: Khi chọn sẽ bật nền sáng và vươn đường nối sang bảng bên phải giống hình mẫu */
-    .cat-btn {
-      position: relative; width: 52px; height: 52px; padding: 4px; border: none;
-      border-radius: 50%; background: rgba(255, 255, 255, 0.12); cursor: pointer;
-      display: flex; align-items: center; justify-content: center; transition: 0.2s;
+    .nav-btn {
+      width: 46px; height: 46px; padding: 4px; border: 1px solid transparent; border-radius: 50%;
+      background: var(--raised-bg); box-shadow: var(--button-shadow); cursor: pointer;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: 0.16s; color: var(--ink);
     }
-    .cat-btn:hover { background: rgba(255, 255, 255, 0.25); }
-    .cat-btn.active {
-      background: var(--card-surface);
-      width: 60px; margin-left: 8px;
-      border-radius: 26px 0 0 26px; /* Tạo cầu nối liền sang cạnh trái của bảng nhập liệu */
-      box-shadow: -4px 2px 10px rgba(0, 0, 0, 0.2);
+    .nav-btn:hover { transform: scale(1.06); }
+    .nav-btn.active {
+      background: var(--recessed-bg); box-shadow: var(--inset-shadow);
+      border-color: var(--accent); transform: scale(1.05);
     }
-    @media (max-width: 1024px) {
-      .cat-btn.active { width: 52px; margin-left: 0; border-radius: 50%; }
+    .nav-btn img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+    .dock-sep { width: 26px; height: 1px; background: var(--line); }
+    @media (max-width: 1050px) { .dock-sep { width: 1px; height: 26px; } }
+    .main-panel {
+      flex: 1; width: 100%; border-radius: 28px; padding: 18px 22px;
+      border: 1px solid transparent; background: var(--surface); box-shadow: var(--workspace-shadow);
     }
-    .cat-icon { width: 42px; height: 42px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-    .cat-icon img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
-    .dock-divider { width: 28px; height: 1px; background: rgba(255,255,255,0.25); margin-right: 8px; }
-    @media (max-width: 1024px) { .dock-divider { width: 1px; height: 28px; margin: 0; } }
 
-    /* Khung chứa 2 bảng bên phải nối liền với cầu nối của Icon */
-    .main-shell {
-      flex: 1; width: 100%; background: var(--card-surface); color: var(--text-dark);
-      border-radius: 0 24px 24px 24px; padding: 18px; min-height: 82vh;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px; }
+    .account-pill {
+      display: flex; align-items: center; gap: 10px; padding: 5px 12px; border-radius: 99px;
+      border: 1px solid transparent; background: var(--raised-bg); box-shadow: var(--button-shadow);
     }
-    @media (max-width: 1024px) { .main-shell { border-radius: 24px; } }
-
-    .work-grid { display: grid; grid-template-columns: 1fr 1.15fr; gap: 16px; align-items: start; }
-    @media (max-width: 900px) { .work-grid { grid-template-columns: 1fr; } }
-
-    .soft-card {
-      background: #ffffff; border-radius: 18px; padding: 16px;
-      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06); border: 1px solid #e2e8f0;
+    .avatar-circle {
+      width: 32px; height: 32px; border-radius: 50%; background: var(--well);
+      display: grid; place-items: center; font-weight: 700; font-size: 12px; color: var(--accent);
     }
-    .sub-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid #e2e8f0; }
-    .sub-tab {
-      padding: 6px 14px; border-radius: 18px; border: 1px solid #cbd5e1; background: #f8fafc;
-      color: #475569; font-weight: 700; font-size: 13px; cursor: pointer; transition: 0.15s;
-    }
-    .sub-tab.active { background: #0d254c; color: #ffffff; border-color: #0d254c; }
 
-    label { display: block; font-size: 12px; font-weight: 700; margin-top: 8px; color: #475569; }
+    /* Bố cục 3 phần theo đúng ảnh bạn vẽ: Khung Đỏ (Trái) | 3 Nút (Giữa) | Khung Xanh (Phải) */
+    .three-col-layout {
+      display: grid;
+      grid-template-columns: 1fr 142px 1.15fr;
+      gap: 14px;
+      align-items: start;
+    }
+    @media (max-width: 1100px) { .three-col-layout { grid-template-columns: 1fr; } }
+
+    .glass-card {
+      border: 1px solid transparent; border-radius: 20px; padding: 16px;
+      background: var(--raised-bg); box-shadow: var(--workspace-shadow);
+    }
+
+    /* Cột giữa chứa 3 nút chức năng nằm dọc ngay giữa 2 khung */
+    .middle-actions {
+      display: flex; flex-direction: column; gap: 12px;
+      position: sticky; top: 16px; padding-top: 24px;
+    }
+    @media (max-width: 1100px) {
+      .middle-actions { position: static; flex-direction: row; padding-top: 0; }
+    }
+
+    .btn-3d {
+      width: 100%; min-height: 44px; padding: 10px 10px; border: 1px solid transparent; border-radius: 13px;
+      background: var(--raised-bg); box-shadow: var(--button-shadow); color: var(--ink);
+      font-weight: 650; font-size: 13px; cursor: pointer; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 4px; text-align: center; transition: 0.15s;
+    }
+    .btn-3d:active { background: var(--recessed-bg); box-shadow: var(--inset-shadow); }
+    .btn-primary-3d {
+      background: linear-gradient(148deg, var(--accent), var(--accent-hover));
+      color: #fff; box-shadow: var(--button-shadow);
+    }
+
+    .view-tabs { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+    .view-tab {
+      padding: 6px 12px; border: 1px solid transparent; border-radius: 10px;
+      background: var(--raised-bg); box-shadow: var(--button-shadow);
+      color: var(--ink); font-weight: 600; font-size: 12.5px; cursor: pointer;
+    }
+    .view-tab.active { background: var(--recessed-bg); box-shadow: var(--inset-shadow); color: var(--accent); font-weight: 700; }
+
+    label { display: block; font-size: 12px; font-weight: 650; margin-top: 8px; color: var(--muted); }
     input, textarea {
-      width: 100%; padding: 9px 12px; margin-top: 4px; border: 1px solid #cbd5e1; border-radius: 10px;
-      background: #f8fafc; color: #0f172a; font-size: 14px; outline: none;
+      width: 100%; padding: 9px 11px; margin-top: 3px; border: 1px solid transparent; border-radius: 11px;
+      background: var(--recessed-bg); box-shadow: var(--inset-shadow);
+      color: var(--ink); font-size: 14px; outline: none;
     }
-    input:focus, textarea:focus { border-color: #0284c7; background: #fff; }
+    input:focus, textarea:focus { border-color: var(--accent); }
     .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
-    .soft-btn {
-      padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 12px; background: #fff;
-      font-weight: 700; font-size: 13px; cursor: pointer; transition: 0.15s;
-    }
-    .soft-btn:hover { background: #f1f5f9; }
-    .top-btn {
-      padding: 6px 11px; border: 1px solid rgba(255,255,255,0.25); border-radius: 12px;
-      background: rgba(255,255,255,0.12); color: #fff; font-weight: 700; font-size: 13px; cursor: pointer;
-    }
-
-    .paper-preview {
-      background: #e2e8f0; border-radius: 14px; padding: 12px; border: 1px solid #cbd5e1;
+    /* Khung xanh bên phải: Trang Word xem trước */
+    .word-well {
+      border-radius: 15px; padding: 12px; background: var(--well); box-shadow: var(--well-shadow);
       overflow-x: auto; display: flex; flex-direction: column; align-items: center;
     }
-    .paper-preview .docx-wrapper { background: transparent !important; padding: 0 !important; width: 100% !important; }
-    .paper-preview .docx-wrapper > section.docx {
+    .word-well .docx-wrapper { background: transparent !important; padding: 0 !important; width: 100% !important; }
+    .word-well .docx-wrapper > section.docx {
       box-shadow: 0 4px 12px rgba(0,0,0,0.12) !important; margin-bottom: 12px !important;
-      background: #fff !important; width: 100% !important; max-width: 210mm !important;
+      background: #fff !important; color: #000 !important; width: 100% !important; max-width: 210mm !important;
       padding: 14mm 16mm !important; outline: none;
     }
 
@@ -132,12 +150,12 @@
     @page { size: A4 portrait; margin: 0 !important; }
     @media print {
       html, body { margin: 0 !important; padding: 0 !important; background: #fff !important; width: 210mm !important; height: auto !important; }
-      .no-print, .pill-dock, .top-header, .input-card, #history-view { display: none !important; }
-      .workspace-row, .main-shell, .work-grid, .preview-card {
+      .no-print, .dock-bar, .top-bar, .input-card, .middle-actions, #history-view { display: none !important; }
+      .shell-wrap, .main-panel, .three-col-layout, .preview-card {
         display: block !important; width: 100% !important; margin: 0 !important; padding: 0 !important;
         background: #fff !important; box-shadow: none !important; border: none !important;
       }
-      #preview-box { display: block !important; width: 100% !important; padding: 0 !important; background: #fff !important; border: none !important; }
+      #preview-box { display: block !important; width: 100% !important; padding: 0 !important; background: #fff !important; box-shadow: none !important; }
       #preview-box .docx-wrapper > section.docx {
         width: 210mm !important; max-width: 210mm !important; min-height: auto !important; height: auto !important;
         padding: 12mm 16mm !important; margin: 0 !important; box-shadow: none !important;
@@ -147,29 +165,32 @@
   </style>
 </head>
 <body>
-<div class="top-header no-print">
-  <div>
-    <h2 style="margin:0; font-size:20px; color:#fff;">Tiếp Nhận & Trả Kết Quả</h2>
-    <span id="selected-type-title" style="font-size:13px; color:#7dd3fc; font-weight:600;"></span>
-  </div>
-  <div class="user-pill">
-    <div class="user-avatar">TN</div>
-    <div>
-      <div style="font-size:11px; color:#bae6fd;">Cán bộ tiếp nhận</div>
-      <strong id="uname" style="font-size:13px; color:#fff;"></strong>
+<div class="shell-wrap">
+  <!-- THANH DOCK VIÊN THUỐC BÊN TRÁI (ICON LOẠI HÌNH + XEM LẠI HỒ SƠ + ĐỔI SÁNG/TỐI) -->
+  <div class="dock-bar no-print" id="sidebar-cats"></div>
+
+  <div class="main-panel">
+    <div class="top-bar no-print">
+      <div>
+        <h2 style="margin:0; font-size:20px; font-weight:700;">Tiếp Nhận & Trả Kết Quả</h2>
+        <span id="selected-type-title" style="font-size:13px; color:var(--accent); font-weight:600;"></span>
+      </div>
+      <div class="account-pill">
+        <div class="avatar-circle">TN</div>
+        <div>
+          <span style="display:block; font-size:11px; color:var(--muted);">Xin chào,</span>
+          <strong id="uname" style="font-size:13px;"></strong>
+        </div>
+        <button class="nav-btn" style="width:34px; height:34px;" title="Đồng bộ GitHub" onclick="syncData()">🔄</button>
+        <button class="nav-btn" style="width:34px; height:34px; color:#dc2626;" title="Đăng xuất" onclick="logout()">🚪</button>
+      </div>
     </div>
-    <button class="top-btn" onclick="syncData()">🔄</button>
-    <button class="top-btn" style="color:#fca5a5;" onclick="logout()">Thoát</button>
-  </div>
-</div>
 
-<div class="workspace-row">
-  <div class="pill-dock no-print" id="sidebar-cats"></div>
-
-  <div class="main-shell">
-    <div id="form-view" class="work-grid">
-      <div class="soft-card input-card no-print">
-        <div id="sub-tabs-box" class="sub-tabs"></div>
+    <!-- KHU VỰC LÀM VIỆC 3 CỘT -->
+    <div id="form-view" class="three-col-layout">
+      <!-- 1. KHUNG ĐỎ: PHẦN NHẬP LIỆU -->
+      <div class="glass-card input-card no-print">
+        <div id="sub-tabs-box" class="view-tabs"></div>
 
         <div class="row2">
           <div><label>1. Mã số:</label><input id="in-maso" oninput="updatePreview()" placeholder="VD: 221"></div>
@@ -195,31 +216,43 @@
           <div><label>11. Người nộp hồ sơ:</label><input id="in-nguoinop" oninput="updatePreview()"></div>
           <div><label>12. Người tiếp nhận hồ sơ (Giữ nguyên):</label><input id="in-nguoinhan" oninput="updatePreview()"></div>
         </div>
-
-        <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:8px; margin-top:14px;">
-          <button class="soft-btn" style="color:#b80d14; border-color:#fecaca;" onclick="saveRecordOnly()">💾 Lưu hồ sơ</button>
-          <button class="soft-btn" style="color:#15803d; border-color:#bbf7d0;" onclick="exportWordOnly()">📥 Lưu về máy</button>
-          <button class="soft-btn" style="color:#0284c7; border-color:#bae6fd;" onclick="window.print()">🖨️ In phiếu hẹn</button>
-        </div>
       </div>
 
-      <div class="soft-card preview-card">
-        <div class="no-print" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-          <h4 style="margin:0; color:#0d254c;">👁️ Xem Trước & Sửa Trực Tiếp</h4>
-          <span style="font-size:12px; color:#15803d; font-weight:700;">✏️ Bấm vào chữ để sửa</span>
+      <!-- 2. CỘT GIỮA: 3 NÚT LƯU TÀI LIỆU, LƯU VỀ MÁY, IN GIẤY HẸN -->
+      <div class="middle-actions no-print">
+        <button class="btn-3d btn-primary-3d" onclick="saveRecordOnly()">
+          <span style="font-size:18px;">💾</span>
+          <span>Lưu tài liệu</span>
+        </button>
+        <button class="btn-3d" onclick="exportWordOnly()">
+          <span style="font-size:18px;">📥</span>
+          <span>Lưu về máy</span>
+        </button>
+        <button class="btn-3d" onclick="window.print()">
+          <span style="font-size:18px;">🖨️</span>
+          <span>In giấy hẹn</span>
+        </button>
+      </div>
+
+      <!-- 3. KHUNG XANH: TRANG WORD ĐỂ XEM & SỬA TRỰC TIẾP -->
+      <div class="glass-card preview-card">
+        <div class="no-print" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <strong style="font-size:14px; color:var(--accent);">📄 Trang Word Xem Trước</strong>
+          <span style="font-size:11.5px; color:var(--muted);">✏️ Bấm vào chữ để sửa trực tiếp</span>
         </div>
-        <div class="paper-preview" id="preview-box" contenteditable="true" spellcheck="false">Đang tải mẫu Word...</div>
+        <div class="word-well" id="preview-box" contenteditable="true" spellcheck="false">Đang tải mẫu Word...</div>
       </div>
     </div>
 
-    <div id="history-view" class="soft-card no-print" style="display:none;">
+    <!-- KHU VỰC XEM LẠI HỒ SƠ ĐÃ LƯU & RÚT HỒ SƠ -->
+    <div id="history-view" class="glass-card no-print" style="display:none;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
-        <h3 style="margin:0; color:#0d254c;">📂 Danh Sách Hồ Sơ Đã Tiếp Nhận</h3>
-        <button class="soft-btn" style="color:#15803d;" onclick="exportExcelList()">📗 Xuất File Excel (9 Cột)</button>
+        <h3 style="margin:0; font-size:17px;">📂 Danh Sách Hồ Sơ Đã Tiếp Nhận</h3>
+        <button class="btn-3d" style="width:auto; flex-direction:row; padding:8px 14px;" onclick="exportExcelList()">📗 Xuất File Excel (9 Cột)</button>
       </div>
 
-      <div id="rut-modal" style="display:none; margin-bottom:14px; padding:14px; border-radius:14px; background:#fffbeb; border:1px solid #f59e0b;">
-        <strong style="color:#b45309;">📝 Lập Đơn Xin Rút Hồ Sơ</strong>
+      <div id="rut-modal" style="display:none; margin-bottom:14px; padding:14px; border-radius:14px; background:var(--well); border:1px solid var(--accent);">
+        <strong style="color:var(--accent);">📝 Lập Đơn Xin Rút Hồ Sơ</strong>
         <input type="hidden" id="rut-rec-idx">
         <div class="row2">
           <div><label>Năm sinh:</label><input id="rut-namsinh" placeholder="VD: 1985"></div>
@@ -230,8 +263,8 @@
           <div><label>Lý do rút hồ sơ:</label><input id="rut-lydo" placeholder="VD: Cá nhân có nguyện vọng xin rút..."></div>
         </div>
         <div class="row2" style="margin-top:10px;">
-          <button class="soft-btn" style="color:#b80d14;" onclick="confirmRutHoSo()">🖨️ Xác nhận Rút & In Đơn</button>
-          <button class="soft-btn" style="color:#555;" onclick="document.getElementById('rut-modal').style.display='none'">Đóng</button>
+          <button class="btn-3d btn-primary-3d" style="flex-direction:row;" onclick="confirmRutHoSo()">🖨️ Xác nhận Rút & In Đơn</button>
+          <button class="btn-3d" style="flex-direction:row;" onclick="document.getElementById('rut-modal').style.display='none'">Đóng</button>
         </div>
       </div>
 
@@ -239,7 +272,6 @@
     </div>
   </div>
 </div>
-
 <script src="db.js"></script>
 <script>
 const user = checkAuth("RECEPTION");
@@ -254,7 +286,7 @@ const EXAM_GROUPS = [
   { id: "bnn", label: "Bệnh nghề nghiệp", iconHtml: `<img src="icon-bnn.png" alt="BNN">`, items: [{ short: "BNN", match: "02." }] },
   { id: "cdhh", label: "Chất độc hóa học", iconHtml: `<img src="icon-cdhh.png" alt="CĐHH">`, items: [{ short: "CĐHH", match: "06." }, { short: "Thương binh", match: "05." }, { short: "Bệnh binh", match: "09." }, { short: "Tổng hợp", match: "10." }] },
   { id: "nkt", label: "Người khuyết tật", iconHtml: `<img src="icon-nkt.png" alt="NKT">`, items: [{ short: "NKT", match: "04." }] },
-  { id: "yc", label: "Theo yêu cầu", iconHtml: `<img src="icon-th.png" alt="Theo YC">`, items: [{ short: "Theo YC", match: "11." }] }
+  { id: "yc", label: "Theo yêu cầu", iconHtml: `<img src="icon-yc.png" alt="Theo YC">`, items: [{ short: "Theo YC", match: "11." }] }
 ];
 
 let activeMode = "FORM";
@@ -262,6 +294,12 @@ let activeGroupIdx = 0;
 let activeExamObj = null;
 
 window.onload = async () => { initDefaultDates(); renderSidebar(); await syncData(); };
+
+function toggleTheme() {
+  const html = document.documentElement;
+  const next = html.getAttribute("data-theme") === "dark" ? "light" : "dark";
+  html.setAttribute("data-theme", next);
+}
 
 function initDefaultDates() {
   const now = new Date();
@@ -280,21 +318,22 @@ async function syncData() {
 
 function renderSidebar() {
   let html = EXAM_GROUPS.map((g, i) => `
-    <button class="cat-btn ${activeMode === 'FORM' && i === activeGroupIdx ? 'active' : ''}" title="${g.label}" onclick="selectGroup(${i})">
-      <div class="cat-icon">${g.iconHtml}</div>
+    <button class="nav-btn ${activeMode === 'FORM' && i === activeGroupIdx ? 'active' : ''}" title="${g.label}" onclick="selectGroup(${i})">
+      ${g.iconHtml}
     </button>
   `).join('');
 
-  html += `<div class="dock-divider"></div>
-    <button class="cat-btn ${activeMode === 'HISTORY' ? 'active' : ''}" title="Xem lại hồ sơ đã lưu & Xuất Excel" onclick="openHistoryView()">
-      <span style="font-size:20px;">📂</span>
+  html += `<div class="dock-sep"></div>
+    <button class="nav-btn ${activeMode === 'HISTORY' ? 'active' : ''}" title="Xem lại hồ sơ đã lưu" onclick="openHistoryView()">
+      <span style="font-size:19px;">📂</span>
+    </button>
+    <button class="nav-btn" title="Đổi giao diện Sáng / Tối" onclick="toggleTheme()">
+      <span style="font-size:18px;">🌓</span>
     </button>`;
   document.getElementById("sidebar-cats").innerHTML = html;
 }
-
 function selectGroup(gIdx) {
-  activeMode = "FORM";
-  activeGroupIdx = gIdx;
+  activeMode = "FORM"; activeGroupIdx = gIdx;
   document.getElementById("form-view").style.display = "grid";
   document.getElementById("history-view").style.display = "none";
   renderSidebar();
@@ -303,15 +342,15 @@ function selectGroup(gIdx) {
   const tabBox = document.getElementById("sub-tabs-box");
   if (grp.items.length > 1) {
     tabBox.style.display = "flex";
-    tabBox.innerHTML = grp.items.map((it, idx) => `<button class="sub-tab ${idx === 0 ? 'active' : ''}" onclick="selectSubItem(${gIdx}, ${idx}, this)">${it.short}</button>`).join('');
+    tabBox.innerHTML = grp.items.map((it, idx) => `<button class="view-tab ${idx === 0 ? 'active' : ''}" onclick="selectSubItem(${gIdx}, ${idx}, this)">${it.short}</button>`).join('');
   } else {
     tabBox.style.display = "none"; tabBox.innerHTML = "";
   }
-  selectSubItem(gIdx, 0, tabBox.querySelector('.sub-tab'));
+  selectSubItem(gIdx, 0, tabBox.querySelector('.view-tab'));
 }
 
 function selectSubItem(gIdx, itemIdx, btn) {
-  if (btn) { document.querySelectorAll('.sub-tab').forEach(b => b.classList.remove('active')); btn.classList.add('active'); }
+  if (btn) { document.querySelectorAll('.view-tab').forEach(b => b.classList.remove('active')); btn.classList.add('active'); }
   const matchPrefix = EXAM_GROUPS[gIdx].items[itemIdx].match;
   activeExamObj = db.examTypes.find(e => e.name.startsWith(matchPrefix)) || db.examTypes[0];
   if (activeExamObj) {
@@ -346,6 +385,7 @@ function getFormData(isPreview = false) {
     nguoi_nop: ph(document.getElementById("in-nguoinop").value), nguoi_nhan: ph(document.getElementById("in-nguoinhan").value)
   };
 }
+
 function buildCleanDocx(base64Str, dataObj) {
   const zip = new PizZip(base64Str, { base64: true });
   ["word/document.xml", "word/header1.xml", "word/footer1.xml"].forEach(f => {
@@ -396,22 +436,21 @@ function exportWordOnly() {
     saveAs(out, `PhieuHen_${d.ma_so || 'Moi'}_${d.ho_ten}.docx`);
   } catch (err) { alert("Lỗi xuất file Word: " + err.message); }
 }
-
 function renderHistoryList() {
   const box = document.getElementById("history-list");
   if (!db.records.length) return box.innerHTML = "<small>Chưa có hồ sơ nào được lưu.</small>";
   box.innerHTML = db.records.map((r, idx) => `
-    <div style="padding:12px; margin-bottom:10px; border-radius:14px; background:#fff; font-size:13px; box-shadow: 0 2px 6px rgba(0,0,0,0.05);">
+    <div class="glass-card" style="margin-bottom:10px; padding:12px;">
       <div style="display:flex; justify-content:space-between; align-items:center;">
         <strong>${idx + 1}. [Mã: ${r.id}] ${r.name}</strong>
-        <span style="font-weight:bold; color:${r.kyNopKetQua === 'Rút hồ sơ' ? '#b80d14' : '#0284c7'};">
+        <span style="font-weight:bold; color:${r.kyNopKetQua === 'Rút hồ sơ' ? '#dc2626' : 'var(--accent)'};">
           ${r.kyNopKetQua === 'Rút hồ sơ' ? '🚫 Rút hồ sơ' : r.status}
         </span>
       </div>
-      <div style="color:#64748b; margin:4px 0;">${r.type} • Ngày nộp: ${r.ngayNop || ''} • SĐT: ${r.sdt || ''}</div>
+      <div style="color:var(--muted); font-size:12.5px; margin:4px 0;">${r.type} • Ngày nộp: ${r.ngayNop || ''} • SĐT: ${r.sdt || ''}</div>
       <div style="display:flex; gap:8px; margin-top:8px;">
-        <button class="soft-btn" style="color:#0284c7; padding:6px 12px;" onclick="reloadRecordToForm(${idx})">👁️ Mở lại phiếu</button>
-        ${r.kyNopKetQua !== 'Rút hồ sơ' ? `<button class="soft-btn" style="color:#b80d14; padding:6px 12px;" onclick="openRutModal(${idx})">↩️ Rút hồ sơ</button>` : ''}
+        <button class="view-tab" onclick="reloadRecordToForm(${idx})">👁️ Mở lại phiếu</button>
+        ${r.kyNopKetQua !== 'Rút hồ sơ' ? `<button class="view-tab" style="color:#dc2626;" onclick="openRutModal(${idx})">↩️ Rút hồ sơ</button>` : ''}
       </div>
     </div>
   `).reverse().join('');
