@@ -6,14 +6,6 @@
   <link href="https://cdn.jsdelivr.net/npm/suneditor@2.45.1/dist/css/suneditor.min.css" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/suneditor@2.45.1/dist/suneditor.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/pizzip@3.1.6/dist/pizzip.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/docxtemplater@3.47.1/build/docxtemplater.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/file-saver@2.0.5/dist/FileSaver.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/docx-preview@0.1.20/dist/docx-preview.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
     :root {
       --canvas: #e1e5e2; --surface: #ebeeeb; --card: #eef1ee; --well: #e4e8e5;
@@ -286,13 +278,11 @@
           <div class="no-print" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:6px;">
             <strong style="font-size:14px; color:var(--accent);">📄 Trang Soạn Thảo A4 (Canvas-Editor)</strong>
             <div style="display:flex; gap:4px;">
-              <button class="view-tab" style="padding:4px 8px;" onclick="recCE && recCE.command.executeBold()"><b>B</b></button>
-              <button class="view-tab" style="padding:4px 8px;" onclick="recCE && recCE.command.executeItalic()"><i>I</i></button>
-              <button class="view-tab" style="padding:4px 8px;" onclick="recCE && recCE.command.executeUnderline()"><u>U</u></button>
             </div>
           </div>
           <div class="word-well" id="preview-box" style="max-height:74vh; overflow:auto;"></div>
         </div>
+       </div>
 
       <!-- KHU VỰC XEM LẠI HỒ SƠ ĐÃ LƯU THU GỌN THEO TỪNG TUẦN -->
       <div id="history-view" class="glass-card no-print" style="display:none;">
@@ -300,26 +290,6 @@
           <h3 style="margin:0; font-size:17px;">📂 Danh Sách Hồ Sơ Theo Tuần</h3>
           <button class="btn-3d" style="width:auto; flex-direction:row; padding:8px 14px;" onclick="exportExcelList()">📗 Xuất Toàn Bộ Excel (9 Cột)</button>
         </div>
-        <div id="history-list"></div>
-      </div>
-
-        <div id="rut-modal" style="display:none; margin-bottom:14px; padding:14px; border-radius:14px; background:var(--well); border:1px solid var(--accent);">
-          <strong style="color:var(--accent);">📝 Lập Đơn Xin Rút Hồ Sơ</strong>
-          <input type="hidden" id="rut-rec-idx">
-          <div class="row2">
-            <div><label>Năm sinh:</label><input id="rut-namsinh" placeholder="VD: 1985"></div>
-            <div><label>Số CCCD:</label><input id="rut-cccd" placeholder="058..."></div>
-          </div>
-          <div class="row2">
-            <div><label>Ngày cấp CCCD:</label><input id="rut-ngaycap" placeholder="10/05/2021"></div>
-            <div><label>Lý do rút hồ sơ:</label><input id="rut-lydo" placeholder="VD: Cá nhân có nguyện vọng xin rút..."></div>
-          </div>
-          <div class="row2" style="margin-top:10px;">
-            <button class="btn-3d btn-primary-3d" style="flex-direction:row;" onclick="confirmRutHoSo()">🖨️ Xác nhận Rút & In Đơn</button>
-            <button class="btn-3d" style="flex-direction:row;" onclick="document.getElementById('rut-modal').style.display='none'">Đóng</button>
-          </div>
-        </div>
-
         <div id="history-list"></div>
       </div>
     </div>
@@ -490,6 +460,21 @@ function updatePreview() {
 function printCanvasDoc() {
   if (recSE) recSE.core.print();
   else window.print();
+}
+async function saveRecordOnly() {
+  const d = getFormData(false);
+  if (!d.ho_ten) return alert("Vui lòng nhập họ tên đối tượng!");
+  db.records.push({
+    id: d.ma_so || String(db.records.length + 1), name: d.ho_ten, diaChi: d.dia_chi, sdt: d.sdt,
+    type: activeExamObj.name, ngayNop: new Date().toLocaleDateString('vi-VN'),
+    kyNopKetQua: "", kyNhanBienBan: "", date: d.tg_kham, info: d,
+    createdBy: user.n, status: "Chờ lập biên bản", minutes: {}, reviewNote: ""
+  });
+  await saveDB();
+  alert("Đã lưu hồ sơ của " + d.ho_ten + " và cập nhật vào sổ Excel!");
+  ["in-maso", "in-hoten", "in-diachi", "in-sdt", "in-tgkham", "in-tgtra", "in-nguoinop"].forEach(id => document.getElementById(id).value = "");
+  initDefaultDates();
+  updatePreview();
 }
 
 function exportWordOnly() {
