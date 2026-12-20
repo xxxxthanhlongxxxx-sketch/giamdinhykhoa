@@ -3,7 +3,10 @@
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Giám Định Y Khoa - Tiếp Nhận</title>
-  <script src="https://unpkg.com/@hufe921/canvas-editor@0.9.91/dist/canvas-editor.umd.js"></script>
+  <link href="https://cdn.jsdelivr.net/npm/suneditor@2.45.1/dist/css/suneditor.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/suneditor@2.45.1/dist/suneditor.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/pizzip@3.1.6/dist/pizzip.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/docxtemplater@3.47.1/build/docxtemplater.js"></script>
@@ -457,58 +460,39 @@ function getFormData(isPreview = false) {
   };
 }
 
-let recCE = null;
+let recSE = null;
 
-// Hàm đệ quy thay thế các từ khóa {ma_so}, {ho_ten}... trong cấu trúc dữ liệu Canvas-Editor
-function fillCanvasData(templateMain, dataObj) {
-  const cloned = JSON.parse(JSON.stringify(templateMain));
-  function replaceNodes(list) {
-    if (!Array.isArray(list)) return;
-    list.forEach(item => {
-      if (typeof item.value === "string") {
-        item.value = item.value.replace(/\{([a-zA-Z0-9_]+)\}/g, (m, key) => dataObj[key] !== undefined ? dataObj[key] : m);
-      }
-      if (item.trList) {
-        item.trList.forEach(tr => tr.tdList && tr.tdList.forEach(td => replaceNodes(td.value)));
-      }
-    });
-  }
-  replaceNodes(cloned);
-  return cloned;
-}
-
-function renderToCanvasEditor(templateMain) {
+function renderToSunEditor(htmlContent) {
   const box = document.getElementById("preview-box");
-  if (!recCE) {
-    box.innerHTML = "";
-    recCE = new window.CanvasEditor.default(box, { main: templateMain }, {
-      defaultFont: "Times New Roman", defaultSize: 16, margins: [45, 45, 45, 60]
+  if (!recSE) {
+    box.innerHTML = `<textarea id="rec-se-area"></textarea>`;
+    recSE = SUNEDITOR.create('rec-se-area', {
+      width: '100%', height: '65vh',
+      defaultStyle: 'font-family: "Times New Roman", serif; font-size: 14pt;',
+      buttonList: [['undo', 'redo', 'bold', 'italic', 'underline', 'fontSize', 'align', 'table', 'print']]
     });
-  } else {
-    recCE.command.executeSetValue({ main: templateMain });
   }
+  recSE.setContents(htmlContent);
 }
 
 function updatePreview() {
   const box = document.getElementById("preview-box");
   const d = getFormData(true);
-  if (activeExamObj && activeExamObj.ceData) {
-    const filled = fillCanvasData(activeExamObj.ceData, d);
-    renderToCanvasEditor(filled);
+  if (activeExamObj && activeExamObj.htmlData) {
+    let filled = activeExamObj.htmlData.replace(/\{([a-zA-Z0-9_]+)\}/g, (m, key) => d[key] !== undefined ? d[key] : m);
+    renderToSunEditor(filled);
   } else {
-    if (recCE) { recCE.destroy(); recCE = null; }
-    box.innerHTML = `<p style="color:var(--muted); text-align:center; padding:30px;">⚠️ Loại hình <b>${activeExamObj ? activeExamObj.name : ''}</b> chưa được Admin soạn mẫu trên Canvas-Editor.</p>`;
+    if (recSE) { recSE.destroy(); recSE = null; }
+    box.innerHTML = `<p style="color:var(--muted); text-align:center; padding:30px;">⚠️ Loại hình <b>${activeExamObj ? activeExamObj.name : ''}</b> chưa được Admin soạn mẫu.</p>`;
   }
 }
 
-// Nút In giấy hẹn & Lưu về máy (In/Xuất PDF trực tiếp từ Canvas-Editor chuẩn A4 100%)
 function printCanvasDoc() {
-  if (recCE) recCE.command.executePrint();
+  if (recSE) recSE.core.print();
   else window.print();
 }
 
 function exportWordOnly() {
-  // Mở hộp thoại In/Lưu thành PDF chuẩn A4 từ Canvas-Editor
   printCanvasDoc();
 }
 
@@ -521,17 +505,18 @@ async function rutHoSoDirect(idx) {
   await saveDB();
   renderHistoryList();
 
-  if (db.rutHoSoCE) {
+  if (db.rutHoSoHtml) {
     document.getElementById("form-view").style.display = "grid";
-    renderToCanvasEditor(JSON.parse(JSON.stringify(db.rutHoSoCE)));
+    renderToSunEditor(db.rutHoSoHtml);
     setTimeout(() => {
       printCanvasDoc();
       document.getElementById("form-view").style.display = "none";
     }, 300);
   } else {
-    alert("Đã cập nhật 'Rút hồ sơ' vào sổ Excel! (Admin chưa soạn mẫu Đơn xin rút hồ sơ trên Canvas-Editor).");
+    alert("Đã cập nhật 'Rút hồ sơ' vào sổ Excel! (Admin chưa soạn mẫu Đơn xin rút hồ sơ).");
   }
 }
+
 // Hàm tính khoảng ngày của tuần (Bắt đầu từ Thứ 2, gộp cả T7 & CN)
 function getWeekInfo(dateStr) {
   let d = new Date();
