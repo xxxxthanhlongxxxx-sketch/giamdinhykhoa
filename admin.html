@@ -372,7 +372,6 @@ function applyPageSetupToEditor() {
     ed.getBody().style.padding = `${t}mm ${r}mm ${b}mm ${l}mm`;
   }
 }
-let isWaterSaveDone = false;
 
 let isWaterSaveDone = false;
 let waterCloseTimer = null;
@@ -403,13 +402,6 @@ function setWaterProgress(pct) {
     label.innerText = "Đang lưu mẫu...";
     label.style.color = "#0284c7";
     hint.innerText = "Đang đồng bộ lên hệ thống...";
-  }
-}
-
-function closeWaterModalIfDone() {
-  if (isWaterSaveDone) {
-    clearTimeout(waterCloseTimer);
-    document.getElementById("water-modal").style.display = "none";
   }
 }
 
