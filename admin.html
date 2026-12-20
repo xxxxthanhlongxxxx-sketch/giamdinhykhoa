@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Quản Trị Hệ Thống - Giám Định Y Khoa</title>
-  <script src="https://unpkg.com/@hufe921/canvas-editor@0.9.91/dist/canvas-editor.umd.js"></script>
+  <link href="https://cdn.jsdelivr.net/npm/suneditor@2.45.1/dist/css/suneditor.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/suneditor@2.45.1/dist/suneditor.min.js"></script>
   <style>
     :root {
       --bg-main: #ebeff3; --bg-card: #f2f5f8;
@@ -129,106 +130,41 @@
 const user = checkAuth("ADMIN");
 if (user) document.getElementById("uname").innerText = user.n;
 
-let adminCE = null;
+let adminSE = null;
 let editingTarget = null;
-
-window.onload = async () => { await loadFromGitHub(); showTab('u', document.querySelector('.nav-item')); };
-
-function showTab(type, btn) {
-  document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
-  if (btn) btn.classList.add('active');
-  const ab = document.getElementById('body');
-
-  if (type === 'u') {
-    document.getElementById('header-title').innerText = "Quản lý Tài khoản";
-    document.getElementById('header-sub').innerText = "Thêm mới, chỉnh sửa thông tin và đặt lại mật khẩu cán bộ";
-    const roleNames = { ADMIN: "Quản trị viên", RECEPTION: "Tiếp đón", CREATOR: "Tạo biên bản", REVIEWER: "Kiểm tra" };
-    let list = db.users.map((u, i) => `
-      <div class="soft-card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-        <div><strong style="font-size:15px; color:#0284c7;">${u.n}</strong><div style="font-size:13px; color:#64748b;">Tài khoản: <b>${u.u}</b> • Vai trò: <b>${roleNames[u.r] || u.r}</b></div></div>
-        <div style="display:flex; gap:8px;">
-          <button class="soft-btn" style="margin:0; color:#0284c7;" onclick="editUser(${i})">✏️ Sửa</button>
-          <button class="soft-btn" style="margin:0; color:#d97706;" onclick="resetPass(${i})">🔑 Reset MK</button>
-          ${u.u !== 'admin' ? `<button class="soft-btn" style="margin:0; color:#dc2626;" onclick="deleteUser(${i})">🗑️ Xóa</button>` : ''}
-        </div>
-      </div>`).join('');
-
-    ab.innerHTML = `
-      <div class="soft-card">
-        <h3 id="u-form-title" style="margin-top:0; color:#0284c7;">➕ Thêm Tài Khoản Mới</h3>
-        <input type="hidden" id="u-edit-idx" value="-1">
-        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px;">
-          <div><label>Họ và tên:</label><input id="au-n" placeholder="VD: Trần Thị B"></div>
-          <div><label>Tên đăng nhập:</label><input id="au-u" placeholder="VD: tranthib"></div>
-          <div><label>Mật khẩu:</label><input id="au-p" type="text" value="123"></div>
-          <div><label>Vai trò:</label><select id="au-r"><option value="RECEPTION">1. Tiếp đón</option><option value="CREATOR">2. Tạo biên bản</option><option value="REVIEWER">3. Kiểm tra</option><option value="ADMIN">4. Admin</option></select></div>
-        </div>
-        <div style="display:flex; gap:10px; margin-top:6px;">
-          <button class="soft-btn" style="color:#15803d;" onclick="saveUser()">💾 Lưu Tài Khoản</button>
-          <button class="soft-btn" style="color:#64748b;" onclick="cancelEditUser()">Làm mới</button>
-        </div>
-      </div>${list}`;
-  } else {
-    document.getElementById('header-title').innerText = "Quản lý Hồ sơ mẫu (Canvas-Editor A4)";
-    document.getElementById('header-sub').innerText = "Soạn thảo trực tiếp mẫu văn bản trên trình soạn thảo A4 siêu nhẹ";
-    let list = db.examTypes.map((e, i) => `
-      <div class="soft-card">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-          <b>${e.name}</b>
-          <div style="display:flex; align-items:center; gap:8px;">
-            ${e.ceData ? '<span class="badge-ok">✅ Đã có mẫu A4</span>' : '<span class="badge-no">⚠️ Chưa soạn mẫu</span>'}
-            <button class="soft-btn" style="margin:0; color:#0284c7;" onclick="openCanvasEditor(${i})">📝 Soạn / Xem mẫu trên Web</button>
-          </div>
-        </div>
-        <input id="def-${i}" value="${e.defaultContent || ''}" placeholder="Nội dung yêu cầu giải quyết mặc định...">
-        <button class="soft-btn" style="color:#15803d;" onclick="updateContent(${i})">💾 Lưu nội dung mặc định</button>
-      </div>`).join('');
-
-    ab.innerHTML = `
-      <div class="soft-card" style="background:#fffbeb; font-size:13px;">
-        💡 <b>Mẹo soạn thảo:</b> Bạn có thể copy văn bản từ Word trên máy dán thẳng vào trình soạn thảo web, dùng các từ khóa <b>{ma_so}</b>, <b>{ngay_lap}</b>, <b>{ho_ten}</b>, <b>{dia_chi}</b>, <b>{sdt}</b>, <b>{noi_dung}</b>, <b>{tg_nhan}</b>, <b>{tg_kham}</b>, <b>{tg_tra}</b>, <b>{dia_chi_kham}</b>, <b>{nguoi_nop}</b>, <b>{nguoi_nhan}</b> để tự động điền thông tin.
-      </div>
-      <div class="soft-card" style="border: 1.5px solid #0284c7;">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-          <b style="color:#dc2626; font-size:15px;">📄 MẪU ĐƠN XIN RÚT HỒ SƠ</b>
-          <div style="display:flex; align-items:center; gap:8px;">
-            ${db.rutHoSoCE ? '<span class="badge-ok">✅ Đã có mẫu A4</span>' : '<span class="badge-no">⚠️ Chưa soạn mẫu</span>'}
-            <button class="soft-btn" style="margin:0; color:#0284c7;" onclick="openCanvasEditor('rut')">📝 Soạn / Xem Đơn rút</button>
-          </div>
-        </div>
-      </div>${list}`;
-  }
-}
 
 function openCanvasEditor(target) {
   editingTarget = target;
   document.getElementById('ce-modal').style.display = 'block';
+  document.querySelector('.ce-toolbar').style.display = 'none'; // Ẩn thanh công cụ tự chế cũ
   const container = document.getElementById('admin-ce-container');
-  container.innerHTML = "";
+  container.innerHTML = `<textarea id="se-textarea"></textarea>`;
 
-  let initialMain = [{ value: "TRUNG TÂM GIÁM ĐỊNH Y KHOA\n", bold: true }, { value: "Nhập hoặc dán nội dung mẫu tại đây..." }];
+  let initialHtml = "<p><b>TRUNG TÂM GIÁM ĐỊNH Y KHOA</b></p><p>Dán nội dung từ Word hoặc nhập mẫu tại đây...</p>";
   if (target === 'rut') {
     document.getElementById('ce-modal-title').innerText = "📝 Soạn thảo: Đơn Xin Rút Hồ Sơ";
-    if (db.rutHoSoCE) initialMain = db.rutHoSoCE;
+    if (db.rutHoSoHtml) initialHtml = db.rutHoSoHtml;
   } else {
     document.getElementById('ce-modal-title').innerText = "📝 Soạn thảo: " + db.examTypes[target].name;
-    if (db.examTypes[target].ceData) initialMain = db.examTypes[target].ceData;
+    if (db.examTypes[target].htmlData) initialHtml = db.examTypes[target].htmlData;
   }
 
-  adminCE = new window.CanvasEditor.default(container, { main: initialMain }, {
-    defaultFont: "Times New Roman", defaultSize: 16, margins: [50, 50, 50, 65]
+  adminSE = SUNEDITOR.create('se-textarea', {
+    width: '210mm', height: '62vh',
+    defaultStyle: 'font-family: "Times New Roman", serif; font-size: 14pt;',
+    buttonList: [
+      ['undo', 'redo', 'font', 'fontSize', 'bold', 'underline', 'italic', 'strike'],
+      ['fontColor', 'hiliteColor', 'align', 'list', 'table', 'fullScreen', 'print']
+    ]
   });
-}
-
-function insertSampleTable() {
-  if (adminCE) adminCE.command.executeInsertTable(4, 3);
+  adminSE.setContents(initialHtml);
 }
 
 async function saveCanvasTemplate() {
-  if (!adminCE) return;
-  const val = adminCE.command.getValue().data.main;
-  if (editingTarget === 'rut') db.rutHoSoCE = val;
-  else db.examTypes[editingTarget].ceData = val;
+  if (!adminSE) return;
+  const htmlVal = adminSE.getContents();
+  if (editingTarget === 'rut') db.rutHoSoHtml = htmlVal;
+  else db.examTypes[editingTarget].htmlData = htmlVal;
   await saveDB();
   alert("Đã lưu mẫu văn bản A4 lên hệ thống!");
   closeCanvasModal();
@@ -237,7 +173,7 @@ async function saveCanvasTemplate() {
 
 function closeCanvasModal() {
   document.getElementById('ce-modal').style.display = 'none';
-  if (adminCE) { adminCE.destroy(); adminCE = null; }
+  if (adminSE) { adminSE.destroy(); adminSE = null; }
 }
 
 function editUser(i) {
