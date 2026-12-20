@@ -72,7 +72,7 @@
     .ce-tool:hover { background: #e2e8f0; }
     .ce-wrap {
       background: #cbd5e1; padding: 16px; border-radius: 0 0 12px 12px;
-      max-height: 68vh; overflow: auto; display: flex; justify-content: center;
+      max-height: 68vh; overflow: auto; display: block;
     }
   </style>
 </head>
@@ -132,6 +132,73 @@ if (user) document.getElementById("uname").innerText = user.n;
 
 let adminSE = null;
 let editingTarget = null;
+window.onload = async () => { await loadFromGitHub(); showTab('u', document.querySelector('.nav-item')); };
+
+function showTab(type, btn) {
+  document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  const ab = document.getElementById('body');
+
+  if (type === 'u') {
+    document.getElementById('header-title').innerText = "Quản lý Tài khoản";
+    document.getElementById('header-sub').innerText = "Thêm mới, chỉnh sửa thông tin và đặt lại mật khẩu cán bộ";
+    const roleNames = { ADMIN: "Quản trị viên", RECEPTION: "Tiếp đón", CREATOR: "Tạo biên bản", REVIEWER: "Kiểm tra" };
+    let list = db.users.map((u, i) => `
+      <div class="soft-card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+        <div><strong style="font-size:15px; color:#0284c7;">${u.n}</strong><div style="font-size:13px; color:#64748b;">Tài khoản: <b>${u.u}</b> • Vai trò: <b>${roleNames[u.r] || u.r}</b></div></div>
+        <div style="display:flex; gap:8px;">
+          <button class="soft-btn" style="margin:0; color:#0284c7;" onclick="editUser(${i})">✏️ Sửa</button>
+          <button class="soft-btn" style="margin:0; color:#d97706;" onclick="resetPass(${i})">🔑 Reset MK</button>
+          ${u.u !== 'admin' ? `<button class="soft-btn" style="margin:0; color:#dc2626;" onclick="deleteUser(${i})">🗑️ Xóa</button>` : ''}
+        </div>
+      </div>`).join('');
+
+    ab.innerHTML = `
+      <div class="soft-card">
+        <h3 id="u-form-title" style="margin-top:0; color:#0284c7;">➕ Thêm Tài Khoản Mới</h3>
+        <input type="hidden" id="u-edit-idx" value="-1">
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px;">
+          <div><label>Họ và tên:</label><input id="au-n" placeholder="VD: Trần Thị B"></div>
+          <div><label>Tên đăng nhập:</label><input id="au-u" placeholder="VD: tranthib"></div>
+          <div><label>Mật khẩu:</label><input id="au-p" type="text" value="123"></div>
+          <div><label>Vai trò:</label><select id="au-r"><option value="RECEPTION">1. Tiếp đón</option><option value="CREATOR">2. Tạo biên bản</option><option value="REVIEWER">3. Kiểm tra</option><option value="ADMIN">4. Admin</option></select></div>
+        </div>
+        <div style="display:flex; gap:10px; margin-top:6px;">
+          <button class="soft-btn" style="color:#15803d;" onclick="saveUser()">💾 Lưu Tài Khoản</button>
+          <button class="soft-btn" style="color:#64748b;" onclick="cancelEditUser()">Làm mới</button>
+        </div>
+      </div>${list}`;
+  } else {
+    document.getElementById('header-title').innerText = "Quản lý Hồ sơ mẫu (SunEditor A4)";
+    document.getElementById('header-sub').innerText = "Soạn thảo trực tiếp mẫu văn bản A4 trên web";
+    let list = db.examTypes.map((e, i) => `
+      <div class="soft-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <b>${e.name}</b>
+          <div style="display:flex; align-items:center; gap:8px;">
+            ${e.htmlData ? '<span class="badge-ok">✅ Đã có mẫu A4</span>' : '<span class="badge-no">⚠️ Chưa soạn mẫu</span>'}
+            <button class="soft-btn" style="margin:0; color:#0284c7;" onclick="openCanvasEditor(${i})">📝 Soạn / Xem mẫu trên Web</button>
+          </div>
+        </div>
+        <input id="def-${i}" value="${e.defaultContent || ''}" placeholder="Nội dung yêu cầu giải quyết mặc định...">
+        <button class="soft-btn" style="color:#15803d;" onclick="updateContent(${i})">💾 Lưu nội dung mặc định</button>
+      </div>`).join('');
+
+    ab.innerHTML = `
+      <div class="soft-card" style="background:#fffbeb; font-size:13px;">
+        💡 <b>Từ khóa tự động điền:</b> <b>{ma_so}</b>, <b>{ngay_lap}</b>, <b>{ho_ten}</b>, <b>{dia_chi}</b>, <b>{sdt}</b>, <b>{noi_dung}</b>, <b>{tg_nhan}</b>, <b>{tg_kham}</b>, <b>{tg_tra}</b>, <b>{dia_chi_kham}</b>, <b>{nguoi_nop}</b>, <b>{nguoi_nhan}</b>.
+      </div>
+      <div class="soft-card" style="border: 1.5px solid #0284c7;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <b style="color:#dc2626; font-size:15px;">📄 MẪU ĐƠN XIN RÚT HỒ SƠ</b>
+          <div style="display:flex; align-items:center; gap:8px;">
+            ${db.rutHoSoHtml ? '<span class="badge-ok">✅ Đã có mẫu A4</span>' : '<span class="badge-no">⚠️ Chưa soạn mẫu</span>'}
+            <button class="soft-btn" style="margin:0; color:#0284c7;" onclick="openCanvasEditor('rut')">📝 Soạn / Xem Đơn rút</button>
+          </div>
+        </div>
+      </div>${list}`;
+  }
+}
 
 function openCanvasEditor(target) {
   editingTarget = target;
