@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Quản Trị Hệ Thống - Giám Định Y Khoa</title>
-  <link href="https://cdn.jsdelivr.net/npm/suneditor@2.45.1/dist/css/suneditor.min.css" rel="stylesheet">
-  <script src="https://cdn.jsdelivr.net/npm/suneditor@2.45.1/dist/suneditor.min.js"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/jodit@3.24.9/build/jodit.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/jodit@3.24.9/build/jodit.min.js"></script>
   <style>
     :root {
       --bg-main: #ebeff3; --bg-card: #f2f5f8;
@@ -47,7 +47,7 @@
     }
     label { display: block; font-size: 12px; font-weight: 700; margin-top: 8px; color: var(--text-muted); }
     input, select {
-      width: 100%; padding: 10px 12px; margin-top: 4px; border: none; border-radius: 10px;
+      width: 100%; padding: 9px 12px; margin-top: 4px; border: none; border-radius: 10px;
       background: var(--bg-card); color: var(--text-dark); font-size: 14px; outline: none;
       box-shadow: inset 3px 3px 7px var(--shadow-dark), inset -3px -3px 7px var(--shadow-light);
     }
@@ -60,19 +60,34 @@
     .badge-ok { background: #dcfce7; color: #166534; padding: 4px 10px; border-radius: 10px; font-size: 12px; font-weight: 700; }
     .badge-no { background: #fee2e2; color: #991b1b; padding: 4px 10px; border-radius: 10px; font-size: 12px; font-weight: 700; }
 
-    /* Thanh công cụ của Canvas-Editor */
-    .ce-toolbar {
-      display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 12px; background: #fff;
-      border-radius: 12px 12px 0 0; border-bottom: 1px solid #e2e8f0; align-items: center;
+    /* Thanh thiết lập trang (Page Setup) */
+    .page-setup-bar {
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+      padding: 10px 14px; margin-bottom: 10px; border-radius: 12px;
+      background: #e2e8f0; border: 1px solid #cbd5e1; font-size: 12.5px; font-weight: 700;
     }
-    .ce-tool {
-      padding: 5px 10px; border: 1px solid #cbd5e1; border-radius: 6px; background: #f8fafc;
-      font-size: 13px; font-weight: 600; cursor: pointer;
+    .ps-item { display: flex; align-items: center; gap: 5px; }
+    .ps-item select, .ps-item input {
+      width: auto; margin: 0; padding: 5px 8px; border-radius: 6px;
+      background: #fff; box-shadow: none; border: 1px solid #94a3b8; font-size: 13px;
     }
-    .ce-tool:hover { background: #e2e8f0; }
-    .ce-wrap {
-      background: #cbd5e1; padding: 16px; border-radius: 0 0 12px 12px;
-      max-height: 68vh; overflow: auto; display: block;
+    .ps-item input { width: 54px; text-align: center; }
+
+    /* Khung giấy mô phỏng kích thước thực tế khi đổi Page Setup */
+    .paper-stage {
+      background: #cbd5e1; padding: 16px; border-radius: 12px;
+      max-height: 66vh; overflow: auto; display: flex; justify-content: center;
+    }
+    #paper-sheet-box {
+      background: #fff; box-shadow: 0 8px 25px rgba(0,0,0,0.25);
+      transition: width 0.2s ease;
+    }
+    #paper-sheet-box .jodit-container { border: none !important; }
+    #paper-sheet-box .jodit-wysiwyg {
+      font-family: "Times New Roman", Times, serif !important;
+      font-size: 14pt !important;
+      color: #000 !important;
+      min-height: 55vh !important;
     }
   </style>
 </head>
@@ -100,29 +115,46 @@
   </div>
 </div>
 
-<!-- HỘP THOẠI SOẠN THẢO CANVAS-EDITOR TRỰC TIẾP TRÊN WEB -->
-<div id="ce-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.65); z-index:9999; padding:14px; overflow:auto;">
-  <div style="max-width:920px; margin:0 auto; background:#f2f5f8; border-radius:18px; padding:16px; box-shadow:0 20px 50px rgba(0,0,0,0.4);">
+<!-- HỘP THOẠI SOẠN THẢO JODIT EDITOR + PAGE SETUP -->
+<div id="ce-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.65); z-index:9999; padding:12px; overflow:auto;">
+  <div style="max-width:1040px; margin:0 auto; background:#f2f5f8; border-radius:18px; padding:16px; box-shadow:0 20px 50px rgba(0,0,0,0.4);">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
-      <strong id="ce-modal-title" style="color:#0284c7; font-size:16px;">📝 Soạn thảo mẫu văn bản A4</strong>
+      <strong id="ce-modal-title" style="color:#0284c7; font-size:16px;">📝 Soạn thảo mẫu văn bản</strong>
       <div style="display:flex; gap:8px;">
-        <button class="soft-btn" style="margin:0; color:#15803d;" onclick="saveCanvasTemplate()">💾 Lưu mẫu này</button>
-        <button class="soft-btn" style="margin:0; color:#dc2626;" onclick="closeCanvasModal()">✖️ Đóng</button>
+        <button class="soft-btn" style="margin:0; color:#15803d;" onclick="saveJoditTemplate()">💾 Lưu mẫu & Thiết lập trang</button>
+        <button class="soft-btn" style="margin:0; color:#dc2626;" onclick="closeJoditModal()">✖️ Đóng</button>
       </div>
     </div>
-    <div class="ce-toolbar">
-      <button class="ce-tool" onclick="adminCE.command.executeUndo()">↩️ Hoàn tác</button>
-      <button class="ce-tool" onclick="adminCE.command.executeBold()"><b>B</b></button>
-      <button class="ce-tool" onclick="adminCE.command.executeItalic()"><i>I</i></button>
-      <button class="ce-tool" onclick="adminCE.command.executeUnderline()"><u>U</u></button>
-      <button class="ce-tool" onclick="adminCE.command.executeSizeAdd()">A+</button>
-      <button class="ce-tool" onclick="adminCE.command.executeSizeMinus()">A-</button>
-      <button class="ce-tool" onclick="adminCE.command.executeRowFlex('left')">⬅️ Trái</button>
-      <button class="ce-tool" onclick="adminCE.command.executeRowFlex('center')">↔️ Giữa</button>
-      <button class="ce-tool" onclick="adminCE.command.executeRowFlex('right')">➡️ Phải</button>
-      <button class="ce-tool" onclick="insertSampleTable()">▦ Chèn Bảng (3x4)</button>
+
+    <!-- THANH PAGE SETUP (KHỔ GIẤY, HƯỚNG GIẤY, 4 LỀ MM) -->
+    <div class="page-setup-bar">
+      <span style="color:#0284c7;">📐 Page Setup:</span>
+      <div class="ps-item">
+        <span>Khổ giấy:</span>
+        <select id="ps-size" onchange="applyPageSetupToEditor()">
+          <option value="A4">A4 (210×297mm)</option>
+          <option value="A5">A5 (148×210mm)</option>
+        </select>
+      </div>
+      <div class="ps-item">
+        <span>Hướng:</span>
+        <select id="ps-orient" onchange="applyPageSetupToEditor()">
+          <option value="portrait">Dọc</option>
+          <option value="landscape">Ngang</option>
+        </select>
+      </div>
+      <div class="ps-item"><span>Trên (mm):</span><input type="number" id="ps-top" value="15" oninput="applyPageSetupToEditor()"></div>
+      <div class="ps-item"><span>Dưới (mm):</span><input type="number" id="ps-bottom" value="15" oninput="applyPageSetupToEditor()"></div>
+      <div class="ps-item"><span>Trái (mm):</span><input type="number" id="ps-left" value="20" oninput="applyPageSetupToEditor()"></div>
+      <div class="ps-item"><span>Phải (mm):</span><input type="number" id="ps-right" value="15" oninput="applyPageSetupToEditor()"></div>
     </div>
-    <div class="ce-wrap"><div id="admin-ce-container"></div></div>
+
+    <!-- KHUNG GIẤY SOẠN THẢO JODIT -->
+    <div class="paper-stage">
+      <div id="paper-sheet-box">
+        <textarea id="jodit-area"></textarea>
+      </div>
+    </div>
   </div>
 </div>
 <script src="db.js"></script>
@@ -130,8 +162,9 @@
 const user = checkAuth("ADMIN");
 if (user) document.getElementById("uname").innerText = user.n;
 
-let adminSE = null;
+let joditInstance = null;
 let editingTarget = null;
+
 window.onload = async () => { await loadFromGitHub(); showTab('u', document.querySelector('.nav-item')); };
 
 function showTab(type, btn) {
@@ -169,15 +202,15 @@ function showTab(type, btn) {
         </div>
       </div>${list}`;
   } else {
-    document.getElementById('header-title').innerText = "Quản lý Hồ sơ mẫu (SunEditor A4)";
-    document.getElementById('header-sub').innerText = "Soạn thảo trực tiếp mẫu văn bản A4 trên web";
+    document.getElementById('header-title').innerText = "Quản lý Hồ sơ mẫu (Jodit Editor + Page Setup)";
+    document.getElementById('header-sub').innerText = "Soạn thảo trực tiếp và cài đặt khổ giấy, căn lề chuẩn từng milimet";
     let list = db.examTypes.map((e, i) => `
       <div class="soft-card">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
           <b>${e.name}</b>
           <div style="display:flex; align-items:center; gap:8px;">
-            ${e.htmlData ? '<span class="badge-ok">✅ Đã có mẫu A4</span>' : '<span class="badge-no">⚠️ Chưa soạn mẫu</span>'}
-            <button class="soft-btn" style="margin:0; color:#0284c7;" onclick="openCanvasEditor(${i})">📝 Soạn / Xem mẫu trên Web</button>
+            ${e.htmlData ? `<span class="badge-ok">✅ Đã có mẫu (${e.pageSetup ? e.pageSetup.size : 'A4'})</span>` : '<span class="badge-no">⚠️ Chưa soạn mẫu</span>'}
+            <button class="soft-btn" style="margin:0; color:#0284c7;" onclick="openJoditModal(${i})">📝 Soạn thảo & Page Setup</button>
           </div>
         </div>
         <input id="def-${i}" value="${e.defaultContent || ''}" placeholder="Nội dung yêu cầu giải quyết mặc định...">
@@ -192,55 +225,106 @@ function showTab(type, btn) {
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
           <b style="color:#dc2626; font-size:15px;">📄 MẪU ĐƠN XIN RÚT HỒ SƠ</b>
           <div style="display:flex; align-items:center; gap:8px;">
-            ${db.rutHoSoHtml ? '<span class="badge-ok">✅ Đã có mẫu A4</span>' : '<span class="badge-no">⚠️ Chưa soạn mẫu</span>'}
-            <button class="soft-btn" style="margin:0; color:#0284c7;" onclick="openCanvasEditor('rut')">📝 Soạn / Xem Đơn rút</button>
+            ${db.rutHoSoHtml ? '<span class="badge-ok">✅ Đã có mẫu</span>' : '<span class="badge-no">⚠️ Chưa soạn mẫu</span>'}
+            <button class="soft-btn" style="margin:0; color:#0284c7;" onclick="openJoditModal('rut')">📝 Soạn thảo & Page Setup</button>
           </div>
         </div>
       </div>${list}`;
   }
 }
-
-function openCanvasEditor(target) {
+function openJoditModal(target) {
   editingTarget = target;
   document.getElementById('ce-modal').style.display = 'block';
-  document.querySelector('.ce-toolbar').style.display = 'none'; // Ẩn thanh công cụ tự chế cũ
-  const container = document.getElementById('admin-ce-container');
-  container.innerHTML = `<textarea id="se-textarea"></textarea>`;
 
   let initialHtml = "<p><b>TRUNG TÂM GIÁM ĐỊNH Y KHOA</b></p><p>Dán nội dung từ Word hoặc nhập mẫu tại đây...</p>";
+  let ps = { size: "A4", orient: "portrait", top: 15, bottom: 15, left: 20, right: 15 };
+
   if (target === 'rut') {
     document.getElementById('ce-modal-title').innerText = "📝 Soạn thảo: Đơn Xin Rút Hồ Sơ";
     if (db.rutHoSoHtml) initialHtml = db.rutHoSoHtml;
+    if (db.rutHoSoPS) ps = db.rutHoSoPS;
   } else {
-    document.getElementById('ce-modal-title').innerText = "📝 Soạn thảo: " + db.examTypes[target].name;
-    if (db.examTypes[target].htmlData) initialHtml = db.examTypes[target].htmlData;
+    const item = db.examTypes[target];
+    document.getElementById('ce-modal-title').innerText = "📝 Soạn thảo: " + item.name;
+    if (item.htmlData) initialHtml = item.htmlData;
+    if (item.pageSetup) ps = item.pageSetup;
   }
 
-  adminSE = SUNEDITOR.create('se-textarea', {
-    width: '210mm', height: '62vh',
-    defaultStyle: 'font-family: "Times New Roman", serif; font-size: 14pt;',
-    buttonList: [
-      ['undo', 'redo', 'font', 'fontSize', 'bold', 'underline', 'italic', 'strike'],
-      ['fontColor', 'hiliteColor', 'align', 'list', 'table', 'fullScreen', 'print']
-    ]
-  });
-  adminSE.setContents(initialHtml);
+  document.getElementById('ps-size').value = ps.size || "A4";
+  document.getElementById('ps-orient').value = ps.orient || "portrait";
+  document.getElementById('ps-top').value = ps.top ?? 15;
+  document.getElementById('ps-bottom').value = ps.bottom ?? 15;
+  document.getElementById('ps-left').value = ps.left ?? 20;
+  document.getElementById('ps-right').value = ps.right ?? 15;
+
+  if (!joditInstance) {
+    joditInstance = Jodit.make('#jodit-area', {
+      height: 520,
+      toolbarSticky: false,
+      askBeforePasteFromWord: false,
+      askBeforePasteHTML: false,
+      defaultActionOnPaste: "insert_as_html",
+      buttons: [
+        'undo', 'redo', '|', 'font', 'fontsize', 'brush', '|',
+        'bold', 'italic', 'underline', 'strikethrough', '|',
+        'align', 'outdent', 'indent', 'lineHeight', '|',
+        'ul', 'ol', 'table', 'hr', 'symbol', '|', 'fullsize', 'print'
+      ]
+    });
+  }
+  joditInstance.value = initialHtml;
+  applyPageSetupToEditor();
 }
 
-async function saveCanvasTemplate() {
-  if (!adminSE) return;
-  const htmlVal = adminSE.getContents();
-  if (editingTarget === 'rut') db.rutHoSoHtml = htmlVal;
-  else db.examTypes[editingTarget].htmlData = htmlVal;
+function applyPageSetupToEditor() {
+  const size = document.getElementById('ps-size').value;
+  const orient = document.getElementById('ps-orient').value;
+  const t = document.getElementById('ps-top').value || 15;
+  const b = document.getElementById('ps-bottom').value || 15;
+  const l = document.getElementById('ps-left').value || 20;
+  const r = document.getElementById('ps-right').value || 15;
+
+  let widthMm = "210mm";
+  if (size === "A4" && orient === "portrait") widthMm = "210mm";
+  else if (size === "A4" && orient === "landscape") widthMm = "297mm";
+  else if (size === "A5" && orient === "portrait") widthMm = "148mm";
+  else if (size === "A5" && orient === "landscape") widthMm = "210mm";
+
+  const sheetBox = document.getElementById('paper-sheet-box');
+  sheetBox.style.width = widthMm;
+
+  const wysiwyg = sheetBox.querySelector('.jodit-wysiwyg');
+  if (wysiwyg) {
+    wysiwyg.style.padding = `${t}mm ${r}mm ${b}mm ${l}mm`;
+  }
+}
+async function saveJoditTemplate() {
+  if (!joditInstance) return;
+  const htmlVal = joditInstance.value;
+  const psObj = {
+    size: document.getElementById('ps-size').value,
+    orient: document.getElementById('ps-orient').value,
+    top: +document.getElementById('ps-top').value,
+    bottom: +document.getElementById('ps-bottom').value,
+    left: +document.getElementById('ps-left').value,
+    right: +document.getElementById('ps-right').value
+  };
+
+  if (editingTarget === 'rut') {
+    db.rutHoSoHtml = htmlVal;
+    db.rutHoSoPS = psObj;
+  } else {
+    db.examTypes[editingTarget].htmlData = htmlVal;
+    db.examTypes[editingTarget].pageSetup = psObj;
+  }
   await saveDB();
-  alert("Đã lưu mẫu văn bản A4 lên hệ thống!");
-  closeCanvasModal();
+  alert("Đã lưu mẫu văn bản và thiết lập trang (Page Setup)!");
+  closeJoditModal();
   showTab('e', document.querySelectorAll('.nav-item')[1]);
 }
 
-function closeCanvasModal() {
+function closeJoditModal() {
   document.getElementById('ce-modal').style.display = 'none';
-  if (adminSE) { adminSE.destroy(); adminSE = null; }
 }
 
 function editUser(i) {
@@ -250,11 +334,13 @@ function editUser(i) {
   document.getElementById('au-n').value = u.n; document.getElementById('au-u').value = u.u;
   document.getElementById('au-p').value = u.p; document.getElementById('au-r').value = u.r;
 }
+
 function cancelEditUser() {
   document.getElementById('u-form-title').innerText = "➕ Thêm Tài Khoản Mới";
   document.getElementById('u-edit-idx').value = "-1";
   document.getElementById('au-n').value = ""; document.getElementById('au-u').value = ""; document.getElementById('au-p').value = "123";
 }
+
 async function saveUser() {
   const idx = parseInt(document.getElementById('u-edit-idx').value);
   const n = document.getElementById('au-n').value.trim(), u = document.getElementById('au-u').value.trim();
@@ -263,14 +349,17 @@ async function saveUser() {
   if (idx >= 0) db.users[idx] = { n, u, p, r }; else db.users.push({ n, u, p, r });
   await saveDB(); alert("Đã lưu tài khoản!"); showTab('u', document.querySelectorAll('.nav-item')[0]);
 }
+
 async function resetPass(i) {
   if (!confirm(`Reset mật khẩu "${db.users[i].n}" về 123?`)) return;
   db.users[i].p = "123"; await saveDB(); alert("Đã đặt lại mật khẩu thành 123!");
 }
+
 async function deleteUser(i) {
   if (!confirm(`Xóa tài khoản "${db.users[i].n}"?`)) return;
   db.users.splice(i, 1); await saveDB(); showTab('u', document.querySelectorAll('.nav-item')[0]);
 }
+
 async function updateContent(idx) {
   db.examTypes[idx].defaultContent = document.getElementById(`def-${idx}`).value;
   await saveDB(); alert("Đã lưu nội dung mặc định!");
