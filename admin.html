@@ -204,17 +204,46 @@ function showTab(type, btn) {
 
   if (type === 'u') {
     document.getElementById('header-title').innerText = "Quản lý Tài khoản";
-    document.getElementById('header-sub').innerText = "Thêm mới, chỉnh sửa thông tin và đặt lại mật khẩu cán bộ";
-    const roleNames = { ADMIN: "Quản trị viên", RECEPTION: "Tiếp đón", CREATOR: "Tạo biên bản", REVIEWER: "Kiểm tra" };
-    let list = db.users.map((u, i) => `
-      <div class="soft-card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-        <div><strong style="font-size:15px; color:#0284c7;">${u.n}</strong><div style="font-size:13px; color:#64748b;">Tài khoản: <b>${u.u}</b> • Vai trò: <b>${roleNames[u.r] || u.r}</b></div></div>
-        <div style="display:flex; gap:8px;">
-          <button class="soft-btn" style="margin:0; color:#0284c7;" onclick="editUser(${i})">✏️ Sửa</button>
-          <button class="soft-btn" style="margin:0; color:#d97706;" onclick="resetPass(${i})">🔑 Reset MK</button>
-          ${u.u !== 'admin' ? `<button class="soft-btn" style="margin:0; color:#dc2626;" onclick="deleteUser(${i})">🗑️ Xóa</button>` : ''}
-        </div>
-      </div>`).join('');
+    document.getElementById('header-sub').innerText = "Phân nhóm cán bộ theo từng bộ phận nghiệp vụ";
+
+    const roleGroups = [
+      { code: "RECEPTION", title: "1. Bộ phận Tiếp đón", icon: "📋" },
+      { code: "CREATOR", title: "2. Bộ phận Chuẩn bị biên bản", icon: "✍️" },
+      { code: "REVIEWER", title: "3. Bộ phận Kiểm tra", icon: "🔍" },
+      { code: "ADMIN", title: "4. Quản trị viên (Admin)", icon: "⚙️" }
+    ];
+
+    let groupedHtml = roleGroups.map(grp => {
+      const members = db.users
+        .map((u, idx) => ({ u, idx }))
+        .filter(item => item.u.r === grp.code);
+
+      const rows = members.length
+        ? members.map(({ u, idx }) => `
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; padding:10px 12px; margin-top:8px; border-radius:12px; background:rgba(255,255,255,0.65);">
+              <div>
+                <strong style="font-size:14.5px; color:#0284c7;">${u.n}</strong>
+                <span style="font-size:13px; color:#64748b;"> • Tài khoản: <b>${u.u}</b></span>
+              </div>
+              <div style="display:flex; gap:6px;">
+                <button class="soft-btn" style="margin:0; padding:6px 10px; color:#0284c7;" onclick="editUser(${idx})">✏️ Sửa</button>
+                <button class="soft-btn" style="margin:0; padding:6px 10px; color:#d97706;" onclick="resetPass(${idx})">🔑 Reset MK</button>
+                ${u.u !== 'admin' ? `<button class="soft-btn" style="margin:0; padding:6px 10px; color:#dc2626;" onclick="deleteUser(${idx})">🗑️ Xóa</button>` : ''}
+              </div>
+            </div>`).join('')
+        : `<div style="font-size:13px; color:#94a3b8; margin-top:8px; font-style:italic;">Chưa có tài khoản nào trong bộ phận này.</div>`;
+
+      return `
+        <details class="soft-card" open>
+          <summary style="cursor:pointer; font-weight:800; font-size:15px; color:#1e293b; display:flex; justify-content:space-between; align-items:center; list-style:none;">
+            <span>${grp.icon} ${grp.title}</span>
+            <span class="badge-ok">${members.length} tài khoản</span>
+          </summary>
+          <div style="margin-top:8px; border-top:1px solid rgba(0,0,0,0.06); padding-top:4px;">
+            ${rows}
+          </div>
+        </details>`;
+    }).join('');
 
     ab.innerHTML = `
       <div class="soft-card">
@@ -224,13 +253,21 @@ function showTab(type, btn) {
           <div><label>Họ và tên:</label><input id="au-n" placeholder="VD: Trần Thị B"></div>
           <div><label>Tên đăng nhập:</label><input id="au-u" placeholder="VD: tranthib"></div>
           <div><label>Mật khẩu:</label><input id="au-p" type="text" value="123"></div>
-          <div><label>Vai trò:</label><select id="au-r"><option value="RECEPTION">1. Tiếp đón</option><option value="CREATOR">2. Tạo biên bản</option><option value="REVIEWER">3. Kiểm tra</option><option value="ADMIN">4. Admin</option></select></div>
+          <div>
+            <label>Vai trò bộ phận:</label>
+            <select id="au-r">
+              <option value="RECEPTION">1. Tiếp đón</option>
+              <option value="CREATOR">2. Chuẩn bị biên bản</option>
+              <option value="REVIEWER">3. Kiểm tra</option>
+              <option value="ADMIN">4. Quản trị viên (Admin)</option>
+            </select>
+          </div>
         </div>
         <div style="display:flex; gap:10px; margin-top:6px;">
           <button class="soft-btn" style="color:#15803d;" onclick="saveUser()">💾 Lưu Tài Khoản</button>
           <button class="soft-btn" style="color:#64748b;" onclick="cancelEditUser()">Làm mới</button>
         </div>
-      </div>${list}`;
+      </div>${groupedHtml}`;
   } else {
     document.getElementById('header-title').innerText = "Quản lý Hồ sơ mẫu (Jodit Editor + Page Setup)";
     document.getElementById('header-sub').innerText = "Soạn thảo trực tiếp và cài đặt khổ giấy, căn lề chuẩn từng milimet";
@@ -337,6 +374,9 @@ function applyPageSetupToEditor() {
 }
 let isWaterSaveDone = false;
 
+let isWaterSaveDone = false;
+let waterCloseTimer = null;
+
 function setWaterProgress(pct) {
   const wave = document.getElementById("water-wave-fill");
   const txt = document.getElementById("water-pct-text");
@@ -352,13 +392,24 @@ function setWaterProgress(pct) {
     txt.style.textShadow = "0 1px 4px rgba(0,0,0,0.4)";
     label.innerText = "Đã xong";
     label.style.color = "#15803d";
-    hint.innerText = "Nhấp vào màn hình để đóng";
+    hint.innerText = "Tự động đóng sau 2 giây...";
+    clearTimeout(waterCloseTimer);
+    waterCloseTimer = setTimeout(() => {
+      document.getElementById("water-modal").style.display = "none";
+    }, 2000);
   } else {
     isWaterSaveDone = false;
     txt.style.color = "#0f172a";
     label.innerText = "Đang lưu mẫu...";
     label.style.color = "#0284c7";
     hint.innerText = "Đang đồng bộ lên hệ thống...";
+  }
+}
+
+function closeWaterModalIfDone() {
+  if (isWaterSaveDone) {
+    clearTimeout(waterCloseTimer);
+    document.getElementById("water-modal").style.display = "none";
   }
 }
 
