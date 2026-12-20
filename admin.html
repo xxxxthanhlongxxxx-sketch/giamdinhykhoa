@@ -3,155 +3,136 @@
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Quản Trị Hệ Thống - Giám Định Y Khoa</title>
-  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/docx-preview@0.1.20/dist/docx-preview.min.js"></script>
+  <script src="https://unpkg.com/@hufe921/canvas-editor@0.9.91/dist/canvas-editor.umd.js"></script>
   <style>
     :root {
-      --bg-main: #ebeff3;
-      --bg-card: #f2f5f8;
-      --shadow-light: #ffffff;
-      --shadow-dark: #ccd3dc;
-      --text-dark: #1e293b;
-      --text-muted: #64748b;
-      --accent: #0284c7;
-      --danger: #dc2626;
+      --bg-main: #ebeff3; --bg-card: #f2f5f8;
+      --shadow-light: #ffffff; --shadow-dark: #ccd3dc;
+      --text-dark: #1e293b; --text-muted: #64748b;
+      --accent: #0284c7; --danger: #dc2626;
     }
     * { box-sizing: border-box; font-family: "Segoe UI", Roboto, sans-serif; }
     body { margin: 0; padding: 16px; background: var(--bg-main); color: var(--text-dark); min-height: 100vh; }
 
-    /* Khung Dashboard tổng thể giống ảnh mẫu */
     .dashboard-shell {
       width: 100%; min-height: calc(100vh - 32px);
       background: var(--bg-card); border-radius: 24px;
       box-shadow: 10px 10px 24px var(--shadow-dark), -10px -10px 24px var(--shadow-light);
-      display: grid; grid-template-columns: 220px 1fr; overflow: hidden;
+      display: grid; grid-template-columns: 210px 1fr; overflow: hidden;
     }
     @media (max-width: 850px) { .dashboard-shell { grid-template-columns: 1fr; } }
 
-    /* Cột menu bên trái chứa 2 nút Tài khoản & Hồ sơ mẫu */
-    .left-sidebar {
-      padding: 24px 16px; border-right: 1px solid rgba(0,0,0,0.05);
-      display: flex; flex-direction: column; gap: 12px;
-    }
+    .left-sidebar { padding: 24px 16px; border-right: 1px solid rgba(0,0,0,0.05); display: flex; flex-direction: column; gap: 12px; }
     @media (max-width: 850px) { .left-sidebar { flex-direction: row; border-right: none; border-bottom: 1px solid rgba(0,0,0,0.05); overflow-x: auto; } }
 
     .nav-item {
       width: 100%; padding: 13px 16px; border: none; border-radius: 14px;
-      background: var(--bg-card); color: var(--text-muted);
-      font-weight: 700; font-size: 14px; text-align: left; cursor: pointer;
-      display: flex; align-items: center; gap: 10px;
-      transition: 0.2s;
+      background: var(--bg-card); color: var(--text-muted); font-weight: 700; font-size: 14px;
+      text-align: left; cursor: pointer; display: flex; align-items: center; gap: 10px; transition: 0.2s;
     }
-    .nav-item:hover { color: var(--text-dark); }
-    .nav-item.active {
-      color: var(--text-dark);
-      box-shadow: 5px 5px 10px var(--shadow-dark), -5px -5px 10px var(--shadow-light);
-    }
+    .nav-item.active { color: var(--text-dark); box-shadow: 5px 5px 10px var(--shadow-dark), -5px -5px 10px var(--shadow-light); }
 
-    /* Khu vực nội dung bên phải */
-    .main-area { padding: 20px 26px; display: flex; flex-direction: column; }
-    
-    /* Thanh tiêu đề trên cùng + Thẻ User góc phải giống ảnh mẫu */
-    .top-header {
-      display: flex; justify-content: space-between; align-items: center;
-      margin-bottom: 20px; flex-wrap: wrap; gap: 12px;
-    }
-    .page-title h1 { margin: 0; font-size: 24px; font-weight: 800; color: var(--text-dark); }
-    .page-title p { margin: 4px 0 0; font-size: 13px; color: var(--text-muted); }
-
+    .main-area { padding: 20px 24px; display: flex; flex-direction: column; min-width: 0; }
+    .top-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; flex-wrap: wrap; gap: 12px; }
     .user-pill {
-      display: flex; align-items: center; gap: 12px; padding: 8px 16px;
-      border-radius: 20px; background: var(--bg-card);
+      display: flex; align-items: center; gap: 12px; padding: 8px 16px; border-radius: 20px; background: var(--bg-card);
       box-shadow: 5px 5px 10px var(--shadow-dark), -5px -5px 10px var(--shadow-light);
     }
-    .user-avatar {
-      width: 34px; height: 34px; border-radius: 50%; background: var(--accent);
-      color: #fff; display: flex; align-items: center; justify-content: center; font-weight: bold;
-    }
+    .user-avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--accent); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: bold; }
 
-    /* Các thẻ nổi khối bên trong */
     .soft-card {
-      background: var(--bg-card); border-radius: 18px; padding: 18px; margin-bottom: 16px;
+      background: var(--bg-card); border-radius: 18px; padding: 16px; margin-bottom: 14px;
       box-shadow: 6px 6px 12px var(--shadow-dark), -6px -6px 12px var(--shadow-light);
     }
-    label { display: block; font-size: 12px; font-weight: 700; margin-top: 10px; color: var(--text-muted); }
+    label { display: block; font-size: 12px; font-weight: 700; margin-top: 8px; color: var(--text-muted); }
     input, select {
-      width: 100%; padding: 10px 14px; margin-top: 5px; border: none; border-radius: 12px;
+      width: 100%; padding: 10px 12px; margin-top: 4px; border: none; border-radius: 10px;
       background: var(--bg-card); color: var(--text-dark); font-size: 14px; outline: none;
       box-shadow: inset 3px 3px 7px var(--shadow-dark), inset -3px -3px 7px var(--shadow-light);
     }
     .soft-btn {
-      padding: 10px 16px; margin-top: 12px; border: none; border-radius: 12px;
-      background: var(--bg-card); font-weight: 700; font-size: 13px; cursor: pointer;
+      padding: 9px 14px; margin-top: 8px; border: none; border-radius: 12px; background: var(--bg-card);
+      font-weight: 700; font-size: 13px; cursor: pointer;
       box-shadow: 4px 4px 8px var(--shadow-dark), -4px -4px 8px var(--shadow-light);
-      transition: 0.15s;
     }
     .soft-btn:active { box-shadow: inset 3px 3px 6px var(--shadow-dark), inset -3px -3px 6px var(--shadow-light); }
     .badge-ok { background: #dcfce7; color: #166534; padding: 4px 10px; border-radius: 10px; font-size: 12px; font-weight: 700; }
     .badge-no { background: #fee2e2; color: #991b1b; padding: 4px 10px; border-radius: 10px; font-size: 12px; font-weight: 700; }
+
+    /* Thanh công cụ của Canvas-Editor */
+    .ce-toolbar {
+      display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 12px; background: #fff;
+      border-radius: 12px 12px 0 0; border-bottom: 1px solid #e2e8f0; align-items: center;
+    }
+    .ce-tool {
+      padding: 5px 10px; border: 1px solid #cbd5e1; border-radius: 6px; background: #f8fafc;
+      font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .ce-tool:hover { background: #e2e8f0; }
+    .ce-wrap {
+      background: #cbd5e1; padding: 16px; border-radius: 0 0 12px 12px;
+      max-height: 68vh; overflow: auto; display: flex; justify-content: center;
+    }
   </style>
 </head>
 <body>
-
 <div class="dashboard-shell">
-  <!-- MENU BÊN TRÁI: 2 NÚT TÀI KHOẢN VÀ HỒ SƠ MẪU -->
   <div class="left-sidebar">
     <div style="font-size:12px; font-weight:800; color:#94a3b8; padding:0 10px 6px; letter-spacing:1px;">QUẢN TRỊ</div>
     <button class="nav-item active" onclick="showTab('u', this)">👥 Tài khoản</button>
     <button class="nav-item" onclick="showTab('e', this)">📄 Hồ sơ mẫu</button>
   </div>
 
-  <!-- KHU VỰC NỘI DUNG BÊN PHẢI -->
   <div class="main-area">
     <div class="top-header">
-      <div class="page-title">
-        <h1 id="header-title">Quản lý Tài khoản</h1>
-        <p id="header-sub">Phân quyền cán bộ và đặt lại mật khẩu hệ thống</p>
+      <div>
+        <h1 id="header-title" style="margin:0; font-size:22px;">Quản lý Tài khoản</h1>
+        <p id="header-sub" style="margin:4px 0 0; font-size:13px; color:var(--text-muted);">Phân quyền cán bộ hệ thống</p>
       </div>
       <div class="user-pill">
         <div class="user-avatar">AD</div>
-        <div>
-          <div style="font-size:11px; color:#64748b;">Xin chào,</div>
-          <strong id="uname" style="font-size:14px;"></strong>
-        </div>
+        <div><div style="font-size:11px; color:#64748b;">Xin chào,</div><strong id="uname" style="font-size:14px;"></strong></div>
         <button class="soft-btn" style="margin:0 0 0 8px; padding:6px 12px; color:#dc2626;" onclick="logout()">Thoát</button>
       </div>
     </div>
-
     <div id="body"></div>
   </div>
 </div>
-  <!-- KHUNG XEM TRƯỚC FILE WORD MẪU (MODAL) -->
-<div id="word-preview-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.65); z-index:9999; padding:16px; overflow:auto;">
-  <div style="max-width:860px; margin:10px auto; background:#f2f5f8; border-radius:20px; padding:18px; box-shadow:0 15px 40px rgba(0,0,0,0.4);">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-      <strong id="modal-doc-title" style="color:#0284c7; font-size:16px;">📄 Xem trước mẫu</strong>
-      <button class="soft-btn" style="margin:0; color:#dc2626;" onclick="document.getElementById('word-preview-modal').style.display='none'">✖️ Đóng</button>
-    </div>
-    <div id="modal-doc-body" style="background:#e2e8f0; padding:12px; border-radius:12px; overflow-x:auto;"></div>
-  </div>
-</div>
-<!-- HỘP THOẠI TIẾN TRÌNH TẢI LÊN % (BẤM VÀO MÀN HÌNH ĐỂ ĐÓNG KHI XONG) -->
-<div id="upload-progress-modal" onclick="closeUploadModalIfDone()" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.55); z-index:10000; align-items:center; justify-content:center; padding:16px; backdrop-filter:blur(4px);">
-  <div style="width:100%; max-width:380px; background:#f2f5f8; border-radius:22px; padding:24px; text-align:center; box-shadow:0 15px 35px rgba(0,0,0,0.3);">
-    <div id="up-icon" style="font-size:34px; margin-bottom:8px;">⏳</div>
-    <h3 id="up-status-text" style="margin:0 0 14px; font-size:17px; color:#1e293b;">Đang tải lên... 0%</h3>
-    <div style="width:100%; height:14px; background:#e4e8e5; border-radius:99px; overflow:hidden; box-shadow:inset 2px 2px 5px #ccd3dc, inset -2px -2px 5px #ffffff;">
-      <div id="up-bar-fill" style="width:0%; height:100%; background:linear-gradient(90deg, #0284c7, #16a34a); border-radius:99px; transition:width 0.2s ease;"></div>
-    </div>
-    <p id="up-hint-text" style="margin:12px 0 0; font-size:12.5px; color:#64748b;">Vui lòng chờ trong giây lát...</p>
-  </div>
-</div>
 
+<!-- HỘP THOẠI SOẠN THẢO CANVAS-EDITOR TRỰC TIẾP TRÊN WEB -->
+<div id="ce-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.65); z-index:9999; padding:14px; overflow:auto;">
+  <div style="max-width:920px; margin:0 auto; background:#f2f5f8; border-radius:18px; padding:16px; box-shadow:0 20px 50px rgba(0,0,0,0.4);">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
+      <strong id="ce-modal-title" style="color:#0284c7; font-size:16px;">📝 Soạn thảo mẫu văn bản A4</strong>
+      <div style="display:flex; gap:8px;">
+        <button class="soft-btn" style="margin:0; color:#15803d;" onclick="saveCanvasTemplate()">💾 Lưu mẫu này</button>
+        <button class="soft-btn" style="margin:0; color:#dc2626;" onclick="closeCanvasModal()">✖️ Đóng</button>
+      </div>
+    </div>
+    <div class="ce-toolbar">
+      <button class="ce-tool" onclick="adminCE.command.executeUndo()">↩️ Hoàn tác</button>
+      <button class="ce-tool" onclick="adminCE.command.executeBold()"><b>B</b></button>
+      <button class="ce-tool" onclick="adminCE.command.executeItalic()"><i>I</i></button>
+      <button class="ce-tool" onclick="adminCE.command.executeUnderline()"><u>U</u></button>
+      <button class="ce-tool" onclick="adminCE.command.executeSizeAdd()">A+</button>
+      <button class="ce-tool" onclick="adminCE.command.executeSizeMinus()">A-</button>
+      <button class="ce-tool" onclick="adminCE.command.executeRowFlex('left')">⬅️ Trái</button>
+      <button class="ce-tool" onclick="adminCE.command.executeRowFlex('center')">↔️ Giữa</button>
+      <button class="ce-tool" onclick="adminCE.command.executeRowFlex('right')">➡️ Phải</button>
+      <button class="ce-tool" onclick="insertSampleTable()">▦ Chèn Bảng (3x4)</button>
+    </div>
+    <div class="ce-wrap"><div id="admin-ce-container"></div></div>
+  </div>
+</div>
 <script src="db.js"></script>
 <script>
 const user = checkAuth("ADMIN");
 if (user) document.getElementById("uname").innerText = user.n;
 
-window.onload = async () => {
-  await loadFromGitHub();
-  showTab('u', document.querySelector('.nav-item'));
-};
+let adminCE = null;
+let editingTarget = null;
+
+window.onload = async () => { await loadFromGitHub(); showTab('u', document.querySelector('.nav-item')); };
 
 function showTab(type, btn) {
   document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
@@ -164,13 +145,10 @@ function showTab(type, btn) {
     const roleNames = { ADMIN: "Quản trị viên", RECEPTION: "Tiếp đón", CREATOR: "Tạo biên bản", REVIEWER: "Kiểm tra" };
     let list = db.users.map((u, i) => `
       <div class="soft-card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-        <div>
-          <strong style="font-size:15px; color:#0284c7;">${u.n}</strong>
-          <div style="font-size:13px; color:#64748b; margin-top:2px;">Tài khoản: <b>${u.u}</b> • Vai trò: <b>${roleNames[u.r] || u.r}</b></div>
-        </div>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <div><strong style="font-size:15px; color:#0284c7;">${u.n}</strong><div style="font-size:13px; color:#64748b;">Tài khoản: <b>${u.u}</b> • Vai trò: <b>${roleNames[u.r] || u.r}</b></div></div>
+        <div style="display:flex; gap:8px;">
           <button class="soft-btn" style="margin:0; color:#0284c7;" onclick="editUser(${i})">✏️ Sửa</button>
-          <button class="soft-btn" style="margin:0; color:#d97706;" onclick="resetPass(${i})">🔑 Reset MK (123)</button>
+          <button class="soft-btn" style="margin:0; color:#d97706;" onclick="resetPass(${i})">🔑 Reset MK</button>
           ${u.u !== 'admin' ? `<button class="soft-btn" style="margin:0; color:#dc2626;" onclick="deleteUser(${i})">🗑️ Xóa</button>` : ''}
         </div>
       </div>`).join('');
@@ -183,139 +161,116 @@ function showTab(type, btn) {
           <div><label>Họ và tên:</label><input id="au-n" placeholder="VD: Trần Thị B"></div>
           <div><label>Tên đăng nhập:</label><input id="au-u" placeholder="VD: tranthib"></div>
           <div><label>Mật khẩu:</label><input id="au-p" type="text" value="123"></div>
-          <div>
-            <label>Vai trò bộ phận:</label>
-            <select id="au-r">
-              <option value="RECEPTION">1. Tiếp đón</option>
-              <option value="CREATOR">2. Tạo biên bản</option>
-              <option value="REVIEWER">3. Kiểm tra</option>
-              <option value="ADMIN">4. Quản trị (Admin)</option>
-            </select>
-          </div>
+          <div><label>Vai trò:</label><select id="au-r"><option value="RECEPTION">1. Tiếp đón</option><option value="CREATOR">2. Tạo biên bản</option><option value="REVIEWER">3. Kiểm tra</option><option value="ADMIN">4. Admin</option></select></div>
         </div>
         <div style="display:flex; gap:10px; margin-top:6px;">
           <button class="soft-btn" style="color:#15803d;" onclick="saveUser()">💾 Lưu Tài Khoản</button>
-          <button class="soft-btn" style="color:#64748b;" onclick="cancelEditUser()">Làm mới ô nhập</button>
+          <button class="soft-btn" style="color:#64748b;" onclick="cancelEditUser()">Làm mới</button>
         </div>
       </div>${list}`;
-   } else {
-    document.getElementById('header-title').innerText = "Quản lý Hồ sơ mẫu (.docx)";
-    document.getElementById('header-sub').innerText = "Cập nhật và kiểm tra biểu mẫu Word cho 11 loại hình giám định và Đơn xin rút hồ sơ";
+  } else {
+    document.getElementById('header-title').innerText = "Quản lý Hồ sơ mẫu (Canvas-Editor A4)";
+    document.getElementById('header-sub').innerText = "Soạn thảo trực tiếp mẫu văn bản trên trình soạn thảo A4 siêu nhẹ";
     let list = db.examTypes.map((e, i) => `
       <div class="soft-card">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
           <b>${e.name}</b>
           <div style="display:flex; align-items:center; gap:8px;">
-            ${e.docxBase64 
-              ? `<span class="badge-ok">✅ Đã có mẫu Word</span>
-                 <button class="soft-btn" style="margin:0; padding:5px 10px; color:#0284c7;" onclick="previewSavedDocx(${i})">👁️ Xem lại mẫu</button>` 
-              : '<span class="badge-no">⚠️ Chưa tải mẫu</span>'}
+            ${e.ceData ? '<span class="badge-ok">✅ Đã có mẫu A4</span>' : '<span class="badge-no">⚠️ Chưa soạn mẫu</span>'}
+            <button class="soft-btn" style="margin:0; color:#0284c7;" onclick="openCanvasEditor(${i})">📝 Soạn / Xem mẫu trên Web</button>
           </div>
         </div>
         <input id="def-${i}" value="${e.defaultContent || ''}" placeholder="Nội dung yêu cầu giải quyết mặc định...">
-        <label>Tải lên file Word (.docx) mẫu phiếu hẹn:</label>
-        <input type="file" accept=".docx" onchange="uploadDocx(${i}, this)">
-        <button class="soft-btn" style="color:#0284c7;" onclick="updateContent(${i})">💾 Lưu nội dung mặc định</button>
+        <button class="soft-btn" style="color:#15803d;" onclick="updateContent(${i})">💾 Lưu nội dung mặc định</button>
       </div>`).join('');
 
     ab.innerHTML = `
+      <div class="soft-card" style="background:#fffbeb; font-size:13px;">
+        💡 <b>Mẹo soạn thảo:</b> Bạn có thể copy văn bản từ Word trên máy dán thẳng vào trình soạn thảo web, dùng các từ khóa <b>{ma_so}</b>, <b>{ngay_lap}</b>, <b>{ho_ten}</b>, <b>{dia_chi}</b>, <b>{sdt}</b>, <b>{noi_dung}</b>, <b>{tg_nhan}</b>, <b>{tg_kham}</b>, <b>{tg_tra}</b>, <b>{dia_chi_kham}</b>, <b>{nguoi_nop}</b>, <b>{nguoi_nhan}</b> để tự động điền thông tin.
+      </div>
       <div class="soft-card" style="border: 1.5px solid #0284c7;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-          <b style="color:#dc2626; font-size:15px;">📄 MẪU ĐƠN XIN RÚT HỒ SƠ (.docx)</b>
+          <b style="color:#dc2626; font-size:15px;">📄 MẪU ĐƠN XIN RÚT HỒ SƠ</b>
           <div style="display:flex; align-items:center; gap:8px;">
-            ${db.rutHoSoDocx 
-              ? `<span class="badge-ok">✅ Đã có mẫu Đơn rút</span>
-                 <button class="soft-btn" style="margin:0; padding:5px 10px; color:#0284c7;" onclick="previewSavedDocx('rut')">👁️ Xem lại mẫu</button>` 
-              : '<span class="badge-no">⚠️ Chưa tải mẫu</span>'}
+            ${db.rutHoSoCE ? '<span class="badge-ok">✅ Đã có mẫu A4</span>' : '<span class="badge-no">⚠️ Chưa soạn mẫu</span>'}
+            <button class="soft-btn" style="margin:0; color:#0284c7;" onclick="openCanvasEditor('rut')">📝 Soạn / Xem Đơn rút</button>
           </div>
         </div>
-        <input type="file" accept=".docx" onchange="uploadRutHoSoDocx(this)">
       </div>${list}`;
   }
 }
-let isUploadFinished = false;
 
-function openUploadModal() {
-  isUploadFinished = false;
-  const modal = document.getElementById("upload-progress-modal");
-  modal.style.display = "flex";
-  updateUploadUI(0, "Đang đọc file từ máy...");
-}
+function openCanvasEditor(target) {
+  editingTarget = target;
+  document.getElementById('ce-modal').style.display = 'block';
+  const container = document.getElementById('admin-ce-container');
+  container.innerHTML = "";
 
-function updateUploadUI(pct, text) {
-  document.getElementById("up-bar-fill").style.width = pct + "%";
-  if (pct >= 100) {
-    isUploadFinished = true;
-    document.getElementById("up-icon").innerText = "✅";
-    document.getElementById("up-status-text").innerText = "Đã hoàn thành! (100%)";
-    document.getElementById("up-status-text").style.color = "#15803d";
-    document.getElementById("up-hint-text").innerText = "Nhấp vào bất kỳ đâu trên màn hình để đóng";
-  } else {
-    document.getElementById("up-icon").innerText = "📤";
-    document.getElementById("up-status-text").innerText = `${text} (${pct}%)`;
-    document.getElementById("up-status-text").style.color = "#0284c7";
-    document.getElementById("up-hint-text").innerText = "Đang đồng bộ lên máy chủ GitHub...";
-  }
-}
-
-function closeUploadModalIfDone() {
-  if (isUploadFinished) {
-    document.getElementById("upload-progress-modal").style.display = "none";
-  }
-}
-
-function uploadDocx(idx, input) {
-  const file = input.files[0]; if (!file) return;
-  openUploadModal();
-  const reader = new FileReader();
-  reader.onload = async function(e) {
-    db.examTypes[idx].docxBase64 = e.target.result.split(',')[1];
-    await saveDBWithProgress((pct, msg) => updateUploadUI(pct, msg));
-    showTab('e', document.querySelectorAll('.nav-item')[1]);
-  };
-  reader.readAsDataURL(file);
-}
-
-function uploadRutHoSoDocx(input) {
-  const file = input.files[0]; if (!file) return;
-  openUploadModal();
-  const reader = new FileReader();
-  reader.onload = async function(e) {
-    db.rutHoSoDocx = e.target.result.split(',')[1];
-    await saveDBWithProgress((pct, msg) => updateUploadUI(pct, msg));
-    showTab('e', document.querySelectorAll('.nav-item')[1]);
-  };
-  reader.readAsDataURL(file);
-}
-
-async function previewSavedDocx(target) {
-  const modal = document.getElementById('word-preview-modal');
-  const titleEl = document.getElementById('modal-doc-title');
-  const bodyEl = document.getElementById('modal-doc-body');
-  
-  let base64Str = "";
+  let initialMain = [{ value: "TRUNG TÂM GIÁM ĐỊNH Y KHOA\n", bold: true }, { value: "Nhập hoặc dán nội dung mẫu tại đây..." }];
   if (target === 'rut') {
-    titleEl.innerText = "📄 Xem lại: Đơn Xin Rút Hồ Sơ";
-    base64Str = db.rutHoSoDocx;
+    document.getElementById('ce-modal-title').innerText = "📝 Soạn thảo: Đơn Xin Rút Hồ Sơ";
+    if (db.rutHoSoCE) initialMain = db.rutHoSoCE;
   } else {
-    const item = db.examTypes[target];
-    titleEl.innerText = "📄 Xem lại: " + item.name;
-    base64Str = item.docxBase64;
+    document.getElementById('ce-modal-title').innerText = "📝 Soạn thảo: " + db.examTypes[target].name;
+    if (db.examTypes[target].ceData) initialMain = db.examTypes[target].ceData;
   }
 
-  if (!base64Str) return alert("Chưa có file Word để xem!");
-  modal.style.display = "block";
-  bodyEl.innerHTML = "<p style='text-align:center; padding:20px;'>Đang tải nội dung file Word...</p>";
+  adminCE = new window.CanvasEditor.default(container, { main: initialMain }, {
+    defaultFont: "Times New Roman", defaultSize: 16, margins: [50, 50, 50, 65]
+  });
+}
 
-  try {
-    const byteChars = atob(base64Str);
-    const byteNumbers = new Array(byteChars.length);
-    for (let i = 0; i < byteChars.length; i++) byteNumbers[i] = byteChars.charCodeAt(i);
-    const blob = new Blob([new Uint8Array(byteNumbers)], { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
-    await window.docx.renderAsync(blob, bodyEl, null, { inWrapper: true, ignoreWidth: true, ignoreHeight: true, breakPages: true });
-  } catch (err) {
-    bodyEl.innerHTML = `<p style="color:red; padding:15px;">⚠️ Lỗi hiển thị file Word: ${err.message}</p>`;
-  }
+function insertSampleTable() {
+  if (adminCE) adminCE.command.executeInsertTable(4, 3);
+}
+
+async function saveCanvasTemplate() {
+  if (!adminCE) return;
+  const val = adminCE.command.getValue().data.main;
+  if (editingTarget === 'rut') db.rutHoSoCE = val;
+  else db.examTypes[editingTarget].ceData = val;
+  await saveDB();
+  alert("Đã lưu mẫu văn bản A4 lên hệ thống!");
+  closeCanvasModal();
+  showTab('e', document.querySelectorAll('.nav-item')[1]);
+}
+
+function closeCanvasModal() {
+  document.getElementById('ce-modal').style.display = 'none';
+  if (adminCE) { adminCE.destroy(); adminCE = null; }
+}
+
+function editUser(i) {
+  const u = db.users[i];
+  document.getElementById('u-form-title').innerText = "✏️ Chỉnh Sửa: " + u.n;
+  document.getElementById('u-edit-idx').value = i;
+  document.getElementById('au-n').value = u.n; document.getElementById('au-u').value = u.u;
+  document.getElementById('au-p').value = u.p; document.getElementById('au-r').value = u.r;
+}
+function cancelEditUser() {
+  document.getElementById('u-form-title').innerText = "➕ Thêm Tài Khoản Mới";
+  document.getElementById('u-edit-idx').value = "-1";
+  document.getElementById('au-n').value = ""; document.getElementById('au-u').value = ""; document.getElementById('au-p').value = "123";
+}
+async function saveUser() {
+  const idx = parseInt(document.getElementById('u-edit-idx').value);
+  const n = document.getElementById('au-n').value.trim(), u = document.getElementById('au-u').value.trim();
+  const p = document.getElementById('au-p').value.trim() || "123", r = document.getElementById('au-r').value;
+  if (!n || !u) return alert("Nhập đủ Họ tên và Tên đăng nhập!");
+  if (idx >= 0) db.users[idx] = { n, u, p, r }; else db.users.push({ n, u, p, r });
+  await saveDB(); alert("Đã lưu tài khoản!"); showTab('u', document.querySelectorAll('.nav-item')[0]);
+}
+async function resetPass(i) {
+  if (!confirm(`Reset mật khẩu "${db.users[i].n}" về 123?`)) return;
+  db.users[i].p = "123"; await saveDB(); alert("Đã đặt lại mật khẩu thành 123!");
+}
+async function deleteUser(i) {
+  if (!confirm(`Xóa tài khoản "${db.users[i].n}"?`)) return;
+  db.users.splice(i, 1); await saveDB(); showTab('u', document.querySelectorAll('.nav-item')[0]);
+}
+async function updateContent(idx) {
+  db.examTypes[idx].defaultContent = document.getElementById(`def-${idx}`).value;
+  await saveDB(); alert("Đã lưu nội dung mặc định!");
 }
 </script>
 </body>
