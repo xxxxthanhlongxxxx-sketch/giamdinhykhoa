@@ -335,6 +335,38 @@ function applyPageSetupToEditor() {
     ed.getBody().style.padding = `${t}mm ${r}mm ${b}mm ${l}mm`;
   }
 }
+let isWaterSaveDone = false;
+
+function setWaterProgress(pct) {
+  const wave = document.getElementById("water-wave-fill");
+  const txt = document.getElementById("water-pct-text");
+  const label = document.getElementById("water-status-label");
+  const hint = document.getElementById("water-hint-label");
+
+  wave.style.top = (100 - pct * 1.05) + "%";
+  txt.innerText = pct + "%";
+
+  if (pct >= 100) {
+    isWaterSaveDone = true;
+    txt.style.color = "#ffffff";
+    txt.style.textShadow = "0 1px 4px rgba(0,0,0,0.4)";
+    label.innerText = "Đã xong";
+    label.style.color = "#15803d";
+    hint.innerText = "Nhấp vào màn hình để đóng";
+  } else {
+    isWaterSaveDone = false;
+    txt.style.color = "#0f172a";
+    label.innerText = "Đang lưu mẫu...";
+    label.style.color = "#0284c7";
+    hint.innerText = "Đang đồng bộ lên hệ thống...";
+  }
+}
+
+function closeWaterModalIfDone() {
+  if (isWaterSaveDone) {
+    document.getElementById("water-modal").style.display = "none";
+  }
+}
 
 async function saveJoditTemplate() {
   const ed = tinymce.get('jodit-area');
