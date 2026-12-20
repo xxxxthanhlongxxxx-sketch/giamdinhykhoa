@@ -3,8 +3,7 @@
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Giám Định Y Khoa - Tiếp Nhận</title>
-  <link href="https://cdn.jsdelivr.net/npm/suneditor@2.45.1/dist/css/suneditor.min.css" rel="stylesheet">
-  <script src="https://cdn.jsdelivr.net/npm/suneditor@2.45.1/dist/suneditor.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tinymce/6.8.3/tinymce.min.js" referrerpolicy="origin"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
     :root {
@@ -36,29 +35,20 @@
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { margin: 0; padding: 18px 22px; background: var(--canvas); color: var(--ink); min-height: 100vh; }
 
-    /* Bố cục chính: Thanh Dock căn giữa theo chiều dọc + Bìa hồ sơ lớn bên phải */
-    .dashboard-shell {
-      display: flex; align-items: center; gap: 22px; width: 100%; min-height: calc(100vh - 36px);
-    }
+    .dashboard-shell { display: flex; align-items: center; gap: 22px; width: 100%; min-height: calc(100vh - 36px); }
     @media (max-width: 1050px) { .dashboard-shell { flex-direction: column; align-items: stretch; } }
 
-    /* THANH DOCK VIÊN THUỐC CĂN GIỮA + HIỆU ỨNG NHÍU CẠNH (LOBE) GIỐNG HÌNH MẪU */
     .dock-pill {
       position: relative; width: 68px; flex-shrink: 0; padding: 16px 0; border-radius: 34px;
       border: 1px solid transparent; background: var(--raised-bg); box-shadow: var(--frame-shadow);
-      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
-      z-index: 10;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; z-index: 10;
     }
-    @media (max-width: 1050px) {
-      .dock-pill { flex-direction: row; width: 100%; padding: 8px 14px; overflow-x: auto; border-radius: 26px; }
-    }
+    @media (max-width: 1050px) { .dock-pill { flex-direction: row; width: 100%; padding: 8px 14px; overflow-x: auto; border-radius: 26px; } }
 
-    /* Bướu tròn nhô ra bên cạnh thanh Dock (hiệu ứng nhíu cạnh giống nút User trong ảnh) */
     .dock-lobe {
       position: absolute; left: 26px; width: 58px; height: 58px; border-radius: 50%;
       border: 1px solid transparent; background: var(--raised-bg); box-shadow: var(--frame-shadow);
-      transition: top 0.32s cubic-bezier(.2, .7, .3, 1), transform 0.2s ease, opacity 0.2s;
-      pointer-events: none; z-index: 1;
+      transition: top 0.32s cubic-bezier(.2, .7, .3, 1), transform 0.2s ease; pointer-events: none; z-index: 1;
     }
     @media (max-width: 1050px) { .dock-lobe { display: none; } }
 
@@ -69,82 +59,43 @@
       transition: transform 0.32s cubic-bezier(.2, .7, .3, 1), background 0.2s; color: var(--ink);
     }
     .dock-btn img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
-    /* Khi rê chuột tới: nhíu nhẹ sang phải */
     @media (min-width: 1051px) {
       .dock-btn:not(.active):hover { transform: translateX(6px) scale(1.06); }
-      /* Khi nhấp vào: trượt sang phải nằm gọn trong bướu tròn nhô ra của thanh Dock */
-      .dock-btn.active {
-        transform: translateX(26px);
-        background: var(--recessed-bg);
-        box-shadow: var(--inset-shadow);
-      }
+      .dock-btn.active { transform: translateX(26px); background: var(--recessed-bg); box-shadow: var(--inset-shadow); }
     }
     @media (max-width: 1050px) {
       .dock-btn.active { background: var(--recessed-bg); box-shadow: var(--inset-shadow); border-color: var(--accent); }
     }
     .dock-sep { width: 28px; height: 1px; background: var(--line); z-index: 2; }
     @media (max-width: 1050px) { .dock-sep { width: 1px; height: 28px; } }
-    /* KHUNG LỚN DẠNG BÌA HỒ SƠ (FOLDER TAB) BAO TRỌN TOÀN BỘ 2 BẢNG */
-    .folder-wrapper {
-      position: relative; flex: 1; width: 100%; min-height: calc(100vh - 36px);
-      display: flex; flex-direction: column;
-    }
-    /* Tai bìa hồ sơ nhô lên ở góc trên bên trái (vị trí chữ Customers trong ảnh) */
+    .folder-wrapper { position: relative; flex: 1; width: 100%; min-height: calc(100vh - 36px); display: flex; flex-direction: column; }
     .folder-tab-ear {
-      align-self: flex-start;
-      min-width: 260px; max-width: 75%; height: 48px;
-      padding: 0 28px 0 22px;
-      border-radius: 24px 28px 0 0;
-      border: 1px solid transparent; border-bottom: none;
-      background: var(--raised-bg);
-      box-shadow: -4px -4px 10px -4px var(--highlight);
-      display: flex; align-items: center; gap: 10px;
-      position: relative; z-index: 3; margin-bottom: -1px;
+      align-self: flex-start; min-width: 260px; max-width: 75%; height: 48px; padding: 0 28px 0 22px;
+      border-radius: 24px 28px 0 0; border: 1px solid transparent; border-bottom: none;
+      background: var(--raised-bg); box-shadow: -4px -4px 10px -4px var(--highlight);
+      display: flex; align-items: center; gap: 10px; position: relative; z-index: 3; margin-bottom: -1px;
     }
-    .folder-tab-ear span {
-      font-size: 15px; font-weight: 650; color: var(--ink);
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    }
+    .folder-tab-ear span { font-size: 15px; font-weight: 650; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-    /* Thân bìa hồ sơ lớn chứa toàn bộ 2 khung bên trong */
     .folder-body {
-      flex: 1; width: 100%;
-      border-radius: 0 28px 28px 28px;
-      border: 1px solid transparent;
-      background: var(--surface);
-      box-shadow: var(--frame-shadow);
-      padding: 16px 22px 22px;
-      position: relative; z-index: 2;
+      flex: 1; width: 100%; border-radius: 0 28px 28px 28px; border: 1px solid transparent;
+      background: var(--surface); box-shadow: var(--frame-shadow); padding: 16px 22px 22px; position: relative; z-index: 2;
     }
-
-    /* Thanh thông tin cán bộ góc trên bên phải (giống Demo User trong ảnh) */
-    .folder-top-row {
-      display: flex; justify-content: flex-end; align-items: center;
-      margin-bottom: 14px;
-    }
+    .folder-top-row { display: flex; justify-content: flex-end; align-items: center; margin-bottom: 14px; }
     .account-pill {
       display: flex; align-items: center; gap: 10px; padding: 5px 12px; border-radius: 99px;
       border: 1px solid transparent; background: var(--raised-bg); box-shadow: var(--button-shadow);
     }
     .avatar-circle {
       width: 32px; height: 32px; border-radius: 50%; background: var(--well);
-      display: grid; place-items: center; font-weight: 700; font-size: 12px; color: var(--accent);
-      box-shadow: var(--inset-shadow);
+      display: grid; place-items: center; font-weight: 700; font-size: 12px; color: var(--accent); box-shadow: var(--inset-shadow);
     }
 
-    /* Bố cục 3 phần nằm gọn trong thân bìa hồ sơ: Khung nhập | 3 Nút giữa | Khung Word */
-    .three-col-layout {
-      display: grid; grid-template-columns: 1fr 136px 1.15fr; gap: 14px; align-items: start;
-    }
+    .three-col-layout { display: grid; grid-template-columns: 1fr 132px 1.2fr; gap: 14px; align-items: start; }
     @media (max-width: 1100px) { .three-col-layout { grid-template-columns: 1fr; } }
 
-    .glass-card {
-      border: 1px solid transparent; border-radius: 20px; padding: 16px;
-      background: var(--raised-bg); box-shadow: var(--workspace-shadow);
-    }
-    .middle-actions {
-      display: flex; flex-direction: column; gap: 12px; position: sticky; top: 16px; padding-top: 20px;
-    }
+    .glass-card { border: 1px solid transparent; border-radius: 20px; padding: 16px; background: var(--raised-bg); box-shadow: var(--workspace-shadow); }
+    .middle-actions { display: flex; flex-direction: column; gap: 12px; position: sticky; top: 16px; padding-top: 20px; }
     @media (max-width: 1100px) { .middle-actions { position: static; flex-direction: row; padding-top: 0; } }
 
     .btn-3d {
@@ -159,8 +110,7 @@
     .view-tabs { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
     .view-tab {
       padding: 6px 12px; border: 1px solid transparent; border-radius: 10px;
-      background: var(--raised-bg); box-shadow: var(--button-shadow);
-      color: var(--ink); font-weight: 600; font-size: 12.5px; cursor: pointer;
+      background: var(--raised-bg); box-shadow: var(--button-shadow); color: var(--ink); font-weight: 600; font-size: 12.5px; cursor: pointer;
     }
     .view-tab.active { background: var(--recessed-bg); box-shadow: var(--inset-shadow); color: var(--accent); font-weight: 700; }
 
@@ -171,50 +121,23 @@
     }
     .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
-    .word-well {
-      border-radius: 15px; padding: 12px; background: var(--well); box-shadow: var(--well-shadow);
-      overflow-x: auto; display: flex; flex-direction: column; align-items: center;
-    }
-    .word-well .docx-wrapper { background: transparent !important; padding: 0 !important; width: 100% !important; }
-    .word-well .docx-wrapper > section.docx {
-      box-shadow: 0 4px 12px rgba(0,0,0,0.12) !important; margin-bottom: 12px !important;
-      background: #fff !important; color: #000 !important; width: 100% !important; max-width: 210mm !important;
-      padding: 14mm 16mm !important; outline: none;
-    }
+    .word-well { border-radius: 15px; padding: 10px; background: var(--well); box-shadow: var(--well-shadow); overflow-x: auto; }
+    .word-well .tox-tinymce { border: none !important; border-radius: 10px !important; }
+    .tox-tinymce-aux { z-index: 20000 !important; }
 
-    @media (max-width: 900px) { #preview-box, .preview-card { display: none !important; } }
-
-    @page { size: A4 portrait; margin: 0 !important; }
-    @media print {
-      html, body { margin: 0 !important; padding: 0 !important; background: #fff !important; width: 210mm !important; height: auto !important; }
-      .no-print, .dock-pill, .folder-tab-ear, .folder-top-row, .input-card, .middle-actions, #history-view { display: none !important; }
-      .dashboard-shell, .folder-wrapper, .folder-body, .three-col-layout, .preview-card {
-        display: block !important; width: 100% !important; margin: 0 !important; padding: 0 !important;
-        background: #fff !important; box-shadow: none !important; border: none !important;
-      }
-      #preview-box { display: block !important; width: 100% !important; padding: 0 !important; background: #fff !important; box-shadow: none !important; }
-      #preview-box .docx-wrapper > section.docx {
-        width: 210mm !important; max-width: 210mm !important; min-height: auto !important; height: auto !important;
-        padding: 12mm 16mm !important; margin: 0 !important; box-shadow: none !important;
-      }
-      #preview-box table tr { break-inside: avoid; page-break-inside: avoid; }
-    }
+    @media (max-width: 900px) { .preview-card { display: none !important; } }
   </style>
 </head>
 <body>
 <div class="dashboard-shell">
-  <!-- THANH DOCK VIÊN THUỐC CĂN GIỮA + BƯỚU NHÍU CẠNH -->
   <div class="dock-pill no-print" id="sidebar-cats"></div>
 
-  <!-- TOÀN BỘ 2 KHUNG LỚN NẰM TRONG 1 BÌA TỆP TÀI LIỆU -->
   <div class="folder-wrapper">
-    <!-- Tai bìa góc trên bên trái (Vị trí chữ Customers trong hình mẫu) -->
     <div class="folder-tab-ear no-print">
       <span style="color:var(--accent);">📋</span>
       <span id="folder-title-text">Giám định Tai nạn lao động</span>
     </div>
 
-    <!-- Thân bìa tài liệu chứa toàn bộ nội dung -->
     <div class="folder-body">
       <div class="folder-top-row no-print">
         <div class="account-pill">
@@ -228,7 +151,6 @@
         </div>
       </div>
 
-      <!-- KHU VỰC 3 CỘT: NHẬP LIỆU | 3 NÚT GIỮA | XEM WORD -->
       <div id="form-view" class="three-col-layout">
         <div class="glass-card input-card no-print">
           <div id="sub-tabs-box" class="view-tabs"></div>
@@ -264,27 +186,27 @@
             <span style="font-size:18px;">💾</span>
             <span>Lưu tài liệu</span>
           </button>
-          <button class="btn-3d" onclick="exportWordOnly()">
+          <button class="btn-3d" onclick="exportDocFile()">
             <span style="font-size:18px;">📥</span>
             <span>Lưu về máy</span>
           </button>
-          <button class="btn-3d" onclick="printCanvasDoc()">
+          <button class="btn-3d" onclick="printWithPageSetup()">
             <span style="font-size:18px;">🖨️</span>
             <span>In giấy hẹn</span>
           </button>
         </div>
 
-         <div class="glass-card preview-card">
-          <div class="no-print" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:6px;">
-            <strong style="font-size:14px; color:var(--accent);">📄 Trang Soạn Thảo A4 (Canvas-Editor)</strong>
-            <div style="display:flex; gap:4px;">
-            </div>
+        <div class="glass-card preview-card">
+          <div class="no-print" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <strong style="font-size:14px; color:var(--accent);">📄 Soạn Thảo & Xem Trước (TinyMCE)</strong>
+            <span id="ps-badge" style="font-size:11.5px; color:var(--muted); font-weight:600;">A4 • Dọc</span>
           </div>
-          <div class="word-well" id="preview-box" style="max-height:74vh; overflow:auto;"></div>
+          <div class="word-well">
+            <textarea id="rec-tinymce"></textarea>
+          </div>
         </div>
-       </div>
+      </div>
 
-      <!-- KHU VỰC XEM LẠI HỒ SƠ ĐÃ LƯU THU GỌN THEO TỪNG TUẦN -->
       <div id="history-view" class="glass-card no-print" style="display:none;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:8px;">
           <h3 style="margin:0; font-size:17px;">📂 Danh Sách Hồ Sơ Theo Tuần</h3>
@@ -315,8 +237,35 @@ const EXAM_GROUPS = [
 let activeMode = "FORM";
 let activeGroupIdx = 0;
 let activeExamObj = null;
+let currentPS = { size: "A4", orient: "portrait", top: 15, bottom: 15, left: 20, right: 15 };
+let editorInitialized = false;
 
-window.onload = async () => { initDefaultDates(); renderSidebar(); await syncData(); };
+window.onload = async () => {
+  initDefaultDates();
+  renderSidebar();
+  initTinyMCE();
+  await syncData();
+};
+
+function initTinyMCE() {
+  tinymce.init({
+    selector: '#rec-tinymce',
+    height: 600,
+    menubar: 'file edit view insert format table',
+    plugins: 'lists table wordcount fullscreen print charmap searchreplace',
+    toolbar: 'undo redo | fontfamily fontsize | bold italic underline | forecolor backcolor | alignleft aligncenter alignright alignjustify | outdent indent | lineheight | table | print',
+    font_family_formats: 'Times New Roman=times new roman,times,serif; Arial=arial,helvetica,sans-serif',
+    font_size_formats: '10pt 11pt 12pt 13pt 14pt 15pt 16pt 18pt 20pt',
+    promotion: false,
+    branding: false,
+    setup: (editor) => {
+      editor.on('init', () => {
+        editorInitialized = true;
+        updatePreview();
+      });
+    }
+  });
+}
 
 function toggleTheme() {
   const html = document.documentElement;
@@ -337,8 +286,6 @@ async function syncData() {
   if (activeMode === "FORM") selectGroup(activeGroupIdx);
   else renderHistoryList();
 }
-
-// Dựng thanh Dock có bướu nhô ra (dock-lobe) trượt theo nút đang chọn hoặc rê chuột
 function renderSidebar() {
   let html = `<div class="dock-lobe" id="dock-lobe"></div>`;
   html += EXAM_GROUPS.map((g, i) => `
@@ -397,9 +344,8 @@ function selectSubItem(gIdx, itemIdx, btn) {
   const matchPrefix = EXAM_GROUPS[gIdx].items[itemIdx].match;
   activeExamObj = db.examTypes.find(e => e.name.startsWith(matchPrefix)) || db.examTypes[0];
   if (activeExamObj) {
-    // Hiển thị rõ tên loại hình giám định ở tai góc trên bên trái (vị trí chữ Customers trong ảnh)
     const cleanName = activeExamObj.name.replace(/^\d+\.\s*/, "");
-    document.getElementById("folder-title-text").innerText = cleanName + (activeExamObj.docxBase64 ? "" : " (Chưa có mẫu Word)");
+    document.getElementById("folder-title-text").innerText = cleanName + (activeExamObj.htmlData ? "" : " (Chưa soạn mẫu)");
     if (activeExamObj.defaultContent) document.getElementById("in-noidung").value = activeExamObj.defaultContent;
   }
   updatePreview();
@@ -415,6 +361,7 @@ async function openHistoryView() {
   await loadFromGitHub();
   renderHistoryList();
 }
+
 function getFormData(isPreview = false) {
   const ngayLapStr = document.getElementById("in-ngaylap").value;
   const match = ngayLapStr.match(/ngày\s*(\d+)\s*tháng\s*(\d+)\s*năm\s*(\d+)/i);
@@ -430,37 +377,72 @@ function getFormData(isPreview = false) {
   };
 }
 
-let recSE = null;
-
-function renderToSunEditor(htmlContent) {
-  const box = document.getElementById("preview-box");
-  if (!recSE) {
-    box.innerHTML = `<textarea id="rec-se-area"></textarea>`;
-    recSE = SUNEDITOR.create('rec-se-area', {
-      width: '100%', height: '65vh',
-      defaultStyle: 'font-family: "Times New Roman", serif; font-size: 14pt;',
-      buttonList: [['undo', 'redo', 'bold', 'italic', 'underline', 'fontSize', 'align', 'table', 'print']]
-    });
+function applyPSStyleToTinyMCE(ps) {
+  currentPS = ps || { size: "A4", orient: "portrait", top: 15, bottom: 15, left: 20, right: 15 };
+  document.getElementById("ps-badge").innerText = `${currentPS.size} • ${currentPS.orient === 'landscape' ? 'Ngang' : 'Dọc'} (${currentPS.top}/${currentPS.bottom}/${currentPS.left}/${currentPS.right}mm)`;
+  const ed = tinymce.get('rec-tinymce');
+  if (ed && ed.getBody()) {
+    ed.getBody().style.fontFamily = '"Times New Roman", Times, serif';
+    ed.getBody().style.fontSize = '14pt';
+    ed.getBody().style.padding = `${currentPS.top}mm ${currentPS.right}mm ${currentPS.bottom}mm ${currentPS.left}mm`;
   }
-  recSE.setContents(htmlContent);
 }
 
 function updatePreview() {
-  const box = document.getElementById("preview-box");
+  if (!editorInitialized) return;
+  const ed = tinymce.get('rec-tinymce');
+  if (!ed) return;
   const d = getFormData(true);
+
   if (activeExamObj && activeExamObj.htmlData) {
     let filled = activeExamObj.htmlData.replace(/\{([a-zA-Z0-9_]+)\}/g, (m, key) => d[key] !== undefined ? d[key] : m);
-    renderToSunEditor(filled);
+    ed.setContent(filled);
+    applyPSStyleToTinyMCE(activeExamObj.pageSetup);
   } else {
-    if (recSE) { recSE.destroy(); recSE = null; }
-    box.innerHTML = `<p style="color:var(--muted); text-align:center; padding:30px;">⚠️ Loại hình <b>${activeExamObj ? activeExamObj.name : ''}</b> chưa được Admin soạn mẫu.</p>`;
+    ed.setContent(`<p style="color:#666; text-align:center; padding-top:40px;">⚠️ Loại hình <b>${activeExamObj ? activeExamObj.name : ''}</b> chưa được Admin soạn mẫu trên TinyMCE.</p>`);
+    applyPSStyleToTinyMCE(null);
   }
 }
 
-function printCanvasDoc() {
-  if (recSE) recSE.core.print();
-  else window.print();
+function printWithPageSetup() {
+  const ed = tinymce.get('rec-tinymce');
+  if (!ed) return;
+  const content = ed.getContent();
+  const ps = currentPS;
+
+  const printWin = window.open('', '_blank', 'width=900,height=700');
+  printWin.document.write(`
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <title>In Giấy Hẹn - Giám Định Y Khoa</title>
+      <style>
+        @page { size: ${ps.size} ${ps.orient}; margin: ${ps.top}mm ${ps.right}mm ${ps.bottom}mm ${ps.left}mm; }
+        body { margin: 0; padding: 0; font-family: "Times New Roman", Times, serif; font-size: 14pt; color: #000; }
+        table { border-collapse: collapse; width: 100%; }
+      </style>
+    </head>
+    <body>${content}</body>
+    </html>
+  `);
+  printWin.document.close();
+  printWin.focus();
+  setTimeout(() => { printWin.print(); printWin.close(); }, 300);
 }
+
+function exportDocFile() {
+  const ed = tinymce.get('rec-tinymce');
+  if (!ed) return;
+  const d = getFormData(false);
+  const ps = currentPS;
+  const htmlDoc = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'><head><meta charset='utf-8'><style>@page Section1 { size: ${ps.size} ${ps.orient}; margin: ${ps.top}mm ${ps.right}mm ${ps.bottom}mm ${ps.left}mm; } div.Section1 { page: Section1; font-family: "Times New Roman", serif; font-size: 14pt; } table { border-collapse: collapse; width: 100%; }</style></head><body><div class="Section1">${ed.getContent()}</div></body></html>`;
+  const blob = new Blob(['\ufeff', htmlDoc], { type: 'application/msword' });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = `PhieuHen_${d.ma_so || 'Moi'}_${d.ho_ten || 'GDYK'}.doc`;
+  link.click();
+}
+
 async function saveRecordOnly() {
   const d = getFormData(false);
   if (!d.ho_ten) return alert("Vui lòng nhập họ tên đối tượng!");
@@ -470,56 +452,22 @@ async function saveRecordOnly() {
     kyNopKetQua: "", kyNhanBienBan: "", date: d.tg_kham, info: d,
     createdBy: user.n, status: "Chờ lập biên bản", minutes: {}, reviewNote: ""
   });
-  await saveDB();
-  alert("Đã lưu hồ sơ của " + d.ho_ten + " và cập nhật vào sổ Excel!");
+  await saveDB(); alert("Đã lưu hồ sơ của " + d.ho_ten + " và cập nhật vào sổ Excel!");
   ["in-maso", "in-hoten", "in-diachi", "in-sdt", "in-tgkham", "in-tgtra", "in-nguoinop"].forEach(id => document.getElementById(id).value = "");
-  initDefaultDates();
-  updatePreview();
+  initDefaultDates(); updatePreview();
 }
-
-function exportWordOnly() {
-  printCanvasDoc();
-}
-
-async function rutHoSoDirect(idx) {
-  const r = db.records[idx]; if (!r) return;
-  if (!confirm(`Xác nhận rút hồ sơ của "${r.name}" và in Đơn xin rút?`)) return;
-
-  r.kyNopKetQua = "Rút hồ sơ";
-  r.status = "Đã rút hồ sơ";
-  await saveDB();
-  renderHistoryList();
-
-  if (db.rutHoSoHtml) {
-    document.getElementById("form-view").style.display = "grid";
-    renderToSunEditor(db.rutHoSoHtml);
-    setTimeout(() => {
-      printCanvasDoc();
-      document.getElementById("form-view").style.display = "none";
-    }, 300);
-  } else {
-    alert("Đã cập nhật 'Rút hồ sơ' vào sổ Excel! (Admin chưa soạn mẫu Đơn xin rút hồ sơ).");
-  }
-}
-
-// Hàm tính khoảng ngày của tuần (Bắt đầu từ Thứ 2, gộp cả T7 & CN)
 function getWeekInfo(dateStr) {
   let d = new Date();
   if (dateStr && dateStr.includes('/')) {
     const parts = dateStr.split('/');
     if (parts.length === 3) d = new Date(parseInt(parts[2]), parseInt(parts[1]) - 1, parseInt(parts[0]));
   }
-  const day = d.getDay(); // 0 là Chủ Nhật, 1 là Thứ 2...
+  const day = d.getDay();
   const diffToMon = (day === 0 ? -6 : 1 - day);
   const mon = new Date(d.getFullYear(), d.getMonth(), d.getDate() + diffToMon);
   const sun = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 6);
-
-  const d1 = String(mon.getDate()).padStart(2, '0');
-  const m1 = String(mon.getMonth() + 1).padStart(2, '0');
-  const d2 = String(sun.getDate()).padStart(2, '0');
-  const m2 = String(sun.getMonth() + 1).padStart(2, '0');
-  const y2 = sun.getFullYear();
-
+  const d1 = String(mon.getDate()).padStart(2, '0'), m1 = String(mon.getMonth() + 1).padStart(2, '0');
+  const d2 = String(sun.getDate()).padStart(2, '0'), m2 = String(sun.getMonth() + 1).padStart(2, '0'), y2 = sun.getFullYear();
   const key = `${mon.getFullYear()}-${m1}-${d1}`;
   const label = (m1 === m2) ? `${d1} - ${d2}/${m2}/${y2}` : `${d1}/${m1} - ${d2}/${m2}/${y2}`;
   return { key, label, sortTime: mon.getTime() };
@@ -528,18 +476,13 @@ function getWeekInfo(dateStr) {
 function renderHistoryList() {
   const box = document.getElementById("history-list");
   if (!db.records.length) return box.innerHTML = "<small>Chưa có hồ sơ nào được lưu.</small>";
-
-  // Gom nhóm hồ sơ theo từng tuần
   const weeks = {};
   db.records.forEach((r, idx) => {
     const w = getWeekInfo(r.ngayNop);
     if (!weeks[w.key]) weeks[w.key] = { key: w.key, label: w.label, sortTime: w.sortTime, items: [] };
     weeks[w.key].items.push({ rec: r, idx });
   });
-
-  // Sắp xếp tuần mới nhất lên trên cùng
   const sortedWeeks = Object.values(weeks).sort((a, b) => b.sortTime - a.sortTime);
-
   box.innerHTML = sortedWeeks.map((w, wIndex) => {
     const itemsHtml = w.items.slice().reverse().map(({ rec: r, idx }, stt) => {
       const isWithdrawn = r.kyNopKetQua === "Rút hồ sơ";
@@ -558,7 +501,6 @@ function renderHistoryList() {
           </div>
         </div>`;
     }).join('');
-
     return `
       <details class="glass-card" style="margin-bottom:12px; padding:12px 16px;" ${wIndex === 0 ? 'open' : ''}>
         <summary style="cursor:pointer; font-weight:700; font-size:15px; color:var(--accent); display:flex; justify-content:space-between; align-items:center; list-style:none;">
@@ -568,9 +510,7 @@ function renderHistoryList() {
             <button class="view-tab" style="padding:4px 10px; font-size:12px; color:#dc2626;" onclick="event.preventDefault(); deleteWeek('${w.key}', '${w.label}')">🗑️ Xóa tuần</button>
           </div>
         </summary>
-        <div style="margin-top:12px; padding-top:10px; border-top:1px solid var(--line);">
-          ${itemsHtml}
-        </div>
+        <div style="margin-top:12px; padding-top:10px; border-top:1px solid var(--line);">${itemsHtml}</div>
       </details>`;
   }).join('');
 }
@@ -578,8 +518,7 @@ function renderHistoryList() {
 async function deleteWeek(weekKey, weekLabel) {
   if (!confirm(`Xóa toàn bộ hồ sơ trong tuần "${weekLabel}"?`)) return;
   db.records = db.records.filter(r => getWeekInfo(r.ngayNop).key !== weekKey);
-  await saveDB();
-  renderHistoryList();
+  await saveDB(); renderHistoryList();
 }
 
 function reloadRecordToForm(idx) {
@@ -594,6 +533,24 @@ function reloadRecordToForm(idx) {
   document.getElementById("in-tgtra").value = d.tg_tra || ""; document.getElementById("in-dckham").value = d.dia_chi_kham || "";
   document.getElementById("in-nguoinop").value = d.nguoi_nop || ""; document.getElementById("in-nguoinhan").value = d.nguoi_nhan || "";
   updatePreview();
+}
+
+async function rutHoSoDirect(idx) {
+  const r = db.records[idx]; if (!r) return;
+  if (!confirm(`Xác nhận rút hồ sơ của "${r.name}" và in Đơn xin rút?`)) return;
+  r.kyNopKetQua = "Rút hồ sơ"; r.status = "Đã rút hồ sơ";
+  await saveDB(); renderHistoryList();
+
+  if (db.rutHoSoHtml) {
+    const ed = tinymce.get('rec-tinymce');
+    if (ed) {
+      ed.setContent(db.rutHoSoHtml);
+      applyPSStyleToTinyMCE(db.rutHoSoPS);
+      setTimeout(() => { printWithPageSetup(); updatePreview(); }, 300);
+    }
+  } else {
+    alert("Đã cập nhật 'Rút hồ sơ' vào sổ Excel! (Admin chưa soạn mẫu Đơn xin rút hồ sơ trên TinyMCE).");
+  }
 }
 
 function buildExcelRows(list) {
