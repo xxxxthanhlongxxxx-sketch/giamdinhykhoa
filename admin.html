@@ -3,8 +3,7 @@
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Quản Trị Hệ Thống - Giám Định Y Khoa</title>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/jodit@3.24.9/build/jodit.min.css">
-  <script src="https://cdn.jsdelivr.net/npm/jodit@3.24.9/build/jodit.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tinymce/6.8.3/tinymce.min.js" referrerpolicy="origin"></script>
   <style>
         /* Hộp thoại vòng tròn nước dâng % */
     .water-circle {
@@ -106,13 +105,7 @@
       background: #fff; box-shadow: 0 8px 25px rgba(0,0,0,0.25);
       transition: width 0.2s ease;
     }
-    #paper-sheet-box .jodit-container { border: none !important; }
-    #paper-sheet-box .jodit-wysiwyg {
-      font-family: "Times New Roman", Times, serif !important;
-      font-size: 14pt !important;
-      color: #000 !important;
-      min-height: 55vh !important;
-    }
+      #paper-sheet-box .tox-tinymce { border: none !important; }
   </style>
 </head>
 <body>
@@ -197,7 +190,7 @@
 const user = checkAuth("ADMIN");
 if (user) document.getElementById("uname").innerText = user.n;
 
-let joditInstance = null;
+let tinymceReady = false;
 let editingTarget = null;
 
 window.onload = async () => { await loadFromGitHub(); showTab('u', document.querySelector('.nav-item')); };
@@ -292,25 +285,31 @@ function openJoditModal(target) {
   document.getElementById('ps-left').value = ps.left ?? 20;
   document.getElementById('ps-right').value = ps.right ?? 15;
 
-  if (!joditInstance) {
-    joditInstance = Jodit.make('#jodit-area', {
-      height: 520,
-      toolbarSticky: false,
-      askBeforePasteFromWord: false,
-      askBeforePasteHTML: false,
-      defaultActionOnPaste: "insert_as_html",
-      buttons: [
-        'undo', 'redo', '|', 'font', 'fontsize', 'brush', '|',
-        'bold', 'italic', 'underline', 'strikethrough', '|',
-        'align', 'outdent', 'indent', 'lineHeight', '|',
-        'ul', 'ol', 'table', 'hr', 'symbol', '|', 'fullsize', 'print'
-      ]
+  if (tinymce.get('jodit-area')) {
+    tinymce.get('jodit-area').setContent(initialHtml);
+    applyPageSetupToEditor();
+  } else {
+    tinymce.init({
+      selector: '#jodit-area',
+      height: 540,
+      menubar: 'file edit view insert format table',
+      plugins: 'lists table wordcount fullscreen print charmap searchreplace',
+      toolbar: 'undo redo | fontfamily fontsize | bold italic underline strikethrough | forecolor backcolor | alignleft aligncenter alignright alignjustify | outdent indent | lineheight | table bullist numlist | charmap print',
+      font_family_formats: 'Times New Roman=times new roman,times,serif; Arial=arial,helvetica,sans-serif; Tahoma=tahoma,arial,helvetica,sans-serif',
+      font_size_formats: '10pt 11pt 12pt 13pt 14pt 15pt 16pt 18pt 20pt 24pt',
+      promotion: false,
+      branding: false,
+      setup: (editor) => {
+        editor.on('init', () => {
+          editor.setContent(initialHtml);
+          applyPageSetupToEditor();
+        });
+      }
     });
   }
-  joditInstance.value = initialHtml;
-  applyPageSetupToEditor();
 }
 
+// Cập nhật khổ giấy và 4 lề (mm) trực tiếp vào bên trong trang giấy của TinyMCE
 function applyPageSetupToEditor() {
   const size = document.getElementById('ps-size').value;
   const orient = document.getElementById('ps-orient').value;
@@ -325,54 +324,23 @@ function applyPageSetupToEditor() {
   else if (size === "A5" && orient === "portrait") widthMm = "148mm";
   else if (size === "A5" && orient === "landscape") widthMm = "210mm";
 
-  const sheetBox = document.getElementById('paper-sheet-box');
-  sheetBox.style.width = widthMm;
+  document.getElementById('paper-sheet-box').style.width = widthMm;
 
-  const wysiwyg = sheetBox.querySelector('.jodit-wysiwyg');
-  if (wysiwyg) {
-    wysiwyg.style.padding = `${t}mm ${r}mm ${b}mm ${l}mm`;
-  }
-}
-let isWaterSaveDone = false;
-
-function setWaterProgress(pct) {
-  const wave = document.getElementById("water-wave-fill");
-  const txt = document.getElementById("water-pct-text");
-  const label = document.getElementById("water-status-label");
-  const hint = document.getElementById("water-hint-label");
-
-  // Mực nước dâng từ top: 100% (cạn) lên top: -5% (đầy tràn vòng tròn)
-  wave.style.top = (100 - pct * 1.05) + "%";
-  txt.innerText = pct + "%";
-
-  if (pct >= 100) {
-    isWaterSaveDone = true;
-    txt.style.color = "#ffffff";
-    txt.style.textShadow = "0 1px 4px rgba(0,0,0,0.4)";
-    label.innerText = "Đã xong";
-    label.style.color = "#15803d";
-    hint.innerText = "Nhấp vào màn hình để đóng";
-  } else {
-    isWaterSaveDone = false;
-    txt.style.color = "#0f172a";
-    label.innerText = "Đang lưu mẫu...";
-    label.style.color = "#0284c7";
-    hint.innerText = "Đang đồng bộ lên hệ thống...";
-  }
-}
-
-function closeWaterModalIfDone() {
-  if (isWaterSaveDone) {
-    document.getElementById("water-modal").style.display = "none";
+  const ed = tinymce.get('jodit-area');
+  if (ed && ed.getBody()) {
+    ed.getBody().style.fontFamily = '"Times New Roman", Times, serif';
+    ed.getBody().style.fontSize = '14pt';
+    ed.getBody().style.padding = `${t}mm ${r}mm ${b}mm ${l}mm`;
   }
 }
 
 async function saveJoditTemplate() {
-  if (!joditInstance) return;
+  const ed = tinymce.get('jodit-area');
+  if (!ed) return;
   document.getElementById("water-modal").style.display = "flex";
   setWaterProgress(5);
 
-  const htmlVal = joditInstance.value;
+  const htmlVal = ed.getContent();
   const psObj = {
     size: document.getElementById('ps-size').value,
     orient: document.getElementById('ps-orient').value,
@@ -390,7 +358,6 @@ async function saveJoditTemplate() {
     db.examTypes[editingTarget].pageSetup = psObj;
   }
 
-  // Gọi hàm lưu có đo tiến trình thực tế từ db.js
   if (typeof saveDBWithProgress === "function") {
     await saveDBWithProgress((pct) => setWaterProgress(pct));
   } else {
