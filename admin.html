@@ -4,6 +4,8 @@
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Quản Trị Hệ Thống - Giám Định Y Khoa</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/tinymce/6.8.3/tinymce.min.js" referrerpolicy="origin"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/docx-preview@0.1.20/dist/docx-preview.min.js"></script>
   <style>
         /* Hộp thoại vòng tròn nước dâng % */
     .water-circle {
@@ -187,6 +189,17 @@
     <p id="water-hint-label" style="margin:0; font-size:12.5px; color:#64748b;">Vui lòng chờ trong giây lát</p>
   </div>
 </div>
+  <!-- KHUNG XEM LẠI FILE WORD (.DOCX) ĐÃ TẢI LÊN -->
+<div id="docx-view-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.65); z-index:9999; padding:14px; overflow:auto;">
+  <div style="max-width:880px; margin:0 auto; background:#f2f5f8; border-radius:18px; padding:16px; box-shadow:0 20px 50px rgba(0,0,0,0.4);">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <strong id="docx-modal-title" style="color:#0284c7; font-size:16px;">📄 Xem lại file Word (.docx)</strong>
+      <button class="soft-btn" style="margin:0; color:#dc2626;" onclick="document.getElementById('docx-view-modal').style.display='none'">✖️ Đóng</button>
+    </div>
+    <div id="docx-modal-body" style="background:#cbd5e1; padding:14px; border-radius:12px; max-height:75vh; overflow:auto;"></div>
+  </div>
+</div>
+
 <script src="db.js"></script>
 <script>
 const user = checkAuth("ADMIN");
@@ -268,37 +281,88 @@ function showTab(type, btn) {
           <button class="soft-btn" style="color:#64748b;" onclick="cancelEditUser()">Làm mới</button>
         </div>
       </div>${groupedHtml}`;
-  } else {
-    document.getElementById('header-title').innerText = "Quản lý Hồ sơ mẫu (Jodit Editor + Page Setup)";
-    document.getElementById('header-sub').innerText = "Soạn thảo trực tiếp và cài đặt khổ giấy, căn lề chuẩn từng milimet";
+    } else {
+    document.getElementById('header-title').innerText = "Quản lý Hồ sơ mẫu (TinyMCE & M.Word)";
+    document.getElementById('header-sub').innerText = "Quản lý song song mẫu soạn thảo trực tiếp TinyMCE và file Microsoft Word (.docx)";
+
+    const getBadgeHtml = (hasTinymce, hasWord) => {
+      if (hasTinymce && hasWord) return `<span class="badge-ok">✅ Đã lưu file mẫu (TinyMCE, Word)</span>`;
+      if (hasTinymce) return `<span class="badge-ok">✅ Đã lưu file mẫu (TinyMCE)</span>`;
+      if (hasWord) return `<span class="badge-ok">✅ Đã lưu file mẫu (Word)</span>`;
+      return `<span class="badge-no">⚠️ Chưa có file mẫu</span>`;
+    };
+
     let list = db.examTypes.map((e, i) => `
       <div class="soft-card">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
           <b>${e.name}</b>
-          <div style="display:flex; align-items:center; gap:8px;">
-            ${e.htmlData ? `<span class="badge-ok">✅ Đã có mẫu (${e.pageSetup ? e.pageSetup.size : 'A4'})</span>` : '<span class="badge-no">⚠️ Chưa soạn mẫu</span>'}
-            <button class="soft-btn" style="margin:0; color:#0284c7;" onclick="openJoditModal(${i})">📝 Soạn thảo & Page Setup</button>
-          </div>
+          ${getBadgeHtml(!!e.htmlData, !!e.docxBase64)}
         </div>
-        <input id="def-${i}" value="${e.defaultContent || ''}" placeholder="Nội dung yêu cầu giải quyết mặc định...">
-        <button class="soft-btn" style="color:#15803d;" onclick="updateContent(${i})">💾 Lưu nội dung mặc định</button>
+        <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; align-items:center;">
+          <button class="soft-btn" style="margin:0; color:#0284c7;" onclick="openJoditModal(${i})">📝 Soạn TinyMCE & Page Setup</button>
+          <label class="soft-btn" style="margin:0; color:#15803d; display:inline-block;">
+            📤 Tải lên file Word (.docx)
+            <input type="file" accept=".docx" style="display:none;" onchange="uploadWordDocx(${i}, this)">
+          </label>
+          ${e.docxBase64 ? `<button class="soft-btn" style="margin:0; color:#7c3aed;" onclick="previewWordDocx(${i})">👁️ Xem lại mẫu Word</button>` : ''}
+        </div>
+        <input id="def-${i}" style="margin-top:10px;" value="${e.defaultContent || ''}" placeholder="Nội dung yêu cầu giải quyết mặc định...">
+        <button class="soft-btn" style="color:#0284c7;" onclick="updateContent(${i})">💾 Lưu nội dung mặc định</button>
       </div>`).join('');
 
     ab.innerHTML = `
       <div class="soft-card" style="background:#fffbeb; font-size:13px;">
-        💡 <b>Từ khóa tự động điền:</b> <b>{ma_so}</b>, <b>{ngay_lap}</b>, <b>{ho_ten}</b>, <b>{dia_chi}</b>, <b>{sdt}</b>, <b>{noi_dung}</b>, <b>{tg_nhan}</b>, <b>{tg_kham}</b>, <b>{tg_tra}</b>, <b>{dia_chi_kham}</b>, <b>{nguoi_nop}</b>, <b>{nguoi_nhan}</b>.
+        💡 <b>Từ khóa tự động điền (Dùng chung cho cả TinyMCE & file Word):</b> <b>{ma_so}</b>, <b>{ngay_lap}</b>, <b>{ho_ten}</b>, <b>{dia_chi}</b>, <b>{sdt}</b>, <b>{noi_dung}</b>, <b>{tg_nhan}</b>, <b>{tg_kham}</b>, <b>{tg_tra}</b>, <b>{dia_chi_kham}</b>, <b>{nguoi_nop}</b>, <b>{nguoi_nhan}</b>.
       </div>
       <div class="soft-card" style="border: 1.5px solid #0284c7;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
           <b style="color:#dc2626; font-size:15px;">📄 MẪU ĐƠN XIN RÚT HỒ SƠ</b>
-          <div style="display:flex; align-items:center; gap:8px;">
-            ${db.rutHoSoHtml ? '<span class="badge-ok">✅ Đã có mẫu</span>' : '<span class="badge-no">⚠️ Chưa soạn mẫu</span>'}
-            <button class="soft-btn" style="margin:0; color:#0284c7;" onclick="openJoditModal('rut')">📝 Soạn thảo & Page Setup</button>
-          </div>
+          ${getBadgeHtml(!!db.rutHoSoHtml, !!db.rutHoSoDocx)}
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:8px;">
+          <button class="soft-btn" style="margin:0; color:#0284c7;" onclick="openJoditModal('rut')">📝 Soạn TinyMCE & Page Setup</button>
+          <label class="soft-btn" style="margin:0; color:#15803d; display:inline-block;">
+            📤 Tải lên file Word (.docx)
+            <input type="file" accept=".docx" style="display:none;" onchange="uploadWordDocx('rut', this)">
+          </label>
+          ${db.rutHoSoDocx ? `<button class="soft-btn" style="margin:0; color:#7c3aed;" onclick="previewWordDocx('rut')">👁️ Xem lại mẫu Word</button>` : ''}
         </div>
       </div>${list}`;
   }
 }
+
+function uploadWordDocx(target, input) {
+  const file = input.files[0]; if (!file) return;
+  document.getElementById("water-modal").style.display = "flex";
+  setWaterProgress(5);
+  const reader = new FileReader();
+  reader.onload = async function(e) {
+    const b64 = e.target.result.split(',')[1];
+    if (target === 'rut') db.rutHoSoDocx = b64;
+    else db.examTypes[target].docxBase64 = b64;
+    if (typeof saveDBWithProgress === "function") await saveDBWithProgress((pct) => setWaterProgress(pct));
+    else { await saveDB(); setWaterProgress(100); }
+    showTab('e', document.querySelectorAll('.nav-item')[1]);
+  };
+  reader.readAsDataURL(file);
+}
+
+async function previewWordDocx(target) {
+  const modal = document.getElementById('docx-view-modal');
+  const bodyEl = document.getElementById('docx-modal-body');
+  const titleEl = document.getElementById('docx-modal-title');
+  const b64 = target === 'rut' ? db.rutHoSoDocx : db.examTypes[target].docxBase64;
+  titleEl.innerText = "📄 Xem lại mẫu Word: " + (target === 'rut' ? "Đơn Xin Rút Hồ Sơ" : db.examTypes[target].name);
+  modal.style.display = "block";
+  bodyEl.innerHTML = "<p style='text-align:center; padding:20px;'>Đang dựng trang Word...</p>";
+  try {
+    const byteChars = atob(b64), byteNums = new Array(byteChars.length);
+    for (let i = 0; i < byteChars.length; i++) byteNums[i] = byteChars.charCodeAt(i);
+    const blob = new Blob([new Uint8Array(byteNums)], { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
+    await window.docx.renderAsync(blob, bodyEl, null, { inWrapper: true, ignoreWidth: false, ignoreHeight: true, breakPages: true, experimental: true });
+  } catch (err) { bodyEl.innerHTML = `<p style="color:red; padding:15px;">⚠️ Lỗi đọc file Word: ${err.message}</p>`; }
+}
+  
 function openJoditModal(target) {
   editingTarget = target;
   document.getElementById('ce-modal').style.display = 'block';
