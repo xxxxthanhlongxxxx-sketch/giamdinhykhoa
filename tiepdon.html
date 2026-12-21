@@ -220,7 +220,7 @@
             </div>
           </div>
         </div>
-
+      </div>
       <div id="history-view" class="glass-card no-print" style="display:none;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:8px;">
           <h3 style="margin:0; font-size:17px;">📂 Danh Sách Hồ Sơ Theo Tuần</h3>
@@ -254,6 +254,154 @@ let activeExamObj = null;
 let currentPS = { size: "A4", orient: "portrait", top: 15, bottom: 15, left: 20, right: 15 };
 let editorInitialized = false;
 let activeEditorTab = "tinymce"; // "tinymce" hoặc "word"
+window.onload = async () => {
+  initDefaultDates();
+  renderSidebar();
+  initTinyMCE();
+  await syncData();
+};
+
+function initTinyMCE() {
+  tinymce.init({
+    selector: '#rec-tinymce',
+    height: 540,
+    menubar: 'file edit view insert format table',
+    plugins: 'lists table wordcount fullscreen print charmap searchreplace',
+    toolbar: 'undo redo | fontfamily fontsize | bold italic underline | forecolor backcolor | alignleft aligncenter alignright alignjustify | outdent indent | lineheight | table | print',
+    font_family_formats: 'Times New Roman=times new roman,times,serif; Arial=arial,helvetica,sans-serif',
+    font_size_formats: '10pt 11pt 12pt 13pt 14pt 15pt 16pt 18pt 20pt',
+    promotion: false,
+    branding: false,
+    setup: (editor) => {
+      editor.on('init', () => {
+        editorInitialized = true;
+        updatePreview();
+      });
+    }
+  });
+}
+
+function toggleTheme() {
+  const html = document.documentElement;
+  html.setAttribute("data-theme", html.getAttribute("data-theme") === "dark" ? "light" : "dark");
+}
+
+function initDefaultDates() {
+  const now = new Date();
+  const d = String(now.getDate()).padStart(2, '0'), m = String(now.getMonth() + 1).padStart(2, '0'), y = now.getFullYear();
+  const hh = String(now.getHours()).padStart(2, '0'), mm = String(now.getMinutes()).padStart(2, '0');
+  document.getElementById("in-ngaylap").value = `Khánh Hòa, ngày ${d} tháng ${m} năm ${y}`;
+  document.getElementById("in-tgnhan").value = `${hh}h${mm} ngày ${d}/${m}/${y}`;
+}
+
+async function syncData() {
+  await loadFromGitHub();
+  renderSidebar();
+  if (activeMode === "FORM") selectGroup(activeGroupIdx);
+  else renderHistoryList();
+}
+
+function renderSidebar() {
+  let html = `<div class="dock-lobe" id="dock-lobe"></div>`;
+  html += EXAM_GROUPS.map((g, i) => `
+    <button class="dock-btn ${activeMode === 'FORM' && i === activeGroupIdx ? 'active' : ''}"
+            title="${g.label}" onmouseenter="peekLobe(this)" onmouseleave="snapLobeToActive()" onclick="selectGroup(${i})">
+      ${g.iconHtml}
+    </button>
+  `).join('');
+
+  html += `<div class="dock-sep"></div>
+    <button class="dock-btn ${activeMode === 'HISTORY' ? 'active' : ''}"
+            title="Xem lại hồ sơ đã lưu" onmouseenter="peekLobe(this)" onmouseleave="snapLobeToActive()" onclick="openHistoryView()">
+      <span style="font-size:19px;">📂</span>
+    </button>
+    <button class="dock-btn" title="Đổi giao diện Sáng / Tối" onclick="toggleTheme()">
+      <span style="font-size:18px;">☀️</span>
+    </button>`;
+  document.getElementById("sidebar-cats").innerHTML = html;
+  setTimeout(snapLobeToActive, 20);
+}
+
+function peekLobe(btn) {
+  const lobe = document.getElementById("dock-lobe");
+  if (!lobe || !btn) return;
+  lobe.style.top = (btn.offsetTop - 6) + "px";
+  lobe.style.transform = btn.classList.contains("active") ? "translateX(0px)" : "translateX(-14px)";
+}
+
+function snapLobeToActive() {
+  const lobe = document.getElementById("dock-lobe");
+  const activeBtn = document.querySelector("#sidebar-cats .dock-btn.active");
+  if (!lobe || !activeBtn) return;
+  lobe.style.top = (activeBtn.offsetTop - 6) + "px";
+  lobe.style.transform = "translateX(0px)";
+}
+
+function selectGroup(gIdx) {
+  activeMode = "FORM"; activeGroupIdx = gIdx;
+  document.getElementById("form-view").style.display = "grid";
+  document.getElementById("history-view").style.display = "none";
+  renderSidebar();
+
+  const grp = EXAM_GROUPS[gIdx];
+  const tabBox = document.getElementById("sub-tabs-box");
+  if (grp.items.length > 1) {
+    tabBox.style.display = "flex";
+    tabBox.innerHTML = grp.items.map((it, idx) => `<button class="view-tab ${idx === 0 ? 'active' : ''}" onclick="selectSubItem(${gIdx}, ${idx}, this)">${it.short}</button>`).join('');
+  } else {
+    tabBox.style.display = "none"; tabBox.innerHTML = "";
+  }
+  selectSubItem(gIdx, 0, tabBox.querySelector('.view-tab'));
+}
+
+function selectSubItem(gIdx, itemIdx, btn) {
+  if (btn) { document.querySelectorAll('.view-tab').forEach(b => b.classList.remove('active')); btn.classList.add('active'); }
+  const matchPrefix = EXAM_GROUPS[gIdx].items[itemIdx].match;
+  activeExamObj = db.examTypes.find(e => e.name.startsWith(matchPrefix)) || db.examTypes[0];
+  if (activeExamObj) {
+    const cleanName = activeExamObj.name.replace(/^\d+\.\s*/, "");
+    document.getElementById("folder-title-text").innerText = cleanName + (activeExamObj.htmlData || activeExamObj.docxBase64 ? "" : " (Chưa có mẫu)");
+    if (activeExamObj.defaultContent) document.getElementById("in-noidung").value = activeExamObj.defaultContent;
+  }
+  updatePreview();
+}
+
+async function openHistoryView() {
+  activeMode = "HISTORY";
+  document.getElementById("form-view").style.display = "none";
+  document.getElementById("history-view").style.display = "block";
+  document.getElementById("folder-title-text").innerText = "Danh sách hồ sơ đã lưu";
+  renderSidebar();
+  document.getElementById("history-list").innerHTML = "<small>Đang đồng bộ dữ liệu từ GitHub...</small>";
+  await loadFromGitHub();
+  renderHistoryList();
+}
+
+function getFormData(isPreview = false) {
+  const ngayLapStr = document.getElementById("in-ngaylap").value;
+  const match = ngayLapStr.match(/ngày\s*(\d+)\s*tháng\s*(\d+)\s*năm\s*(\d+)/i);
+  const ph = (val) => isPreview ? (val || "...") : val;
+  return {
+    ma_so: ph(document.getElementById("in-maso").value), ngay_lap: ngayLapStr,
+    ngay: match ? match[1] : "", thang: match ? match[2] : "", nam: match ? match[3] : "",
+    ho_ten: ph(document.getElementById("in-hoten").value), dia_chi: ph(document.getElementById("in-diachi").value),
+    sdt: ph(document.getElementById("in-sdt").value), noi_dung: ph(document.getElementById("in-noidung").value),
+    tg_nhan: ph(document.getElementById("in-tgnhan").value), tg_kham: ph(document.getElementById("in-tgkham").value),
+    tg_tra: ph(document.getElementById("in-tgtra").value), dia_chi_kham: ph(document.getElementById("in-dckham").value),
+    nguoi_nop: ph(document.getElementById("in-nguoinop").value), nguoi_nhan: ph(document.getElementById("in-nguoinhan").value)
+  };
+}
+
+function applyPSStyleToTinyMCE(ps) {
+  currentPS = ps || { size: "A4", orient: "portrait", top: 15, bottom: 15, left: 20, right: 15 };
+  document.getElementById("ps-badge").innerText = `${currentPS.size} • ${currentPS.orient === 'landscape' ? 'Ngang' : 'Dọc'} (${currentPS.top}/${currentPS.bottom}/${currentPS.left}/${currentPS.right}mm)`;
+  const ed = tinymce.get('rec-tinymce');
+  if (ed && ed.getBody()) {
+    ed.getBody().style.fontFamily = '"Times New Roman", Times, serif';
+    ed.getBody().style.fontSize = '14pt';
+    ed.getBody().style.padding = `${currentPS.top}mm ${currentPS.right}mm ${currentPS.bottom}mm ${currentPS.left}mm`;
+  }
+}
 
 function switchEditorTab(tabName) {
   activeEditorTab = tabName;
