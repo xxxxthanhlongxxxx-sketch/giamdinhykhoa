@@ -276,9 +276,10 @@ function showTab(type, btn) {
     document.getElementById('header-title').innerText = "Quản lý Hồ sơ mẫu (TinyMCE & M.Word)";
     document.getElementById('header-sub').innerText = "2 mẫu dùng chung ở ngoài và 11 thẻ loại hình giám định (mỗi loại 4 biểu mẫu)";
 
-    // 2 DÒNG MẪU DÙNG CHUNG ĐỂ RIÊNG Ở NGOÀI
+      // 2 DÒNG MẪU DÙNG CHUNG ĐỂ RIÊNG Ở NGOÀI
     const globalHtml = GLOBAL_DOCS.map(gd => {
       const dObj = getDocObj('global', -1, gd.key);
+      const hasAny = !!(dObj.htmlData || dObj.docxBase64);
       return `
         <div class="soft-card" style="border-left: 4px solid #0284c7;">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
@@ -292,6 +293,7 @@ function showTab(type, btn) {
               <input type="file" accept=".docx" style="display:none;" onchange="uploadNewWord('global', -1, '${gd.key}', this)">
             </label>
             ${dObj.docxBase64 ? `<button class="soft-btn" style="color:#7c3aed;" onclick="openWordPreview('global', -1, '${gd.key}')">👁️ Xem & Sửa Word</button>` : ''}
+            ${hasAny ? `<button class="soft-btn" style="color:#dc2626;" onclick="deleteDocTemplate('global', -1, '${gd.key}')">🗑️ Xóa mẫu</button>` : ''}
           </div>
         </div>`;
     }).join('');
@@ -305,6 +307,7 @@ function showTab(type, btn) {
 
       const subRows = SUB_DOC_TYPES.map(st => {
         const dObj = getDocObj('exam', i, st.key);
+        const hasAny = !!(dObj.htmlData || dObj.docxBase64);
         return `
           <div class="sub-doc-row">
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
@@ -318,6 +321,7 @@ function showTab(type, btn) {
                 <input type="file" accept=".docx" style="display:none;" onchange="uploadNewWord('exam', ${i}, '${st.key}', this)">
               </label>
               ${dObj.docxBase64 ? `<button class="soft-btn" style="color:#7c3aed;" onclick="openWordPreview('exam', ${i}, '${st.key}')">👁️ Xem & Sửa Word</button>` : ''}
+              ${hasAny ? `<button class="soft-btn" style="color:#dc2626;" onclick="deleteDocTemplate('exam', ${i}, '${st.key}')">🗑️ Xóa mẫu</button>` : ''}
             </div>
           </div>`;
       }).join('');
@@ -342,6 +346,7 @@ function showTab(type, btn) {
     ab.innerHTML = `${globalHtml}${examCardsHtml}`;
   }
 }
+
 function getDocTitle(scope, examIdx, docKey) {
   if (scope === 'global') {
     const g = GLOBAL_DOCS.find(x => x.key === docKey);
@@ -511,6 +516,35 @@ async function saveEditedWordPreview() {
 
   await saveWithWaterModal();
   document.getElementById('docx-view-modal').style.display = 'none';
+  refreshKeepOpenState();
+}
+async function deleteDocTemplate(scope, examIdx, docKey) {
+  const title = getDocTitle(scope, examIdx, docKey);
+  if (!confirm(`Bạn có chắc chắn muốn xóa toàn bộ mẫu (cả Word và TinyMCE) của mục:\n"${title}"?`)) return;
+
+  document.getElementById("water-modal").style.display = "flex";
+  setWaterProgress(10);
+
+  const dObj = getDocObj(scope, examIdx, docKey);
+  delete dObj.htmlData;
+  delete dObj.docxBase64;
+  delete dObj.pageSetup;
+  dObj.htmlData = "";
+  dObj.docxBase64 = "";
+  dObj.pageSetup = null;
+
+  // Xóa sạch luôn cả dữ liệu tương thích cũ nếu có
+  if (scope === 'global' && docKey === 'rut') {
+    delete db.rutHoSoHtml;
+    delete db.rutHoSoDocx;
+    delete db.rutHoSoPS;
+  } else if (scope === 'exam' && docKey === 'tiepnhan') {
+    delete db.examTypes[examIdx].htmlData;
+    delete db.examTypes[examIdx].docxBase64;
+    delete db.examTypes[examIdx].pageSetup;
+  }
+
+  await saveWithWaterModal();
   refreshKeepOpenState();
 }
 
