@@ -342,6 +342,7 @@ function uploadWordDocx(target, input) {
     else db.examTypes[target].docxBase64 = b64;
     if (typeof saveDBWithProgress === "function") await saveDBWithProgress((pct) => setWaterProgress(pct));
     else { await saveDB(); setWaterProgress(100); }
+    input.value = ""; /* Xóa bộ nhớ chọn file để lần sau tải đè lại được ngay */
     showTab('e', document.querySelectorAll('.nav-item')[1]);
   };
   reader.readAsDataURL(file);
