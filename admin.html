@@ -7,30 +7,6 @@
   <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/docx-preview@0.1.20/dist/docx-preview.min.js"></script>
   <style>
-        /* Hộp thoại vòng tròn nước dâng % */
-    .water-circle {
-      position: relative; width: 140px; height: 140px; margin: 0 auto;
-      border-radius: 50%; border: 4px solid #0284c7; background: #e0f2fe;
-      overflow: hidden; box-shadow: 0 8px 20px rgba(2, 132, 199, 0.25);
-    }
-    .water-wave {
-      position: absolute; left: -50%; width: 200%; height: 200%;
-      top: 100%; /* Bắt đầu ở đáy 0% */
-      background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
-      border-radius: 42%;
-      animation: spinWave 3.5s linear infinite;
-      transition: top 0.35s ease-out;
-    }
-    @keyframes spinWave {
-      0% { transform: rotate(0deg); }
-      100% { transform: rotate(360deg); }
-    }
-    .water-pct {
-      position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
-      font-size: 28px; font-weight: 800; color: #0f172a; z-index: 2;
-      text-shadow: 0 0 8px rgba(255, 255, 255, 0.9);
-    }
-
     :root {
       --bg-main: #ebeff3; --bg-card: #f2f5f8;
       --shadow-light: #ffffff; --shadow-dark: #ccd3dc;
@@ -44,7 +20,7 @@
       width: 100%; min-height: calc(100vh - 32px);
       background: var(--bg-card); border-radius: 24px;
       box-shadow: 10px 10px 24px var(--shadow-dark), -10px -10px 24px var(--shadow-light);
-      display: grid; grid-template-columns: 210px 1fr; overflow: hidden;
+      display: grid; grid-template-columns: 205px 1fr; overflow: hidden;
     }
     @media (max-width: 850px) { .dashboard-shell { grid-template-columns: 1fr; } }
 
@@ -70,22 +46,25 @@
       background: var(--bg-card); border-radius: 18px; padding: 16px; margin-bottom: 14px;
       box-shadow: 6px 6px 12px var(--shadow-dark), -6px -6px 12px var(--shadow-light);
     }
-    label { display: block; font-size: 12px; font-weight: 700; margin-top: 8px; color: var(--text-muted); }
+    .sub-doc-row {
+      padding: 12px 14px; margin-top: 10px; border-radius: 12px;
+      background: rgba(255, 255, 255, 0.72); border: 1px solid rgba(0,0,0,0.06);
+    }
+    label.field-lbl { display: block; font-size: 12px; font-weight: 700; margin-top: 8px; color: var(--text-muted); }
     input, select {
       width: 100%; padding: 9px 12px; margin-top: 4px; border: none; border-radius: 10px;
       background: var(--bg-card); color: var(--text-dark); font-size: 14px; outline: none;
       box-shadow: inset 3px 3px 7px var(--shadow-dark), inset -3px -3px 7px var(--shadow-light);
     }
     .soft-btn {
-      padding: 9px 14px; margin-top: 8px; border: none; border-radius: 12px; background: var(--bg-card);
-      font-weight: 700; font-size: 13px; cursor: pointer;
+      padding: 8px 12px; margin-top: 6px; border: none; border-radius: 11px; background: var(--bg-card);
+      font-weight: 700; font-size: 12.5px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
       box-shadow: 4px 4px 8px var(--shadow-dark), -4px -4px 8px var(--shadow-light);
     }
     .soft-btn:active { box-shadow: inset 3px 3px 6px var(--shadow-dark), inset -3px -3px 6px var(--shadow-light); }
-    .badge-ok { background: #dcfce7; color: #166534; padding: 4px 10px; border-radius: 10px; font-size: 12px; font-weight: 700; }
-    .badge-no { background: #fee2e2; color: #991b1b; padding: 4px 10px; border-radius: 10px; font-size: 12px; font-weight: 700; }
+    .badge-ok { background: #dcfce7; color: #166534; padding: 3px 9px; border-radius: 8px; font-size: 11.5px; font-weight: 700; }
+    .badge-no { background: #fee2e2; color: #991b1b; padding: 3px 9px; border-radius: 8px; font-size: 11.5px; font-weight: 700; }
 
-    /* Thanh thiết lập trang (Page Setup) */
     .page-setup-bar {
       display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
       padding: 10px 14px; margin-bottom: 10px; border-radius: 12px;
@@ -98,18 +77,26 @@
     }
     .ps-item input { width: 54px; text-align: center; }
 
-    /* Khung giấy mô phỏng kích thước thực tế khi đổi Page Setup */
-    .paper-stage {
-      background: #cbd5e1; padding: 16px; border-radius: 12px;
-      max-height: 66vh; overflow: auto; display: flex; justify-content: center;
-    }
-    #paper-sheet-box {
-      background: #fff; box-shadow: 0 8px 25px rgba(0,0,0,0.25);
-      transition: width 0.2s ease;
-    }
-      #paper-sheet-box .tox-tinymce { border: none !important; }
-        /* Đẩy menu thả xuống của TinyMCE nổi lên trên hộp thoại soạn thảo */
+    .paper-stage { background: #cbd5e1; padding: 16px; border-radius: 12px; max-height: 66vh; overflow: auto; display: flex; justify-content: center; }
+    #paper-sheet-box { background: #fff; box-shadow: 0 8px 25px rgba(0,0,0,0.25); transition: width 0.2s ease; }
+    #paper-sheet-box .tox-tinymce { border: none !important; }
     .tox-tinymce-aux { z-index: 20000 !important; }
+
+    .water-circle {
+      position: relative; width: 140px; height: 140px; margin: 0 auto;
+      border-radius: 50%; border: 4px solid #0284c7; background: #e0f2fe;
+      overflow: hidden; box-shadow: 0 8px 20px rgba(2, 132, 199, 0.25);
+    }
+    .water-wave {
+      position: absolute; left: -50%; width: 200%; height: 200%; top: 100%;
+      background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+      border-radius: 42%; animation: spinWave 3.5s linear infinite; transition: top 0.35s ease-out;
+    }
+    @keyframes spinWave { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    .water-pct {
+      position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+      font-size: 28px; font-weight: 800; color: #0f172a; z-index: 2; text-shadow: 0 0 8px rgba(255,255,255,0.9);
+    }
   </style>
 </head>
 <body>
@@ -124,7 +111,7 @@
     <div class="top-header">
       <div>
         <h1 id="header-title" style="margin:0; font-size:22px;">Quản lý Tài khoản</h1>
-        <p id="header-sub" style="margin:4px 0 0; font-size:13px; color:var(--text-muted);">Phân quyền cán bộ hệ thống</p>
+        <p id="header-sub" style="margin:4px 0 0; font-size:13px; color:var(--text-muted);">Phân nhóm cán bộ theo bộ phận</p>
       </div>
       <div class="user-pill">
         <div class="user-avatar">AD</div>
@@ -136,66 +123,38 @@
   </div>
 </div>
 
-<!-- HỘP THOẠI SOẠN THẢO JODIT EDITOR + PAGE SETUP -->
+<!-- 1. HỘP THOẠI SOẠN THẢO TINYMCE + PAGE SETUP -->
 <div id="ce-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.65); z-index:1000; padding:12px; overflow:auto;">
   <div style="max-width:1040px; margin:0 auto; background:#f2f5f8; border-radius:18px; padding:16px; box-shadow:0 20px 50px rgba(0,0,0,0.4);">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
       <strong id="ce-modal-title" style="color:#0284c7; font-size:16px;">📝 Soạn thảo mẫu văn bản</strong>
       <div style="display:flex; gap:8px;">
-        <button class="soft-btn" style="margin:0; color:#15803d;" onclick="saveJoditTemplate()">💾 Lưu mẫu & Thiết lập trang</button>
-        <button class="soft-btn" style="margin:0; color:#dc2626;" onclick="closeJoditModal()">✖️ Đóng</button>
+        <button class="soft-btn" style="margin:0; color:#15803d;" onclick="saveTinyMCETemplate()">💾 Lưu mẫu & Thiết lập trang</button>
+        <button class="soft-btn" style="margin:0; color:#dc2626;" onclick="document.getElementById('ce-modal').style.display='none'">✖️ Đóng</button>
       </div>
     </div>
 
-    <!-- THANH PAGE SETUP (KHỔ GIẤY, HƯỚNG GIẤY, 4 LỀ MM) -->
     <div class="page-setup-bar">
       <span style="color:#0284c7;">📐 Page Setup:</span>
-      <div class="ps-item">
-        <span>Khổ giấy:</span>
-        <select id="ps-size" onchange="applyPageSetupToEditor()">
-          <option value="A4">A4 (210×297mm)</option>
-          <option value="A5">A5 (148×210mm)</option>
-        </select>
-      </div>
-      <div class="ps-item">
-        <span>Hướng:</span>
-        <select id="ps-orient" onchange="applyPageSetupToEditor()">
-          <option value="portrait">Dọc</option>
-          <option value="landscape">Ngang</option>
-        </select>
-      </div>
+      <div class="ps-item"><span>Khổ giấy:</span><select id="ps-size" onchange="applyPageSetupToEditor()"><option value="A4">A4 (210×297mm)</option><option value="A5">A5 (148×210mm)</option></select></div>
+      <div class="ps-item"><span>Hướng:</span><select id="ps-orient" onchange="applyPageSetupToEditor()"><option value="portrait">Dọc</option><option value="landscape">Ngang</option></select></div>
       <div class="ps-item"><span>Trên (mm):</span><input type="number" id="ps-top" value="15" oninput="applyPageSetupToEditor()"></div>
       <div class="ps-item"><span>Dưới (mm):</span><input type="number" id="ps-bottom" value="15" oninput="applyPageSetupToEditor()"></div>
       <div class="ps-item"><span>Trái (mm):</span><input type="number" id="ps-left" value="20" oninput="applyPageSetupToEditor()"></div>
       <div class="ps-item"><span>Phải (mm):</span><input type="number" id="ps-right" value="15" oninput="applyPageSetupToEditor()"></div>
     </div>
 
-    <!-- KHUNG GIẤY SOẠN THẢO JODIT -->
-    <div class="paper-stage">
-      <div id="paper-sheet-box">
-        <textarea id="jodit-area"></textarea>
-      </div>
-    </div>
+    <div class="paper-stage"><div id="paper-sheet-box"><textarea id="tinymce-area"></textarea></div></div>
   </div>
 </div>
-  <!-- HỘP THOẠI VÒNG TRÒN SÓNG NƯỚC DÂNG % -->
-<div id="water-modal" onclick="closeWaterModalIfDone()" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.55); z-index:10000; align-items:center; justify-content:center; padding:16px; backdrop-filter:blur(4px);">
-  <div style="width:100%; max-width:340px; background:#f2f5f8; border-radius:24px; padding:28px 20px; text-align:center; box-shadow:0 18px 40px rgba(0,0,0,0.35);">
-    <div class="water-circle">
-      <div class="water-wave" id="water-wave-fill"></div>
-      <div class="water-pct" id="water-pct-text">0%</div>
-    </div>
-    <h3 id="water-status-label" style="margin:18px 0 4px; font-size:18px; color:#0284c7;">Đang lưu mẫu...</h3>
-    <p id="water-hint-label" style="margin:0; font-size:12.5px; color:#64748b;">Vui lòng chờ trong giây lát</p>
-  </div>
-</div>
-<!-- KHUNG XEM LẠI & SỬA TRỰC TIẾP FILE WORD (.DOCX) ĐÃ TẢI LÊN -->
-<div id="docx-view-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.65); z-index:9999; padding:14px; overflow:auto;">
+
+<!-- 2. HỘP THOẠI XEM & SỬA TRỰC TIẾP FILE WORD (.DOCX) -->
+<div id="docx-view-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.65); z-index:1100; padding:14px; overflow:auto;">
   <div style="max-width:880px; margin:0 auto; background:#f2f5f8; border-radius:18px; padding:16px; box-shadow:0 20px 50px rgba(0,0,0,0.4);">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
       <div>
         <strong id="docx-modal-title" style="color:#0284c7; font-size:16px;">📄 Xem & Sửa trực tiếp mẫu Word</strong>
-        <div style="font-size:12px; color:#15803d; font-weight:600;">✏️ Bấm chuột thẳng vào chữ bên dưới để gõ sửa trực tiếp</div>
+        <div style="font-size:12px; color:#15803d; font-weight:600;">✏️ Bấm chuột thẳng vào chữ bên dưới để sửa trực tiếp</div>
       </div>
       <div style="display:flex; gap:8px;">
         <button class="soft-btn" style="margin:0; color:#15803d;" onclick="saveEditedWordPreview()">💾 Lưu nội dung vừa sửa</button>
@@ -206,15 +165,69 @@
   </div>
 </div>
 
+<!-- 3. HỘP THOẠI VÒNG TRÒN SÓNG NƯỚC DÂNG % -->
+<div id="water-modal" onclick="closeWaterModalIfDone()" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.55); z-index:10000; align-items:center; justify-content:center; padding:16px; backdrop-filter:blur(4px);">
+  <div style="width:100%; max-width:340px; background:#f2f5f8; border-radius:24px; padding:28px 20px; text-align:center; box-shadow:0 18px 40px rgba(0,0,0,0.35);">
+    <div class="water-circle"><div class="water-wave" id="water-wave-fill"></div><div class="water-pct" id="water-pct-text">0%</div></div>
+    <h3 id="water-status-label" style="margin:18px 0 4px; font-size:18px; color:#0284c7;">Đang lưu...</h3>
+    <p id="water-hint-label" style="margin:0; font-size:12.5px; color:#64748b;">Vui lòng chờ trong giây lát</p>
+  </div>
+</div>
 <script src="db.js"></script>
 <script>
 const user = checkAuth("ADMIN");
 if (user) document.getElementById("uname").innerText = user.n;
 
-let tinymceReady = false;
-let editingTarget = null;
+// 4 loại biểu mẫu bên trong mỗi loại hình giám định
+const SUB_DOC_TYPES = [
+  { key: "tiepnhan", label: "1. Phiếu tiếp nhận" },
+  { key: "hoichan", label: "2. Biên bản hội chẩn chuyên môn" },
+  { key: "hoidong", label: "3. Biên bản họp hội đồng" },
+  { key: "giamdinh", label: "4. Biên bản giám định y khoa" }
+];
 
-window.onload = async () => { await loadFromGitHub(); showTab('u', document.querySelector('.nav-item')); };
+// 2 biểu mẫu dùng chung nằm riêng ở ngoài
+const GLOBAL_DOCS = [
+  { key: "rut", label: "📄 MẪU ĐƠN XIN RÚT HỒ SƠ" },
+  { key: "denghi", label: "📄 MẪU PHIẾU ĐỀ NGHỊ" }
+];
+
+let currentEditRef = null; // { scope: 'global'|'exam', examIdx, docKey, title }
+
+window.onload = async () => {
+  await loadFromGitHub();
+  showTab('u', document.querySelector('.nav-item'));
+};
+
+function getDocObj(scope, examIdx, docKey) {
+  if (scope === 'global') {
+    if (!db.globalDocs) db.globalDocs = {};
+    // Tương thích dữ liệu cũ của Đơn xin rút hồ sơ
+    if (docKey === 'rut' && !db.globalDocs.rut && (db.rutHoSoHtml || db.rutHoSoDocx)) {
+      db.globalDocs.rut = { htmlData: db.rutHoSoHtml || "", docxBase64: db.rutHoSoDocx || "", pageSetup: db.rutHoSoPS || null };
+    }
+    if (!db.globalDocs[docKey]) db.globalDocs[docKey] = { htmlData: "", docxBase64: "", pageSetup: null };
+    return db.globalDocs[docKey];
+  } else {
+    const ex = db.examTypes[examIdx];
+    if (!ex.docs) ex.docs = {};
+    // Tương thích dữ liệu cũ của Phiếu tiếp nhận
+    if (docKey === 'tiepnhan' && !ex.docs.tiepnhan && (ex.htmlData || ex.docxBase64)) {
+      ex.docs.tiepnhan = { htmlData: ex.htmlData || "", docxBase64: ex.docxBase64 || "", pageSetup: ex.pageSetup || null };
+    }
+    if (!ex.docs[docKey]) ex.docs[docKey] = { htmlData: "", docxBase64: "", pageSetup: null };
+    return ex.docs[docKey];
+  }
+}
+
+function renderStatusBadge(docObj) {
+  const hasT = !!docObj.htmlData;
+  const hasW = !!docObj.docxBase64;
+  if (hasT && hasW) return `<span class="badge-ok">✅ Đã lưu file mẫu (TinyMCE, Word)</span>`;
+  if (hasT) return `<span class="badge-ok">✅ Đã lưu file mẫu (TinyMCE)</span>`;
+  if (hasW) return `<span class="badge-ok">✅ Đã lưu file mẫu (Word)</span>`;
+  return `<span class="badge-no">⚠️ Chưa có file mẫu</span>`;
+}
 
 function showTab(type, btn) {
   document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
@@ -224,44 +237,24 @@ function showTab(type, btn) {
   if (type === 'u') {
     document.getElementById('header-title').innerText = "Quản lý Tài khoản";
     document.getElementById('header-sub').innerText = "Phân nhóm cán bộ theo từng bộ phận nghiệp vụ";
-
     const roleGroups = [
       { code: "RECEPTION", title: "1. Bộ phận Tiếp đón", icon: "📋" },
       { code: "CREATOR", title: "2. Bộ phận Chuẩn bị biên bản", icon: "✍️" },
       { code: "REVIEWER", title: "3. Bộ phận Kiểm tra", icon: "🔍" },
       { code: "ADMIN", title: "4. Quản trị viên (Admin)", icon: "⚙️" }
     ];
-
     let groupedHtml = roleGroups.map(grp => {
-      const members = db.users
-        .map((u, idx) => ({ u, idx }))
-        .filter(item => item.u.r === grp.code);
-
-      const rows = members.length
-        ? members.map(({ u, idx }) => `
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; padding:10px 12px; margin-top:8px; border-radius:12px; background:rgba(255,255,255,0.65);">
-              <div>
-                <strong style="font-size:14.5px; color:#0284c7;">${u.n}</strong>
-                <span style="font-size:13px; color:#64748b;"> • Tài khoản: <b>${u.u}</b></span>
-              </div>
-              <div style="display:flex; gap:6px;">
-                <button class="soft-btn" style="margin:0; padding:6px 10px; color:#0284c7;" onclick="editUser(${idx})">✏️ Sửa</button>
-                <button class="soft-btn" style="margin:0; padding:6px 10px; color:#d97706;" onclick="resetPass(${idx})">🔑 Reset MK</button>
-                ${u.u !== 'admin' ? `<button class="soft-btn" style="margin:0; padding:6px 10px; color:#dc2626;" onclick="deleteUser(${idx})">🗑️ Xóa</button>` : ''}
-              </div>
-            </div>`).join('')
-        : `<div style="font-size:13px; color:#94a3b8; margin-top:8px; font-style:italic;">Chưa có tài khoản nào trong bộ phận này.</div>`;
-
-      return `
-        <details class="soft-card" open>
-          <summary style="cursor:pointer; font-weight:800; font-size:15px; color:#1e293b; display:flex; justify-content:space-between; align-items:center; list-style:none;">
-            <span>${grp.icon} ${grp.title}</span>
-            <span class="badge-ok">${members.length} tài khoản</span>
-          </summary>
-          <div style="margin-top:8px; border-top:1px solid rgba(0,0,0,0.06); padding-top:4px;">
-            ${rows}
+      const members = db.users.map((u, idx) => ({ u, idx })).filter(x => x.u.r === grp.code);
+      const rows = members.length ? members.map(({ u, idx }) => `
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; padding:10px 12px; margin-top:8px; border-radius:12px; background:rgba(255,255,255,0.65);">
+          <div><strong style="font-size:14.5px; color:#0284c7;">${u.n}</strong><span style="font-size:13px; color:#64748b;"> • Tài khoản: <b>${u.u}</b></span></div>
+          <div style="display:flex; gap:6px;">
+            <button class="soft-btn" style="margin:0; color:#0284c7;" onclick="editUser(${idx})">✏️ Sửa</button>
+            <button class="soft-btn" style="margin:0; color:#d97706;" onclick="resetPass(${idx})">🔑 Reset MK</button>
+            ${u.u !== 'admin' ? `<button class="soft-btn" style="margin:0; color:#dc2626;" onclick="deleteUser(${idx})">🗑️ Xóa</button>` : ''}
           </div>
-        </details>`;
+        </div>`).join('') : `<div style="font-size:13px; color:#94a3b8; margin-top:8px; font-style:italic;">Chưa có tài khoản nào.</div>`;
+      return `<details class="soft-card" open><summary style="cursor:pointer; font-weight:800; font-size:15px; display:flex; justify-content:space-between; align-items:center; list-style:none;"><span>${grp.icon} ${grp.title}</span><span class="badge-ok">${members.length} tài khoản</span></summary><div style="margin-top:8px; border-top:1px solid rgba(0,0,0,0.06); padding-top:4px;">${rows}</div></details>`;
     }).join('');
 
     ab.innerHTML = `
@@ -269,147 +262,105 @@ function showTab(type, btn) {
         <h3 id="u-form-title" style="margin-top:0; color:#0284c7;">➕ Thêm Tài Khoản Mới</h3>
         <input type="hidden" id="u-edit-idx" value="-1">
         <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px;">
-          <div><label>Họ và tên:</label><input id="au-n" placeholder="VD: Trần Thị B"></div>
-          <div><label>Tên đăng nhập:</label><input id="au-u" placeholder="VD: tranthib"></div>
-          <div><label>Mật khẩu:</label><input id="au-p" type="text" value="123"></div>
-          <div>
-            <label>Vai trò bộ phận:</label>
-            <select id="au-r">
-              <option value="RECEPTION">1. Tiếp đón</option>
-              <option value="CREATOR">2. Chuẩn bị biên bản</option>
-              <option value="REVIEWER">3. Kiểm tra</option>
-              <option value="ADMIN">4. Quản trị viên (Admin)</option>
-            </select>
-          </div>
+          <div><label class="field-lbl">Họ và tên:</label><input id="au-n" placeholder="VD: Trần Thị B"></div>
+          <div><label class="field-lbl">Tên đăng nhập:</label><input id="au-u" placeholder="VD: tranthib"></div>
+          <div><label class="field-lbl">Mật khẩu:</label><input id="au-p" type="text" value="123"></div>
+          <div><label class="field-lbl">Vai trò bộ phận:</label><select id="au-r"><option value="RECEPTION">1. Tiếp đón</option><option value="CREATOR">2. Chuẩn bị biên bản</option><option value="REVIEWER">3. Kiểm tra</option><option value="ADMIN">4. Quản trị viên (Admin)</option></select></div>
         </div>
-        <div style="display:flex; gap:10px; margin-top:6px;">
+        <div style="display:flex; gap:10px; margin-top:8px;">
           <button class="soft-btn" style="color:#15803d;" onclick="saveUser()">💾 Lưu Tài Khoản</button>
           <button class="soft-btn" style="color:#64748b;" onclick="cancelEditUser()">Làm mới</button>
         </div>
       </div>${groupedHtml}`;
-    } else {
+  } else {
     document.getElementById('header-title').innerText = "Quản lý Hồ sơ mẫu (TinyMCE & M.Word)";
-    document.getElementById('header-sub').innerText = "Quản lý song song mẫu soạn thảo trực tiếp TinyMCE và file Microsoft Word (.docx)";
+    document.getElementById('header-sub').innerText = "2 mẫu dùng chung ở ngoài và 11 thẻ loại hình giám định (mỗi loại 4 biểu mẫu)";
 
-    const getBadgeHtml = (hasTinymce, hasWord) => {
-      if (hasTinymce && hasWord) return `<span class="badge-ok">✅ Đã lưu file mẫu (TinyMCE, Word)</span>`;
-      if (hasTinymce) return `<span class="badge-ok">✅ Đã lưu file mẫu (TinyMCE)</span>`;
-      if (hasWord) return `<span class="badge-ok">✅ Đã lưu file mẫu (Word)</span>`;
-      return `<span class="badge-no">⚠️ Chưa có file mẫu</span>`;
-    };
+    // 2 DÒNG MẪU DÙNG CHUNG ĐỂ RIÊNG Ở NGOÀI
+    const globalHtml = GLOBAL_DOCS.map(gd => {
+      const dObj = getDocObj('global', -1, gd.key);
+      return `
+        <div class="soft-card" style="border-left: 4px solid #0284c7;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <b style="color:#dc2626; font-size:15px;">${gd.label}</b>
+            ${renderStatusBadge(dObj)}
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:8px;">
+            <button class="soft-btn" style="color:#0284c7;" onclick="openTinyMCEModal('global', -1, '${gd.key}')">📝 Soạn TinyMCE & Page Setup</button>
+            <label class="soft-btn" style="color:#15803d;">
+              📤 Tải lên Word (.docx)
+              <input type="file" accept=".docx" style="display:none;" onchange="uploadNewWord('global', -1, '${gd.key}', this)">
+            </label>
+            ${dObj.docxBase64 ? `<button class="soft-btn" style="color:#7c3aed;" onclick="openWordPreview('global', -1, '${gd.key}')">👁️ Xem & Sửa Word</button>` : ''}
+          </div>
+        </div>`;
+    }).join('');
 
-    let list = db.examTypes.map((e, i) => `
-      <div class="soft-card">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-          <b>${e.name}</b>
-          ${getBadgeHtml(!!e.htmlData, !!e.docxBase64)}
-        </div>
-        <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; align-items:center;">
-          <button class="soft-btn" style="margin:0; color:#0284c7;" onclick="openJoditModal(${i})">📝 Soạn TinyMCE & Page Setup</button>
-          <label class="soft-btn" style="margin:0; color:#15803d; display:inline-block;">
-            📤 Tải lên file Word (.docx)
-            <input type="file" accept=".docx" style="display:none;" onchange="uploadWordDocx(${i}, this)">
-          </label>
-          ${e.docxBase64 ? `<button class="soft-btn" style="margin:0; color:#7c3aed;" onclick="previewWordDocx(${i})">👁️ Xem lại mẫu Word</button>` : ''}
-        </div>
-        <input id="def-${i}" style="margin-top:10px;" value="${e.defaultContent || ''}" placeholder="Nội dung yêu cầu giải quyết mặc định...">
-        <button class="soft-btn" style="color:#0284c7;" onclick="updateContent(${i})">💾 Lưu nội dung mặc định</button>
-      </div>`).join('');
+    // 11 THẺ LOẠI HÌNH GIÁM ĐỊNH (MỖI THẺ CÓ THỂ THU GỌN, BÊN TRONG CÓ 4 BIỂU MẪU)
+    const examCardsHtml = db.examTypes.map((e, i) => {
+      const countReady = SUB_DOC_TYPES.filter(st => {
+        const o = getDocObj('exam', i, st.key);
+        return o.htmlData || o.docxBase64;
+      }).length;
 
-    ab.innerHTML = `
-      <div class="soft-card" style="background:#fffbeb; font-size:13px;">
-        💡 <b>Từ khóa tự động điền (Dùng chung cho cả TinyMCE & file Word):</b> <b>{ma_so}</b>, <b>{ngay_lap}</b>, <b>{ho_ten}</b>, <b>{dia_chi}</b>, <b>{sdt}</b>, <b>{noi_dung}</b>, <b>{tg_nhan}</b>, <b>{tg_kham}</b>, <b>{tg_tra}</b>, <b>{dia_chi_kham}</b>, <b>{nguoi_nop}</b>, <b>{nguoi_nhan}</b>.
-      </div>
-      <div class="soft-card" style="border: 1.5px solid #0284c7;">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-          <b style="color:#dc2626; font-size:15px;">📄 MẪU ĐƠN XIN RÚT HỒ SƠ</b>
-          ${getBadgeHtml(!!db.rutHoSoHtml, !!db.rutHoSoDocx)}
-        </div>
-        <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:8px;">
-          <button class="soft-btn" style="margin:0; color:#0284c7;" onclick="openJoditModal('rut')">📝 Soạn TinyMCE & Page Setup</button>
-          <label class="soft-btn" style="margin:0; color:#15803d; display:inline-block;">
-            📤 Tải lên file Word (.docx)
-            <input type="file" accept=".docx" style="display:none;" onchange="uploadWordDocx('rut', this)">
-          </label>
-          ${db.rutHoSoDocx ? `<button class="soft-btn" style="margin:0; color:#7c3aed;" onclick="previewWordDocx('rut')">👁️ Xem lại mẫu Word</button>` : ''}
-        </div>
-      </div>${list}`;
+      const subRows = SUB_DOC_TYPES.map(st => {
+        const dObj = getDocObj('exam', i, st.key);
+        return `
+          <div class="sub-doc-row">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+              <strong style="font-size:13.5px; color:#1e293b;">${st.label}</strong>
+              ${renderStatusBadge(dObj)}
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:6px;">
+              <button class="soft-btn" style="color:#0284c7;" onclick="openTinyMCEModal('exam', ${i}, '${st.key}')">📝 Soạn TinyMCE</button>
+              <label class="soft-btn" style="color:#15803d;">
+                📤 Tải lên Word (.docx)
+                <input type="file" accept=".docx" style="display:none;" onchange="uploadNewWord('exam', ${i}, '${st.key}', this)">
+              </label>
+              ${dObj.docxBase64 ? `<button class="soft-btn" style="color:#7c3aed;" onclick="openWordPreview('exam', ${i}, '${st.key}')">👁️ Xem & Sửa Word</button>` : ''}
+            </div>
+          </div>`;
+      }).join('');
+
+      return `
+        <details class="soft-card">
+          <summary style="cursor:pointer; font-weight:800; font-size:15px; color:#0f172a; display:flex; justify-content:space-between; align-items:center; list-style:none;">
+            <span>📁 ${e.name}</span>
+            <span class="${countReady > 0 ? 'badge-ok' : 'badge-no'}">Đã có ${countReady}/4 mẫu</span>
+          </summary>
+          <div style="margin-top:12px; padding-top:10px; border-top:1px solid rgba(0,0,0,0.08);">
+            <label class="field-lbl">Nội dung yêu cầu giải quyết mặc định (Tiếp đón):</label>
+            <div style="display:flex; gap:8px; align-items:center;">
+              <input id="def-${i}" value="${e.defaultContent || ''}" placeholder="Nhập nội dung mặc định...">
+              <button class="soft-btn" style="margin-top:4px; color:#0284c7; flex-shrink:0;" onclick="updateContent(${i})">💾 Lưu</button>
+            </div>
+            ${subRows}
+          </div>
+        </details>`;
+    }).join('');
+
+    ab.innerHTML = `${globalHtml}${examCardsHtml}`;
   }
 }
-
-function uploadWordDocx(target, input) {
-  const file = input.files[0]; if (!file) return;
-  document.getElementById("water-modal").style.display = "flex";
-  setWaterProgress(5);
-  const reader = new FileReader();
-  reader.onload = async function(e) {
-    const b64 = e.target.result.split(',')[1];
-    if (target === 'rut') db.rutHoSoDocx = b64;
-    else db.examTypes[target].docxBase64 = b64;
-    if (typeof saveDBWithProgress === "function") await saveDBWithProgress((pct) => setWaterProgress(pct));
-    else { await saveDB(); setWaterProgress(100); }
-    input.value = ""; /* Xóa bộ nhớ chọn file để lần sau tải đè lại được ngay */
-    showTab('e', document.querySelectorAll('.nav-item')[1]);
-  };
-  reader.readAsDataURL(file);
-}
-
-let currentWordPreviewTarget = null;
-
-async function previewWordDocx(target) {
-  currentWordPreviewTarget = target;
-  const modal = document.getElementById('docx-view-modal');
-  const bodyEl = document.getElementById('docx-modal-body');
-  const titleEl = document.getElementById('docx-modal-title');
-  const b64 = target === 'rut' ? db.rutHoSoDocx : db.examTypes[target].docxBase64;
-  titleEl.innerText = "📄 Xem & Sửa mẫu Word: " + (target === 'rut' ? "Đơn Xin Rút Hồ Sơ" : db.examTypes[target].name);
-  modal.style.display = "block";
-  bodyEl.innerHTML = "<p style='text-align:center; padding:20px;'>Đang dựng trang Word...</p>";
-  try {
-    const byteChars = atob(b64), byteNums = new Array(byteChars.length);
-    for (let i = 0; i < byteChars.length; i++) byteNums[i] = byteChars.charCodeAt(i);
-    const blob = new Blob([new Uint8Array(byteNums)], { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
-    await window.docx.renderAsync(blob, bodyEl, null, { inWrapper: false, ignoreWidth: false, ignoreHeight: true, breakPages: true, experimental: true });
-  } catch (err) { bodyEl.innerHTML = `<p style="color:red; padding:15px;">⚠️ Lỗi đọc file Word: ${err.message}</p>`; }
-}
-
-async function saveEditedWordPreview() {
-  if (currentWordPreviewTarget === null) return;
-  document.getElementById("water-modal").style.display = "flex";
-  setWaterProgress(10);
-
-  // Lưu nội dung đã chỉnh sửa trực tiếp từ mẫu Word sang bản soạn thảo TinyMCE để đồng bộ sử dụng
-  const editedHtml = document.getElementById('docx-modal-body').innerHTML;
-  if (currentWordPreviewTarget === 'rut') {
-    db.rutHoSoHtml = editedHtml;
-  } else {
-    db.examTypes[currentWordPreviewTarget].htmlData = editedHtml;
+function getDocTitle(scope, examIdx, docKey) {
+  if (scope === 'global') {
+    const g = GLOBAL_DOCS.find(x => x.key === docKey);
+    return g ? g.label.replace(/^📄\s*/, "") : docKey;
   }
-
-  if (typeof saveDBWithProgress === "function") await saveDBWithProgress((pct) => setWaterProgress(pct));
-  else { await saveDB(); setWaterProgress(100); }
-
-  document.getElementById('docx-view-modal').style.display = 'none';
-  showTab('e', document.querySelectorAll('.nav-item')[1]);
+  const st = SUB_DOC_TYPES.find(x => x.key === docKey);
+  return `${db.examTypes[examIdx].name} — ${st ? st.label : docKey}`;
 }
 
-function openJoditModal(target) {
-  editingTarget = target;
+function openTinyMCEModal(scope, examIdx, docKey) {
+  const title = getDocTitle(scope, examIdx, docKey);
+  currentEditRef = { scope, examIdx, docKey, title };
+  const dObj = getDocObj(scope, examIdx, docKey);
+
   document.getElementById('ce-modal').style.display = 'block';
+  document.getElementById('ce-modal-title').innerText = "📝 Soạn TinyMCE: " + title;
 
-  let initialHtml = "<p><b>TRUNG TÂM GIÁM ĐỊNH Y KHOA</b></p><p>Dán nội dung từ Word hoặc nhập mẫu tại đây...</p>";
-  let ps = { size: "A4", orient: "portrait", top: 15, bottom: 15, left: 20, right: 15 };
-
-  if (target === 'rut') {
-    document.getElementById('ce-modal-title').innerText = "📝 Soạn thảo: Đơn Xin Rút Hồ Sơ";
-    if (db.rutHoSoHtml) initialHtml = db.rutHoSoHtml;
-    if (db.rutHoSoPS) ps = db.rutHoSoPS;
-  } else {
-    const item = db.examTypes[target];
-    document.getElementById('ce-modal-title').innerText = "📝 Soạn thảo: " + item.name;
-    if (item.htmlData) initialHtml = item.htmlData;
-    if (item.pageSetup) ps = item.pageSetup;
-  }
+  const initialHtml = dObj.htmlData || "<p><b>TRUNG TÂM GIÁM ĐỊNH Y KHOA</b></p><p>Soạn thảo hoặc dán mẫu tại đây...</p>";
+  const ps = dObj.pageSetup || { size: "A4", orient: "portrait", top: 15, bottom: 15, left: 20, right: 15 };
 
   document.getElementById('ps-size').value = ps.size || "A4";
   document.getElementById('ps-orient').value = ps.orient || "portrait";
@@ -418,20 +369,19 @@ function openJoditModal(target) {
   document.getElementById('ps-left').value = ps.left ?? 20;
   document.getElementById('ps-right').value = ps.right ?? 15;
 
-  if (tinymce.get('jodit-area')) {
-    tinymce.get('jodit-area').setContent(initialHtml);
+  if (tinymce.get('tinymce-area')) {
+    tinymce.get('tinymce-area').setContent(initialHtml);
     applyPageSetupToEditor();
   } else {
     tinymce.init({
-      selector: '#jodit-area',
+      selector: '#tinymce-area',
       height: 540,
       menubar: 'file edit view insert format table',
       plugins: 'lists table wordcount fullscreen print charmap searchreplace',
       toolbar: 'undo redo | fontfamily fontsize | bold italic underline strikethrough | forecolor backcolor | alignleft aligncenter alignright alignjustify | outdent indent | lineheight | table bullist numlist | charmap print',
-      font_family_formats: 'Times New Roman=times new roman,times,serif; Arial=arial,helvetica,sans-serif; Tahoma=tahoma,arial,helvetica,sans-serif',
+      font_family_formats: 'Times New Roman=times new roman,times,serif; Arial=arial,helvetica,sans-serif',
       font_size_formats: '10pt 11pt 12pt 13pt 14pt 15pt 16pt 18pt 20pt 24pt',
-      promotion: false,
-      branding: false,
+      promotion: false, branding: false,
       setup: (editor) => {
         editor.on('init', () => {
           editor.setContent(initialHtml);
@@ -442,7 +392,6 @@ function openJoditModal(target) {
   }
 }
 
-// Cập nhật khổ giấy và 4 lề (mm) trực tiếp vào bên trong trang giấy của TinyMCE
 function applyPageSetupToEditor() {
   const size = document.getElementById('ps-size').value;
   const orient = document.getElementById('ps-orient').value;
@@ -452,19 +401,125 @@ function applyPageSetupToEditor() {
   const r = document.getElementById('ps-right').value || 15;
 
   let widthMm = "210mm";
-  if (size === "A4" && orient === "portrait") widthMm = "210mm";
-  else if (size === "A4" && orient === "landscape") widthMm = "297mm";
+  if (size === "A4" && orient === "landscape") widthMm = "297mm";
   else if (size === "A5" && orient === "portrait") widthMm = "148mm";
-  else if (size === "A5" && orient === "landscape") widthMm = "210mm";
 
   document.getElementById('paper-sheet-box').style.width = widthMm;
-
-  const ed = tinymce.get('jodit-area');
+  const ed = tinymce.get('tinymce-area');
   if (ed && ed.getBody()) {
     ed.getBody().style.fontFamily = '"Times New Roman", Times, serif';
     ed.getBody().style.fontSize = '14pt';
     ed.getBody().style.padding = `${t}mm ${r}mm ${b}mm ${l}mm`;
   }
+}
+
+async function saveTinyMCETemplate() {
+  const ed = tinymce.get('tinymce-area');
+  if (!ed || !currentEditRef) return;
+  document.getElementById("water-modal").style.display = "flex";
+  setWaterProgress(5);
+
+  const dObj = getDocObj(currentEditRef.scope, currentEditRef.examIdx, currentEditRef.docKey);
+  dObj.htmlData = ed.getContent();
+  dObj.pageSetup = {
+    size: document.getElementById('ps-size').value,
+    orient: document.getElementById('ps-orient').value,
+    top: +document.getElementById('ps-top').value,
+    bottom: +document.getElementById('ps-bottom').value,
+    left: +document.getElementById('ps-left').value,
+    right: +document.getElementById('ps-right').value
+  };
+
+  // Đồng bộ ngược lại thuộc tính cũ để trang Tiếp đón đọc được ngay
+  if (currentEditRef.scope === 'global' && currentEditRef.docKey === 'rut') {
+    db.rutHoSoHtml = dObj.htmlData;
+    db.rutHoSoPS = dObj.pageSetup;
+  } else if (currentEditRef.scope === 'exam' && currentEditRef.docKey === 'tiepnhan') {
+    db.examTypes[currentEditRef.examIdx].htmlData = dObj.htmlData;
+    db.examTypes[currentEditRef.examIdx].pageSetup = dObj.pageSetup;
+  }
+
+  await saveWithWaterModal();
+  document.getElementById('ce-modal').style.display = 'none';
+  refreshKeepOpenState();
+}
+
+// TẢI FILE WORD MỚI: XÓA SẠCH FILE CŨ TRƯỚC KHI LƯU FILE MỚI
+function uploadNewWord(scope, examIdx, docKey, input) {
+  const file = input.files[0];
+  if (!file) return;
+  document.getElementById("water-modal").style.display = "flex";
+  setWaterProgress(5);
+
+  const reader = new FileReader();
+  reader.onload = async function(e) {
+    const newBase64 = e.target.result.split(',')[1];
+    const dObj = getDocObj(scope, examIdx, docKey);
+
+    // Xóa triệt để dữ liệu file Word cũ trước khi gán file mới
+    delete dObj.docxBase64;
+    dObj.docxBase64 = newBase64;
+    dObj.updatedAt = Date.now();
+
+    if (scope === 'global' && docKey === 'rut') {
+      delete db.rutHoSoDocx;
+      db.rutHoSoDocx = newBase64;
+    } else if (scope === 'exam' && docKey === 'tiepnhan') {
+      delete db.examTypes[examIdx].docxBase64;
+      db.examTypes[examIdx].docxBase64 = newBase64;
+    }
+
+    await saveWithWaterModal();
+    input.value = ""; // Xóa bộ nhớ chọn file của trình duyệt
+    refreshKeepOpenState();
+  };
+  reader.readAsDataURL(file);
+}
+async function openWordPreview(scope, examIdx, docKey) {
+  const title = getDocTitle(scope, examIdx, docKey);
+  currentEditRef = { scope, examIdx, docKey, title };
+  const dObj = getDocObj(scope, examIdx, docKey);
+
+  const modal = document.getElementById('docx-view-modal');
+  const bodyEl = document.getElementById('docx-modal-body');
+  document.getElementById('docx-modal-title').innerText = "📄 Xem & Sửa Word: " + title;
+  modal.style.display = "block";
+  bodyEl.innerHTML = "<p style='text-align:center; padding:20px;'>Đang dựng file Word mới nhất...</p>";
+
+  try {
+    const byteChars = atob(dObj.docxBase64), byteNums = new Array(byteChars.length);
+    for (let i = 0; i < byteChars.length; i++) byteNums[i] = byteChars.charCodeAt(i);
+    const blob = new Blob([new Uint8Array(byteNums)], { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
+    bodyEl.innerHTML = "";
+    await window.docx.renderAsync(blob, bodyEl, null, { inWrapper: false, ignoreWidth: false, ignoreHeight: true, breakPages: true, experimental: true });
+  } catch (err) {
+    bodyEl.innerHTML = `<p style="color:red; padding:15px;">⚠️ Lỗi đọc file Word: ${err.message}</p>`;
+  }
+}
+
+async function saveEditedWordPreview() {
+  if (!currentEditRef) return;
+  document.getElementById("water-modal").style.display = "flex";
+  setWaterProgress(10);
+
+  const editedHtml = document.getElementById('docx-modal-body').innerHTML;
+  const dObj = getDocObj(currentEditRef.scope, currentEditRef.examIdx, currentEditRef.docKey);
+  dObj.htmlData = editedHtml;
+
+  if (currentEditRef.scope === 'global' && currentEditRef.docKey === 'rut') db.rutHoSoHtml = editedHtml;
+  else if (currentEditRef.scope === 'exam' && currentEditRef.docKey === 'tiepnhan') db.examTypes[currentEditRef.examIdx].htmlData = editedHtml;
+
+  await saveWithWaterModal();
+  document.getElementById('docx-view-modal').style.display = 'none';
+  refreshKeepOpenState();
+}
+
+// Giữ nguyên trạng thái đang mở của các thẻ <details> khi tải lại danh sách
+function refreshKeepOpenState() {
+  const openIndices = [];
+  document.querySelectorAll('#body details').forEach((el, idx) => { if (el.open) openIndices.push(idx); });
+  showTab('e', document.querySelectorAll('.nav-item')[1]);
+  document.querySelectorAll('#body details').forEach((el, idx) => { if (openIndices.includes(idx)) el.open = true; });
 }
 
 let isWaterSaveDone = false;
@@ -487,9 +542,7 @@ function setWaterProgress(pct) {
     label.style.color = "#15803d";
     hint.innerText = "Tự động đóng sau 2 giây...";
     clearTimeout(waterCloseTimer);
-    waterCloseTimer = setTimeout(() => {
-      document.getElementById("water-modal").style.display = "none";
-    }, 2000);
+    waterCloseTimer = setTimeout(() => { document.getElementById("water-modal").style.display = "none"; }, 2000);
   } else {
     isWaterSaveDone = false;
     txt.style.color = "#0f172a";
@@ -501,48 +554,14 @@ function setWaterProgress(pct) {
 
 function closeWaterModalIfDone() {
   if (isWaterSaveDone) {
+    clearTimeout(waterCloseTimer);
     document.getElementById("water-modal").style.display = "none";
   }
 }
 
-async function saveJoditTemplate() {
-  const ed = tinymce.get('jodit-area');
-  if (!ed) return;
-  document.getElementById("water-modal").style.display = "flex";
-  setWaterProgress(5);
-
-  const htmlVal = ed.getContent();
-  const psObj = {
-    size: document.getElementById('ps-size').value,
-    orient: document.getElementById('ps-orient').value,
-    top: +document.getElementById('ps-top').value,
-    bottom: +document.getElementById('ps-bottom').value,
-    left: +document.getElementById('ps-left').value,
-    right: +document.getElementById('ps-right').value
-  };
-
-  if (editingTarget === 'rut') {
-    db.rutHoSoHtml = htmlVal;
-    db.rutHoSoPS = psObj;
-  } else {
-    db.examTypes[editingTarget].htmlData = htmlVal;
-    db.examTypes[editingTarget].pageSetup = psObj;
-  }
-
-  if (typeof saveDBWithProgress === "function") {
-    await saveDBWithProgress((pct) => setWaterProgress(pct));
-  } else {
-    setWaterProgress(50);
-    await saveDB();
-    setWaterProgress(100);
-  }
-
-  closeJoditModal();
-  showTab('e', document.querySelectorAll('.nav-item')[1]);
-}
-
-function closeJoditModal() {
-  document.getElementById('ce-modal').style.display = 'none';
+async function saveWithWaterModal() {
+  if (typeof saveDBWithProgress === "function") await saveDBWithProgress((pct) => setWaterProgress(pct));
+  else { setWaterProgress(50); await saveDB(); setWaterProgress(100); }
 }
 
 function editUser(i) {
@@ -552,13 +571,11 @@ function editUser(i) {
   document.getElementById('au-n').value = u.n; document.getElementById('au-u').value = u.u;
   document.getElementById('au-p').value = u.p; document.getElementById('au-r').value = u.r;
 }
-
 function cancelEditUser() {
   document.getElementById('u-form-title').innerText = "➕ Thêm Tài Khoản Mới";
   document.getElementById('u-edit-idx').value = "-1";
   document.getElementById('au-n').value = ""; document.getElementById('au-u').value = ""; document.getElementById('au-p').value = "123";
 }
-
 async function saveUser() {
   const idx = parseInt(document.getElementById('u-edit-idx').value);
   const n = document.getElementById('au-n').value.trim(), u = document.getElementById('au-u').value.trim();
@@ -567,17 +584,14 @@ async function saveUser() {
   if (idx >= 0) db.users[idx] = { n, u, p, r }; else db.users.push({ n, u, p, r });
   await saveDB(); alert("Đã lưu tài khoản!"); showTab('u', document.querySelectorAll('.nav-item')[0]);
 }
-
 async function resetPass(i) {
   if (!confirm(`Reset mật khẩu "${db.users[i].n}" về 123?`)) return;
   db.users[i].p = "123"; await saveDB(); alert("Đã đặt lại mật khẩu thành 123!");
 }
-
 async function deleteUser(i) {
   if (!confirm(`Xóa tài khoản "${db.users[i].n}"?`)) return;
   db.users.splice(i, 1); await saveDB(); showTab('u', document.querySelectorAll('.nav-item')[0]);
 }
-
 async function updateContent(idx) {
   db.examTypes[idx].defaultContent = document.getElementById(`def-${idx}`).value;
   await saveDB(); alert("Đã lưu nội dung mặc định!");
