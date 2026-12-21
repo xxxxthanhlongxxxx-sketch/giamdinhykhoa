@@ -5,6 +5,11 @@
   <title>Giám Định Y Khoa - Tiếp Nhận</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/tinymce/6.8.3/tinymce.min.js" referrerpolicy="origin"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/pizzip@3.1.6/dist/pizzip.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/docxtemplater@3.47.1/build/docxtemplater.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/file-saver@2.0.5/dist/FileSaver.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/docx-preview@0.1.20/dist/docx-preview.min.js"></script>
   <style>
     :root {
       --canvas: #e1e5e2; --surface: #ebeeeb; --card: #eef1ee; --well: #e4e8e5;
@@ -196,16 +201,25 @@
           </button>
         </div>
 
-        <div class="glass-card preview-card">
-          <div class="no-print" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-            <strong style="font-size:14px; color:var(--accent);">📄 Soạn Thảo & Xem Trước (TinyMCE)</strong>
+          <div class="glass-card preview-card" style="height: 78vh; display: flex; flex-direction: column; overflow: hidden;">
+          <div class="no-print" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-shrink:0;">
+            <div style="display:flex; gap:6px;">
+              <button id="tab-btn-tinymce" class="view-tab active" onclick="switchEditorTab('tinymce')">📝 TinyMCE</button>
+              <button id="tab-btn-word" class="view-tab" onclick="switchEditorTab('word')">📘 M.Word</button>
+            </div>
             <span id="ps-badge" style="font-size:11.5px; color:var(--muted); font-weight:600;">A4 • Dọc</span>
           </div>
-          <div class="word-well">
-            <textarea id="rec-tinymce"></textarea>
+
+          <!-- Khung cuộn nội bộ giữ toàn trang luôn vừa khít màn hình -->
+          <div class="word-well" style="flex: 1; overflow-y: auto; overflow-x: auto; min-height: 0;">
+            <div id="panel-tinymce" style="width:100%;">
+              <textarea id="rec-tinymce"></textarea>
+            </div>
+            <div id="panel-word" style="display:none; width:100%; background:#fff; border-radius:10px; min-height:100%;">
+              <div id="word-docx-render" style="padding:10px;">Đang tải mẫu M.Word...</div>
+            </div>
           </div>
         </div>
-      </div>
 
       <div id="history-view" class="glass-card no-print" style="display:none;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:8px;">
@@ -239,180 +253,74 @@ let activeGroupIdx = 0;
 let activeExamObj = null;
 let currentPS = { size: "A4", orient: "portrait", top: 15, bottom: 15, left: 20, right: 15 };
 let editorInitialized = false;
+let activeEditorTab = "tinymce"; // "tinymce" hoặc "word"
 
-window.onload = async () => {
-  initDefaultDates();
-  renderSidebar();
-  initTinyMCE();
-  await syncData();
-};
-
-function initTinyMCE() {
-  tinymce.init({
-    selector: '#rec-tinymce',
-    height: 600,
-    menubar: 'file edit view insert format table',
-    plugins: 'lists table wordcount fullscreen print charmap searchreplace',
-    toolbar: 'undo redo | fontfamily fontsize | bold italic underline | forecolor backcolor | alignleft aligncenter alignright alignjustify | outdent indent | lineheight | table | print',
-    font_family_formats: 'Times New Roman=times new roman,times,serif; Arial=arial,helvetica,sans-serif',
-    font_size_formats: '10pt 11pt 12pt 13pt 14pt 15pt 16pt 18pt 20pt',
-    promotion: false,
-    branding: false,
-    setup: (editor) => {
-      editor.on('init', () => {
-        editorInitialized = true;
-        updatePreview();
-      });
-    }
-  });
-}
-
-function toggleTheme() {
-  const html = document.documentElement;
-  html.setAttribute("data-theme", html.getAttribute("data-theme") === "dark" ? "light" : "dark");
-}
-
-function initDefaultDates() {
-  const now = new Date();
-  const d = String(now.getDate()).padStart(2, '0'), m = String(now.getMonth() + 1).padStart(2, '0'), y = now.getFullYear();
-  const hh = String(now.getHours()).padStart(2, '0'), mm = String(now.getMinutes()).padStart(2, '0');
-  document.getElementById("in-ngaylap").value = `Khánh Hòa, ngày ${d} tháng ${m} năm ${y}`;
-  document.getElementById("in-tgnhan").value = `${hh}h${mm} ngày ${d}/${m}/${y}`;
-}
-
-async function syncData() {
-  await loadFromGitHub();
-  renderSidebar();
-  if (activeMode === "FORM") selectGroup(activeGroupIdx);
-  else renderHistoryList();
-}
-function renderSidebar() {
-  let html = `<div class="dock-lobe" id="dock-lobe"></div>`;
-  html += EXAM_GROUPS.map((g, i) => `
-    <button class="dock-btn ${activeMode === 'FORM' && i === activeGroupIdx ? 'active' : ''}"
-            title="${g.label}" onmouseenter="peekLobe(this)" onmouseleave="snapLobeToActive()" onclick="selectGroup(${i})">
-      ${g.iconHtml}
-    </button>
-  `).join('');
-
-  html += `<div class="dock-sep"></div>
-    <button class="dock-btn ${activeMode === 'HISTORY' ? 'active' : ''}"
-            title="Xem lại hồ sơ đã lưu" onmouseenter="peekLobe(this)" onmouseleave="snapLobeToActive()" onclick="openHistoryView()">
-      <span style="font-size:19px;">📂</span>
-    </button>
-    <button class="dock-btn" title="Đổi giao diện Sáng / Tối" onclick="toggleTheme()">
-      <span style="font-size:18px;">☀️</span>
-    </button>`;
-  document.getElementById("sidebar-cats").innerHTML = html;
-  setTimeout(snapLobeToActive, 20);
-}
-
-function peekLobe(btn) {
-  const lobe = document.getElementById("dock-lobe");
-  if (!lobe || !btn) return;
-  lobe.style.top = (btn.offsetTop - 6) + "px";
-  lobe.style.transform = btn.classList.contains("active") ? "translateX(0px)" : "translateX(-14px)";
-}
-
-function snapLobeToActive() {
-  const lobe = document.getElementById("dock-lobe");
-  const activeBtn = document.querySelector("#sidebar-cats .dock-btn.active");
-  if (!lobe || !activeBtn) return;
-  lobe.style.top = (activeBtn.offsetTop - 6) + "px";
-  lobe.style.transform = "translateX(0px)";
-}
-
-function selectGroup(gIdx) {
-  activeMode = "FORM"; activeGroupIdx = gIdx;
-  document.getElementById("form-view").style.display = "grid";
-  document.getElementById("history-view").style.display = "none";
-  renderSidebar();
-
-  const grp = EXAM_GROUPS[gIdx];
-  const tabBox = document.getElementById("sub-tabs-box");
-  if (grp.items.length > 1) {
-    tabBox.style.display = "flex";
-    tabBox.innerHTML = grp.items.map((it, idx) => `<button class="view-tab ${idx === 0 ? 'active' : ''}" onclick="selectSubItem(${gIdx}, ${idx}, this)">${it.short}</button>`).join('');
-  } else {
-    tabBox.style.display = "none"; tabBox.innerHTML = "";
-  }
-  selectSubItem(gIdx, 0, tabBox.querySelector('.view-tab'));
-}
-
-function selectSubItem(gIdx, itemIdx, btn) {
-  if (btn) { document.querySelectorAll('.view-tab').forEach(b => b.classList.remove('active')); btn.classList.add('active'); }
-  const matchPrefix = EXAM_GROUPS[gIdx].items[itemIdx].match;
-  activeExamObj = db.examTypes.find(e => e.name.startsWith(matchPrefix)) || db.examTypes[0];
-  if (activeExamObj) {
-    const cleanName = activeExamObj.name.replace(/^\d+\.\s*/, "");
-    document.getElementById("folder-title-text").innerText = cleanName + (activeExamObj.htmlData ? "" : " (Chưa soạn mẫu)");
-    if (activeExamObj.defaultContent) document.getElementById("in-noidung").value = activeExamObj.defaultContent;
-  }
+function switchEditorTab(tabName) {
+  activeEditorTab = tabName;
+  document.getElementById("tab-btn-tinymce").classList.toggle("active", tabName === "tinymce");
+  document.getElementById("tab-btn-word").classList.toggle("active", tabName === "word");
+  document.getElementById("panel-tinymce").style.display = (tabName === "tinymce") ? "block" : "none";
+  document.getElementById("panel-word").style.display = (tabName === "word") ? "block" : "none";
   updatePreview();
 }
 
-async function openHistoryView() {
-  activeMode = "HISTORY";
-  document.getElementById("form-view").style.display = "none";
-  document.getElementById("history-view").style.display = "block";
-  document.getElementById("folder-title-text").innerText = "Danh sách hồ sơ đã lưu";
-  renderSidebar();
-  document.getElementById("history-list").innerHTML = "<small>Đang đồng bộ dữ liệu từ GitHub...</small>";
-  await loadFromGitHub();
-  renderHistoryList();
+function buildCleanDocx(base64Str, dataObj) {
+  const zip = new PizZip(base64Str, { base64: true });
+  ["word/document.xml", "word/header1.xml", "word/footer1.xml"].forEach(f => {
+    if (zip.files[f]) {
+      let xml = zip.files[f].asText().replace(/\{[^{}]*\}/g, m => m.replace(/<[^>]+>/g, ""));
+      zip.file(f, xml);
+    }
+  });
+  const doc = new window.docxtemplater(zip, { paragraphLoop: true, linebreaks: true, nullGetter: () => "" });
+  doc.render(dataObj);
+  return doc;
 }
 
-function getFormData(isPreview = false) {
-  const ngayLapStr = document.getElementById("in-ngaylap").value;
-  const match = ngayLapStr.match(/ngày\s*(\d+)\s*tháng\s*(\d+)\s*năm\s*(\d+)/i);
-  const ph = (val) => isPreview ? (val || "...") : val;
-  return {
-    ma_so: ph(document.getElementById("in-maso").value), ngay_lap: ngayLapStr,
-    ngay: match ? match[1] : "", thang: match ? match[2] : "", nam: match ? match[3] : "",
-    ho_ten: ph(document.getElementById("in-hoten").value), dia_chi: ph(document.getElementById("in-diachi").value),
-    sdt: ph(document.getElementById("in-sdt").value), noi_dung: ph(document.getElementById("in-noidung").value),
-    tg_nhan: ph(document.getElementById("in-tgnhan").value), tg_kham: ph(document.getElementById("in-tgkham").value),
-    tg_tra: ph(document.getElementById("in-tgtra").value), dia_chi_kham: ph(document.getElementById("in-dckham").value),
-    nguoi_nop: ph(document.getElementById("in-nguoinop").value), nguoi_nhan: ph(document.getElementById("in-nguoinhan").value)
-  };
-}
-
-function applyPSStyleToTinyMCE(ps) {
-  currentPS = ps || { size: "A4", orient: "portrait", top: 15, bottom: 15, left: 20, right: 15 };
-  document.getElementById("ps-badge").innerText = `${currentPS.size} • ${currentPS.orient === 'landscape' ? 'Ngang' : 'Dọc'} (${currentPS.top}/${currentPS.bottom}/${currentPS.left}/${currentPS.right}mm)`;
-  const ed = tinymce.get('rec-tinymce');
-  if (ed && ed.getBody()) {
-    ed.getBody().style.fontFamily = '"Times New Roman", Times, serif';
-    ed.getBody().style.fontSize = '14pt';
-    ed.getBody().style.padding = `${currentPS.top}mm ${currentPS.right}mm ${currentPS.bottom}mm ${currentPS.left}mm`;
-  }
-}
-
-function updatePreview() {
-  if (!editorInitialized) return;
-  const ed = tinymce.get('rec-tinymce');
-  if (!ed) return;
+async function updatePreview() {
   const d = getFormData(true);
 
-  if (activeExamObj && activeExamObj.htmlData) {
-    let filled = activeExamObj.htmlData.replace(/\{([a-zA-Z0-9_]+)\}/g, (m, key) => d[key] !== undefined ? d[key] : m);
-    ed.setContent(filled);
-    applyPSStyleToTinyMCE(activeExamObj.pageSetup);
+  // 1. Cập nhật tab TinyMCE
+  if (editorInitialized && tinymce.get('rec-tinymce')) {
+    const ed = tinymce.get('rec-tinymce');
+    if (activeExamObj && activeExamObj.htmlData) {
+      let filled = activeExamObj.htmlData.replace(/\{([a-zA-Z0-9_]+)\}/g, (m, key) => d[key] !== undefined ? d[key] : m);
+      ed.setContent(filled);
+      applyPSStyleToTinyMCE(activeExamObj.pageSetup);
+    } else {
+      ed.setContent(`<p style="color:#666; text-align:center; padding-top:40px;">⚠️ Loại hình <b>${activeExamObj ? activeExamObj.name : ''}</b> chưa có mẫu TinyMCE.</p>`);
+      applyPSStyleToTinyMCE(null);
+    }
+  }
+
+  // 2. Cập nhật tab M.Word (.docx)
+  const wordBox = document.getElementById("word-docx-render");
+  if (activeExamObj && activeExamObj.docxBase64) {
+    try {
+      const doc = buildCleanDocx(activeExamObj.docxBase64, d);
+      const blob = doc.getZip().generate({ type: "blob", mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
+      await window.docx.renderAsync(blob, wordBox, null, { inWrapper: false, ignoreWidth: true, ignoreHeight: true, breakPages: true, experimental: true });
+    } catch (err) {
+      wordBox.innerHTML = `<p style="color:red; padding:15px;">⚠️ Lỗi đọc file Word: ${err.message}</p>`;
+    }
   } else {
-    ed.setContent(`<p style="color:#666; text-align:center; padding-top:40px;">⚠️ Loại hình <b>${activeExamObj ? activeExamObj.name : ''}</b> chưa được Admin soạn mẫu trên TinyMCE.</p>`);
-    applyPSStyleToTinyMCE(null);
+    wordBox.innerHTML = `<p style="color:#666; text-align:center; padding:40px 15px;">⚠️ Loại hình <b>${activeExamObj ? activeExamObj.name : ''}</b> chưa được Admin tải lên file Microsoft Word (.docx).</p>`;
   }
 }
 
+// Bấm "In giấy hẹn" -> Đang mở tab nào thì in đúng định dạng của tab đó
 function printWithPageSetup() {
-  const ed = tinymce.get('rec-tinymce');
-  if (!ed) return;
-  
-  // Lấy thông số Page Setup mới nhất của loại hình đang chọn
   const ps = (activeExamObj && activeExamObj.pageSetup) ? activeExamObj.pageSetup : currentPS;
-  
-  // Xóa các dòng trống thừa ở cuối văn bản để không bị nhảy sang Trang 2 trắng
-  let content = ed.getContent().replace(/(<p>(&nbsp;|\s|<br\s*\/?>)*<\/p>\s*)+$/gi, '');
+  let printHtml = "";
+
+  if (activeEditorTab === "word") {
+    if (!activeExamObj || !activeExamObj.docxBase64) return alert("Loại hình này chưa có file M.Word để in!");
+    printHtml = document.getElementById("word-docx-render").innerHTML;
+  } else {
+    const ed = tinymce.get('rec-tinymce');
+    if (!ed) return;
+    printHtml = ed.getContent().replace(/(<p>(&nbsp;|\s|<br\s*\/?>)*<\/p>\s*)+$/gi, '');
+  }
 
   const printWin = window.open('', '_blank', 'width=900,height=700');
   printWin.document.write(`
@@ -421,32 +329,20 @@ function printWithPageSetup() {
     <head>
       <title>In Giấy Hẹn - Giám Định Y Khoa</title>
       <style>
-        @page {
-          size: ${ps.size} ${ps.orient};
-          margin: 0 !important;
-        }
+        @page { size: ${ps.size} ${ps.orient}; margin: 0 !important; }
         * { box-sizing: border-box; }
-        html, body {
-          margin: 0 !important;
-          padding: 0 !important;
-          width: 100%;
-          background: #fff;
-        }
+        html, body { margin: 0 !important; padding: 0 !important; width: 100%; background: #fff; }
         .print-page {
           width: 100%;
           padding: ${ps.top}mm ${ps.right}mm ${ps.bottom}mm ${ps.left}mm !important;
           font-family: "Times New Roman", Times, serif;
-          font-size: 14pt;
-          line-height: 1.3;
-          color: #000;
+          font-size: 14pt; line-height: 1.3; color: #000;
         }
         .print-page p { margin: 2pt 0; }
         .print-page table { border-collapse: collapse; width: 100% !important; }
       </style>
     </head>
-    <body>
-      <div class="print-page">${content}</div>
-    </body>
+    <body><div class="print-page">${printHtml}</div></body>
     </html>
   `);
   printWin.document.close();
@@ -454,32 +350,47 @@ function printWithPageSetup() {
   setTimeout(() => { printWin.print(); printWin.close(); }, 300);
 }
 
+// Bấm "Lưu về máy" -> Chỉ tải về đúng file Word (.docx) đã điền thông tin từ mẫu Admin tải lên
 function exportDocFile() {
-  const ed = tinymce.get('rec-tinymce');
-  if (!ed) return;
   const d = getFormData(false);
-  const ps = currentPS;
-  const htmlDoc = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'><head><meta charset='utf-8'><style>@page Section1 { size: ${ps.size} ${ps.orient}; margin: ${ps.top}mm ${ps.right}mm ${ps.bottom}mm ${ps.left}mm; } div.Section1 { page: Section1; font-family: "Times New Roman", serif; font-size: 14pt; } table { border-collapse: collapse; width: 100%; }</style></head><body><div class="Section1">${ed.getContent()}</div></body></html>`;
-  const blob = new Blob(['\ufeff', htmlDoc], { type: 'application/msword' });
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(blob);
-  link.download = `PhieuHen_${d.ma_so || 'Moi'}_${d.ho_ten || 'GDYK'}.doc`;
-  link.click();
+  if (!d.ho_ten) return alert("Vui lòng nhập họ tên đối tượng!");
+  if (!activeExamObj || !activeExamObj.docxBase64) return alert("Admin chưa tải lên file Word (.docx) cho loại hình này!");
+  try {
+    const doc = buildCleanDocx(activeExamObj.docxBase64, d);
+    const out = doc.getZip().generate({ type: "blob", mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
+    saveAs(out, `PhieuHen_${d.ma_so || 'Moi'}_${d.ho_ten}.docx`);
+  } catch (err) { alert("Lỗi xuất file Word: " + err.message); }
 }
 
+// Bấm "Lưu tài liệu" -> Lưu đồng thời cả dữ liệu TinyMCE lẫn file Word (.docx) vào hồ sơ trên hệ thống
 async function saveRecordOnly() {
   const d = getFormData(false);
   if (!d.ho_ten) return alert("Vui lòng nhập họ tên đối tượng!");
+
+  const tinymceHtml = tinymce.get('rec-tinymce') ? tinymce.get('rec-tinymce').getContent() : "";
+  let filledDocxBase64 = "";
+  if (activeExamObj && activeExamObj.docxBase64) {
+    try {
+      const doc = buildCleanDocx(activeExamObj.docxBase64, d);
+      filledDocxBase64 = doc.getZip().generate({ type: "base64" });
+    } catch (e) {}
+  }
+
   db.records.push({
     id: d.ma_so || String(db.records.length + 1), name: d.ho_ten, diaChi: d.dia_chi, sdt: d.sdt,
     type: activeExamObj.name, ngayNop: new Date().toLocaleDateString('vi-VN'),
     kyNopKetQua: "", kyNhanBienBan: "", date: d.tg_kham, info: d,
+    savedTinymceHtml: tinymceHtml,
+    savedDocxBase64: filledDocxBase64,
     createdBy: user.n, status: "Chờ lập biên bản", minutes: {}, reviewNote: ""
   });
-  await saveDB(); alert("Đã lưu hồ sơ của " + d.ho_ten + " và cập nhật vào sổ Excel!");
+  await saveDB();
+  alert("Đã lưu hồ sơ của " + d.ho_ten + " (đồng bộ cả 2 bản TinyMCE & M.Word)!");
   ["in-maso", "in-hoten", "in-diachi", "in-sdt", "in-tgkham", "in-tgtra", "in-nguoinop"].forEach(id => document.getElementById(id).value = "");
-  initDefaultDates(); updatePreview();
+  initDefaultDates();
+  updatePreview();
 }
+
 function getWeekInfo(dateStr) {
   let d = new Date();
   if (dateStr && dateStr.includes('/')) {
