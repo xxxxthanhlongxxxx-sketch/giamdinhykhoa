@@ -4,22 +4,14 @@
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Giám Định Y Khoa - Tiếp Nhận</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/tinymce/6.8.3/tinymce.min.js" referrerpolicy="origin"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/pizzip@3.1.6/dist/pizzip.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/docxtemplater@3.47.1/build/docxtemplater.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/file-saver@2.0.5/dist/FileSaver.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/docx-preview@0.1.20/dist/docx-preview.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
   <style>
-        /* Chống rớt chữ ở bảng Quốc hiệu & Tiêu ngữ trong khung M.Word */
-    #word-docx-render {
-      zoom: 0.82; /* Thu phóng nhẹ khung xem trước để nhìn trọn vẹn chiều ngang tờ A4 mà không bị ép rớt chữ */
-    }
-    #word-docx-render table td {
-      word-break: normal !important;
-      overflow-wrap: break-word !important;
-    }
-
     :root {
       --canvas: #e1e5e2; --surface: #ebeeeb; --card: #eef1ee; --well: #e4e8e5;
       --line: #ccd3ce; --rim: #dee4df; --face-light: #f5f7f4; --face-shade: #e5e9e5;
@@ -47,9 +39,9 @@
     }
 
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { margin: 0; padding: 18px 22px; background: var(--canvas); color: var(--ink); min-height: 100vh; }
+    body { margin: 0; padding: 16px 20px; background: var(--canvas); color: var(--ink); min-height: 100vh; }
 
-    .dashboard-shell { display: flex; align-items: center; gap: 22px; width: 100%; min-height: calc(100vh - 36px); }
+    .dashboard-shell { display: flex; align-items: center; gap: 22px; width: 100%; min-height: calc(100vh - 32px); }
     @media (max-width: 1050px) { .dashboard-shell { flex-direction: column; align-items: stretch; } }
 
     .dock-pill {
@@ -82,9 +74,9 @@
     }
     .dock-sep { width: 28px; height: 1px; background: var(--line); z-index: 2; }
     @media (max-width: 1050px) { .dock-sep { width: 1px; height: 28px; } }
-    .folder-wrapper { position: relative; flex: 1; width: 100%; min-height: calc(100vh - 36px); display: flex; flex-direction: column; }
+    .folder-wrapper { position: relative; flex: 1; width: 100%; min-height: calc(100vh - 32px); display: flex; flex-direction: column; }
     .folder-tab-ear {
-      align-self: flex-start; min-width: 260px; max-width: 75%; height: 48px; padding: 0 28px 0 22px;
+      align-self: flex-start; min-width: 260px; max-width: 75%; height: 46px; padding: 0 28px 0 22px;
       border-radius: 24px 28px 0 0; border: 1px solid transparent; border-bottom: none;
       background: var(--raised-bg); box-shadow: -4px -4px 10px -4px var(--highlight);
       display: flex; align-items: center; gap: 10px; position: relative; z-index: 3; margin-bottom: -1px;
@@ -93,9 +85,9 @@
 
     .folder-body {
       flex: 1; width: 100%; border-radius: 0 28px 28px 28px; border: 1px solid transparent;
-      background: var(--surface); box-shadow: var(--frame-shadow); padding: 16px 22px 22px; position: relative; z-index: 2;
+      background: var(--surface); box-shadow: var(--frame-shadow); padding: 14px 20px 18px; position: relative; z-index: 2;
     }
-    .folder-top-row { display: flex; justify-content: flex-end; align-items: center; margin-bottom: 14px; }
+    .folder-top-row { display: flex; justify-content: flex-end; align-items: center; margin-bottom: 12px; }
     .account-pill {
       display: flex; align-items: center; gap: 10px; padding: 5px 12px; border-radius: 99px;
       border: 1px solid transparent; background: var(--raised-bg); box-shadow: var(--button-shadow);
@@ -105,12 +97,12 @@
       display: grid; place-items: center; font-weight: 700; font-size: 12px; color: var(--accent); box-shadow: var(--inset-shadow);
     }
 
-    .three-col-layout { display: grid; grid-template-columns: 1fr 132px 1.2fr; gap: 14px; align-items: start; }
+    .three-col-layout { display: grid; grid-template-columns: 1fr 126px 1.2fr; gap: 14px; align-items: start; }
     @media (max-width: 1100px) { .three-col-layout { grid-template-columns: 1fr; } }
 
-    .glass-card { border: 1px solid transparent; border-radius: 20px; padding: 16px; background: var(--raised-bg); box-shadow: var(--workspace-shadow); }
-    .middle-actions { display: flex; flex-direction: column; gap: 12px; position: sticky; top: 16px; padding-top: 20px; }
-    @media (max-width: 1100px) { .middle-actions { position: static; flex-direction: row; padding-top: 0; } }
+    .glass-card { border: 1px solid transparent; border-radius: 20px; padding: 14px; background: var(--raised-bg); box-shadow: var(--workspace-shadow); }
+    .middle-actions { display: flex; flex-direction: column; gap: 12px; padding-top: 24px; }
+    @media (max-width: 1100px) { .middle-actions { flex-direction: row; padding-top: 0; } }
 
     .btn-3d {
       width: 100%; min-height: 44px; padding: 10px 8px; border: 1px solid transparent; border-radius: 13px;
@@ -121,23 +113,26 @@
     .btn-3d:active { background: var(--recessed-bg); box-shadow: var(--inset-shadow); }
     .btn-primary-3d { background: linear-gradient(148deg, var(--accent), var(--accent-hover)); color: #fff; }
 
-    .view-tabs { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+    .view-tabs { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
     .view-tab {
       padding: 6px 12px; border: 1px solid transparent; border-radius: 10px;
       background: var(--raised-bg); box-shadow: var(--button-shadow); color: var(--ink); font-weight: 600; font-size: 12.5px; cursor: pointer;
     }
     .view-tab.active { background: var(--recessed-bg); box-shadow: var(--inset-shadow); color: var(--accent); font-weight: 700; }
 
-    label { display: block; font-size: 12px; font-weight: 650; margin-top: 8px; color: var(--muted); }
-    input, textarea {
-      width: 100%; padding: 9px 11px; margin-top: 3px; border: 1px solid transparent; border-radius: 11px;
-      background: var(--recessed-bg); box-shadow: var(--inset-shadow); color: var(--ink); font-size: 14px; outline: none;
+    label { display: block; font-size: 12px; font-weight: 650; margin-top: 7px; color: var(--muted); }
+    input, textarea, select {
+      width: 100%; padding: 8px 11px; margin-top: 3px; border: 1px solid transparent; border-radius: 10px;
+      background: var(--recessed-bg); box-shadow: var(--inset-shadow); color: var(--ink); font-size: 13.5px; outline: none;
     }
     .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
-    .word-well { border-radius: 15px; padding: 10px; background: var(--well); box-shadow: var(--well-shadow); overflow-x: auto; }
+    .word-well { border-radius: 15px; padding: 10px; background: var(--well); box-shadow: var(--well-shadow); }
     .word-well .tox-tinymce { border: none !important; border-radius: 10px !important; }
     .tox-tinymce-aux { z-index: 20000 !important; }
+
+    #word-docx-render { zoom: 0.84; outline: none; }
+    #word-docx-render table td { word-break: normal !important; overflow-wrap: break-word !important; }
 
     @media (max-width: 900px) { .preview-card { display: none !important; } }
   </style>
@@ -166,35 +161,41 @@
       </div>
 
       <div id="form-view" class="three-col-layout">
-        <div class="glass-card input-card no-print">
+        <!-- CỘT 1: KHUNG NHẬP LIỆU (CÓ THANH CUỘN GỌN MÀN HÌNH) -->
+        <div class="glass-card input-card no-print" style="max-height: 78vh; overflow-y: auto;">
           <div id="sub-tabs-box" class="view-tabs"></div>
 
           <div class="row2">
             <div><label>1. Mã số:</label><input id="in-maso" oninput="updatePreview()" placeholder="VD: 221"></div>
             <div><label>2. Ngày tháng năm:</label><input id="in-ngaylap" oninput="updatePreview()"></div>
           </div>
-          <label>3. Tiếp nhận hồ sơ của (Bấm micro nói):</label>
+          <label>3. Tiếp nhận hồ sơ của (Ông / Bà + Họ tên):</label>
           <input id="in-hoten" oninput="updatePreview()" placeholder="VD: Ông NGUYỄN VĂN A">
+          <div class="row2">
+            <div><label>3b. Ngày tháng năm sinh:</label><input id="in-ngaysinh" oninput="updatePreview()" placeholder="VD: 15/08/1980"></div>
+            <div><label>3c. Nơi giới thiệu (Nơi làm việc):</label><input id="in-noigioithieu" oninput="updatePreview()" placeholder="VD: UBND xã Phước Hậu"></div>
+          </div>
           <label>4. Địa chỉ liên lạc:</label>
           <input id="in-diachi" oninput="updatePreview()" placeholder="VD: TDP 13, phường Phan Rang, tỉnh Khánh Hòa">
           <label>5. Số điện thoại:</label>
           <input id="in-sdt" oninput="updatePreview()" placeholder="VD: 0948.823.824">
-          <label>6. Nội dung yêu cầu giải quyết (Giữ nguyên):</label>
+          <label>6. Nội dung yêu cầu giải quyết:</label>
           <textarea id="in-noidung" rows="2" oninput="updatePreview()"></textarea>
           <div class="row2">
             <div><label>7. Thời gian nhận hồ sơ:</label><input id="in-tgnhan" oninput="updatePreview()"></div>
-            <div><label>8. Thời gian khám giám định:</label><input id="in-tgkham" oninput="updatePreview()" placeholder="8h00 ngày ..."></div>
+            <div><label>8. Thời gian khám giám định:</label><input id="in-tgkham" oninput="updatePreview()" placeholder="8h00 ngày 25/12/2026"></div>
           </div>
           <label>9. Thời gian trả kết quả giải quyết hồ sơ:</label>
           <input id="in-tgtra" oninput="updatePreview()" placeholder="Trong vòng 60 ngày làm việc">
-          <label>10. Địa chỉ khám và nhận kết quả (Giữ nguyên):</label>
+          <label>10. Địa chỉ khám và nhận kết quả:</label>
           <input id="in-dckham" oninput="updatePreview()" value="Số 01 đường 21/8 phường Phan Rang, tỉnh Khánh Hòa">
           <div class="row2">
             <div><label>11. Người nộp hồ sơ:</label><input id="in-nguoinop" oninput="updatePreview()"></div>
-            <div><label>12. Người tiếp nhận hồ sơ (Giữ nguyên):</label><input id="in-nguoinhan" oninput="updatePreview()"></div>
+            <div><label>12. Người tiếp nhận hồ sơ:</label><input id="in-nguoinhan" oninput="updatePreview()"></div>
           </div>
         </div>
 
+        <!-- CỘT GIỮA: 3 NÚT LƯU TÀI LIỆU, LƯU VỀ MÁY, IN GIẤY HẸN -->
         <div class="middle-actions no-print">
           <button class="btn-3d btn-primary-3d" onclick="saveRecordOnly()">
             <span style="font-size:18px;">💾</span>
@@ -210,7 +211,8 @@
           </button>
         </div>
 
-          <div class="glass-card preview-card" style="height: 78vh; display: flex; flex-direction: column; overflow: hidden;">
+        <!-- CỘT 3: KHUNG XEM TRƯỚC 2 TAB (TINYMCE & M.WORD) -->
+        <div class="glass-card preview-card" style="height: 78vh; display: flex; flex-direction: column; overflow: hidden;">
           <div class="no-print" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-shrink:0;">
             <div style="display:flex; gap:6px;">
               <button id="tab-btn-tinymce" class="view-tab active" onclick="switchEditorTab('tinymce')">📝 TinyMCE</button>
@@ -219,24 +221,57 @@
             <span id="ps-badge" style="font-size:11.5px; color:var(--muted); font-weight:600;">A4 • Dọc</span>
           </div>
 
-          <!-- Khung cuộn nội bộ giữ toàn trang luôn vừa khít màn hình -->
           <div class="word-well" style="flex: 1; overflow-y: auto; overflow-x: auto; min-height: 0;">
             <div id="panel-tinymce" style="width:100%;">
               <textarea id="rec-tinymce"></textarea>
             </div>
             <div id="panel-word" style="display:none; width:100%; background:#fff; border-radius:10px; min-height:100%;">
-              <div id="word-docx-render" contenteditable="true" spellcheck="false" style="padding:10px; outline:none; min-height:60vh;">Đang tải mẫu M.Word...</div>
+              <div id="word-docx-render" contenteditable="true" spellcheck="false" style="padding:10px; min-height:60vh;">Đang tải mẫu M.Word...</div>
             </div>
           </div>
         </div>
       </div>
-      <div id="history-view" class="glass-card no-print" style="display:none;">
+
+      <!-- KHU VỰC LỊCH SỬ THEO TUẦN & XUẤT DANH SÁCH KHÁM -->
+      <div id="history-view" class="glass-card no-print" style="display:none; max-height: 78vh; overflow-y: auto;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:8px;">
           <h3 style="margin:0; font-size:17px;">📂 Danh Sách Hồ Sơ Theo Tuần</h3>
-          <button class="btn-3d" style="width:auto; flex-direction:row; padding:8px 14px;" onclick="exportExcelList()">📗 Xuất Toàn Bộ Excel (9 Cột)</button>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn-3d btn-primary-3d" style="width:auto; flex-direction:row; padding:8px 14px;" onclick="openExamListModal()">📋 Lập Danh Sách Khám (A–Z)</button>
+            <button class="btn-3d" style="width:auto; flex-direction:row; padding:8px 14px;" onclick="exportExcelList()">📗 Sổ Tiếp Nhận (9 Cột)</button>
+          </div>
         </div>
         <div id="history-list"></div>
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- HỘP THOẠI LẬP & SẮP XẾP DANH SÁCH KHÁM GIÁM ĐỊNH -->
+<div id="exam-list-modal" class="no-print" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.65); z-index:9999; padding:14px; overflow:auto;">
+  <div style="max-width:600px; margin:20px auto; background:#f2f5f8; border-radius:20px; padding:20px; box-shadow:0 20px 50px rgba(0,0,0,0.4); color:#1e293b;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+      <strong style="font-size:17px; color:#0284c7;">📋 Thiết Lập Danh Sách Khám Giám Định</strong>
+      <button class="view-tab" style="color:#dc2626;" onclick="document.getElementById('exam-list-modal').style.display='none'">✖️ Đóng</button>
+    </div>
+    <div class="row2">
+      <div>
+        <label>1. Chọn ngày khám giám định:</label>
+        <select id="el-date-select" onchange="onExamDateChange()" style="background:#fff; border:1px solid #cbd5e1; font-weight:bold;"></select>
+      </div>
+      <div>
+        <label>2. Chọn người ký danh sách:</label>
+        <select id="el-signer-select" style="background:#fff; border:1px solid #cbd5e1; font-weight:bold;">
+          <option value="TRI">VÕ VƯƠNG TRỊ (KT. Giám đốc / Phó Giám đốc)</option>
+          <option value="QUANG">NGÔ THANH QUANG (Giám đốc)</option>
+        </select>
+      </div>
+    </div>
+    <label style="margin-top:14px;">3. Thứ tự các loại hình khám trong ngày (Bấm ⬆️ ⬇️ để đảo vị trí):</label>
+    <div id="el-group-order-list" style="margin-top:6px; display:flex; flex-direction:column; gap:6px;"></div>
+    <div class="row2" style="margin-top:16px;">
+      <button class="btn-3d btn-primary-3d" style="flex-direction:row;" onclick="generateExamListOutput('EXCEL')">📗 Xuất File Excel Mẫu</button>
+      <button class="btn-3d" style="flex-direction:row; color:#0284c7;" onclick="generateExamListOutput('PRINT')">🖨️ In Trực Tiếp A4</button>
     </div>
   </div>
 </div>
@@ -262,31 +297,19 @@ let activeGroupIdx = 0;
 let activeExamObj = null;
 let currentPS = { size: "A4", orient: "portrait", top: 15, bottom: 15, left: 20, right: 15 };
 let editorInitialized = false;
-let activeEditorTab = "tinymce"; // "tinymce" hoặc "word"
-window.onload = async () => {
-  initDefaultDates();
-  renderSidebar();
-  initTinyMCE();
-  await syncData();
-};
+let activeEditorTab = "tinymce";
+
+window.onload = async () => { initDefaultDates(); renderSidebar(); initTinyMCE(); await syncData(); };
 
 function initTinyMCE() {
   tinymce.init({
-    selector: '#rec-tinymce',
-    height: 540,
-    menubar: 'file edit view insert format table',
+    selector: '#rec-tinymce', height: 530, menubar: 'file edit view insert format table',
     plugins: 'lists table wordcount fullscreen print charmap searchreplace',
     toolbar: 'undo redo | fontfamily fontsize | bold italic underline | forecolor backcolor | alignleft aligncenter alignright alignjustify | outdent indent | lineheight | table | print',
     font_family_formats: 'Times New Roman=times new roman,times,serif; Arial=arial,helvetica,sans-serif',
     font_size_formats: '10pt 11pt 12pt 13pt 14pt 15pt 16pt 18pt 20pt',
-    promotion: false,
-    branding: false,
-    setup: (editor) => {
-      editor.on('init', () => {
-        editorInitialized = true;
-        updatePreview();
-      });
-    }
+    promotion: false, branding: false,
+    setup: (editor) => { editor.on('init', () => { editorInitialized = true; updatePreview(); }); }
   });
 }
 
@@ -304,62 +327,41 @@ function initDefaultDates() {
 }
 
 async function syncData() {
-  await loadFromGitHub();
-  renderSidebar();
-  if (activeMode === "FORM") selectGroup(activeGroupIdx);
-  else renderHistoryList();
+  await loadFromGitHub(); renderSidebar();
+  if (activeMode === "FORM") selectGroup(activeGroupIdx); else renderHistoryList();
 }
 
 function renderSidebar() {
   let html = `<div class="dock-lobe" id="dock-lobe"></div>`;
-  html += EXAM_GROUPS.map((g, i) => `
-    <button class="dock-btn ${activeMode === 'FORM' && i === activeGroupIdx ? 'active' : ''}"
-            title="${g.label}" onmouseenter="peekLobe(this)" onmouseleave="snapLobeToActive()" onclick="selectGroup(${i})">
-      ${g.iconHtml}
-    </button>
-  `).join('');
-
+  html += EXAM_GROUPS.map((g, i) => `<button class="dock-btn ${activeMode === 'FORM' && i === activeGroupIdx ? 'active' : ''}" title="${g.label}" onmouseenter="peekLobe(this)" onmouseleave="snapLobeToActive()" onclick="selectGroup(${i})">${g.iconHtml}</button>`).join('');
   html += `<div class="dock-sep"></div>
-    <button class="dock-btn ${activeMode === 'HISTORY' ? 'active' : ''}"
-            title="Xem lại hồ sơ đã lưu" onmouseenter="peekLobe(this)" onmouseleave="snapLobeToActive()" onclick="openHistoryView()">
-      <span style="font-size:19px;">📂</span>
-    </button>
-    <button class="dock-btn" title="Đổi giao diện Sáng / Tối" onclick="toggleTheme()">
-      <span style="font-size:18px;">☀️</span>
-    </button>`;
+    <button class="dock-btn ${activeMode === 'HISTORY' ? 'active' : ''}" title="Xem lại hồ sơ & Danh sách khám" onmouseenter="peekLobe(this)" onmouseleave="snapLobeToActive()" onclick="openHistoryView()"><span style="font-size:19px;">📂</span></button>
+    <button class="dock-btn" title="Đổi giao diện Sáng / Tối" onclick="toggleTheme()"><span style="font-size:18px;">☀️</span></button>`;
   document.getElementById("sidebar-cats").innerHTML = html;
   setTimeout(snapLobeToActive, 20);
 }
 
 function peekLobe(btn) {
-  const lobe = document.getElementById("dock-lobe");
-  if (!lobe || !btn) return;
+  const lobe = document.getElementById("dock-lobe"); if (!lobe || !btn) return;
   lobe.style.top = (btn.offsetTop - 6) + "px";
   lobe.style.transform = btn.classList.contains("active") ? "translateX(0px)" : "translateX(-14px)";
 }
 
 function snapLobeToActive() {
-  const lobe = document.getElementById("dock-lobe");
-  const activeBtn = document.querySelector("#sidebar-cats .dock-btn.active");
+  const lobe = document.getElementById("dock-lobe"), activeBtn = document.querySelector("#sidebar-cats .dock-btn.active");
   if (!lobe || !activeBtn) return;
-  lobe.style.top = (activeBtn.offsetTop - 6) + "px";
-  lobe.style.transform = "translateX(0px)";
+  lobe.style.top = (activeBtn.offsetTop - 6) + "px"; lobe.style.transform = "translateX(0px)";
 }
-
 function selectGroup(gIdx) {
   activeMode = "FORM"; activeGroupIdx = gIdx;
   document.getElementById("form-view").style.display = "grid";
   document.getElementById("history-view").style.display = "none";
   renderSidebar();
-
-  const grp = EXAM_GROUPS[gIdx];
-  const tabBox = document.getElementById("sub-tabs-box");
+  const grp = EXAM_GROUPS[gIdx], tabBox = document.getElementById("sub-tabs-box");
   if (grp.items.length > 1) {
     tabBox.style.display = "flex";
     tabBox.innerHTML = grp.items.map((it, idx) => `<button class="view-tab ${idx === 0 ? 'active' : ''}" onclick="selectSubItem(${gIdx}, ${idx}, this)">${it.short}</button>`).join('');
-  } else {
-    tabBox.style.display = "none"; tabBox.innerHTML = "";
-  }
+  } else { tabBox.style.display = "none"; tabBox.innerHTML = ""; }
   selectSubItem(gIdx, 0, tabBox.querySelector('.view-tab'));
 }
 
@@ -369,21 +371,22 @@ function selectSubItem(gIdx, itemIdx, btn) {
   activeExamObj = db.examTypes.find(e => e.name.startsWith(matchPrefix)) || db.examTypes[0];
   if (activeExamObj) {
     const cleanName = activeExamObj.name.replace(/^\d+\.\s*/, "");
-    document.getElementById("folder-title-text").innerText = cleanName + (activeExamObj.htmlData || activeExamObj.docxBase64 ? "" : " (Chưa có mẫu)");
+    const recDoc = (activeExamObj.docs && activeExamObj.docs.tiepnhan) ? activeExamObj.docs.tiepnhan : activeExamObj;
+    document.getElementById("folder-title-text").innerText = cleanName + (recDoc.htmlData || recDoc.docxBase64 ? "" : " (Chưa có mẫu)");
     if (activeExamObj.defaultContent) document.getElementById("in-noidung").value = activeExamObj.defaultContent;
+    if (activeExamObj.name.startsWith("03.")) document.getElementById("in-noigioithieu").value = "Tự đề nghị giám định";
+    else document.getElementById("in-noigioithieu").value = "";
   }
   updatePreview();
 }
 
-async function openHistoryView() {
-  activeMode = "HISTORY";
-  document.getElementById("form-view").style.display = "none";
-  document.getElementById("history-view").style.display = "block";
-  document.getElementById("folder-title-text").innerText = "Danh sách hồ sơ đã lưu";
-  renderSidebar();
-  document.getElementById("history-list").innerHTML = "<small>Đang đồng bộ dữ liệu từ GitHub...</small>";
-  await loadFromGitHub();
-  renderHistoryList();
+function switchEditorTab(tabName) {
+  activeEditorTab = tabName;
+  document.getElementById("tab-btn-tinymce").classList.toggle("active", tabName === "tinymce");
+  document.getElementById("tab-btn-word").classList.toggle("active", tabName === "word");
+  document.getElementById("panel-tinymce").style.display = (tabName === "tinymce") ? "block" : "none";
+  document.getElementById("panel-word").style.display = (tabName === "word") ? "block" : "none";
+  updatePreview();
 }
 
 function getFormData(isPreview = false) {
@@ -393,12 +396,27 @@ function getFormData(isPreview = false) {
   return {
     ma_so: ph(document.getElementById("in-maso").value), ngay_lap: ngayLapStr,
     ngay: match ? match[1] : "", thang: match ? match[2] : "", nam: match ? match[3] : "",
-    ho_ten: ph(document.getElementById("in-hoten").value), dia_chi: ph(document.getElementById("in-diachi").value),
+    ho_ten: ph(document.getElementById("in-hoten").value),
+    ngay_sinh: ph(document.getElementById("in-ngaysinh").value),
+    noi_gioi_thieu: ph(document.getElementById("in-noigioithieu").value),
+    dia_chi: ph(document.getElementById("in-diachi").value),
     sdt: ph(document.getElementById("in-sdt").value), noi_dung: ph(document.getElementById("in-noidung").value),
     tg_nhan: ph(document.getElementById("in-tgnhan").value), tg_kham: ph(document.getElementById("in-tgkham").value),
     tg_tra: ph(document.getElementById("in-tgtra").value), dia_chi_kham: ph(document.getElementById("in-dckham").value),
     nguoi_nop: ph(document.getElementById("in-nguoinop").value), nguoi_nhan: ph(document.getElementById("in-nguoinhan").value)
   };
+}
+
+function buildCleanDocx(base64Str, dataObj) {
+  const zip = new PizZip(base64Str, { base64: true });
+  ["word/document.xml", "word/header1.xml", "word/footer1.xml"].forEach(f => {
+    if (zip.files[f]) {
+      let xml = zip.files[f].asText().replace(/\{[^{}]*\}/g, m => m.replace(/<[^>]+>/g, ""));
+      zip.file(f, xml);
+    }
+  });
+  const doc = new window.docxtemplater(zip, { paragraphLoop: true, linebreaks: true, nullGetter: () => "" });
+  doc.render(dataObj); return doc;
 }
 
 function applyPSStyleToTinyMCE(ps) {
@@ -412,168 +430,106 @@ function applyPSStyleToTinyMCE(ps) {
   }
 }
 
-function switchEditorTab(tabName) {
-  activeEditorTab = tabName;
-  document.getElementById("tab-btn-tinymce").classList.toggle("active", tabName === "tinymce");
-  document.getElementById("tab-btn-word").classList.toggle("active", tabName === "word");
-  document.getElementById("panel-tinymce").style.display = (tabName === "tinymce") ? "block" : "none";
-  document.getElementById("panel-word").style.display = (tabName === "word") ? "block" : "none";
-  updatePreview();
-}
-
-function buildCleanDocx(base64Str, dataObj) {
-  const zip = new PizZip(base64Str, { base64: true });
-  ["word/document.xml", "word/header1.xml", "word/footer1.xml"].forEach(f => {
-    if (zip.files[f]) {
-      let xml = zip.files[f].asText().replace(/\{[^{}]*\}/g, m => m.replace(/<[^>]+>/g, ""));
-      zip.file(f, xml);
-    }
-  });
-  const doc = new window.docxtemplater(zip, { paragraphLoop: true, linebreaks: true, nullGetter: () => "" });
-  doc.render(dataObj);
-  return doc;
-}
-
 async function updatePreview() {
   const d = getFormData(true);
+  const recDoc = (activeExamObj && activeExamObj.docs && activeExamObj.docs.tiepnhan) ? activeExamObj.docs.tiepnhan : (activeExamObj || {});
 
-  // 1. Cập nhật tab TinyMCE
   if (editorInitialized && tinymce.get('rec-tinymce')) {
     const ed = tinymce.get('rec-tinymce');
-    if (activeExamObj && activeExamObj.htmlData) {
-      let filled = activeExamObj.htmlData.replace(/\{([a-zA-Z0-9_]+)\}/g, (m, key) => d[key] !== undefined ? d[key] : m);
-      ed.setContent(filled);
-      applyPSStyleToTinyMCE(activeExamObj.pageSetup);
+    if (recDoc.htmlData) {
+      let filled = recDoc.htmlData.replace(/\{([a-zA-Z0-9_]+)\}/g, (m, key) => d[key] !== undefined ? d[key] : m);
+      ed.setContent(filled); applyPSStyleToTinyMCE(recDoc.pageSetup);
     } else {
       ed.setContent(`<p style="color:#666; text-align:center; padding-top:40px;">⚠️ Loại hình <b>${activeExamObj ? activeExamObj.name : ''}</b> chưa có mẫu TinyMCE.</p>`);
       applyPSStyleToTinyMCE(null);
     }
   }
 
-  // 2. Cập nhật tab M.Word (.docx)
   const wordBox = document.getElementById("word-docx-render");
-  if (activeExamObj && activeExamObj.docxBase64) {
+  if (recDoc.docxBase64) {
     try {
-      const doc = buildCleanDocx(activeExamObj.docxBase64, d);
+      const doc = buildCleanDocx(recDoc.docxBase64, d);
       const blob = doc.getZip().generate({ type: "blob", mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
-      await window.docx.renderAsync(blob, wordBox, null, {
-  inWrapper: false,
-  ignoreWidth: false,       /* Giữ nguyên chiều rộng khổ giấy A4 chuẩn của Word để chữ "NAM" không rớt dòng */
-  ignoreHeight: true,
-  breakPages: true,
-  experimental: true,
-  renderHeaders: false,     /* Tắt Header của Word để xóa bỏ số "2" ở trên đầu trang */
-  renderFooters: false      /* Tắt Footer của Word */
-});
-
-    } catch (err) {
-      wordBox.innerHTML = `<p style="color:red; padding:15px;">⚠️ Lỗi đọc file Word: ${err.message}</p>`;
-    }
+      await window.docx.renderAsync(blob, wordBox, null, { inWrapper: false, ignoreWidth: false, ignoreHeight: true, breakPages: true, experimental: true, renderHeaders: false, renderFooters: false });
+    } catch (err) { wordBox.innerHTML = `<p style="color:red; padding:15px;">⚠️ Lỗi đọc file Word: ${err.message}</p>`; }
   } else {
-    wordBox.innerHTML = `<p style="color:#666; text-align:center; padding:40px 15px;">⚠️ Loại hình <b>${activeExamObj ? activeExamObj.name : ''}</b> chưa được Admin tải lên file Microsoft Word (.docx).</p>`;
+    wordBox.innerHTML = `<p style="color:#666; text-align:center; padding:40px 15px;">⚠️ Loại hình <b>${activeExamObj ? activeExamObj.name : ''}</b> chưa được Admin tải lên file Word (.docx).</p>`;
   }
 }
-
-// Bấm "In giấy hẹn" -> Đang mở tab nào thì in đúng định dạng của tab đó
 function printWithPageSetup() {
-  const ps = (activeExamObj && activeExamObj.pageSetup) ? activeExamObj.pageSetup : currentPS;
+  const recDoc = (activeExamObj && activeExamObj.docs && activeExamObj.docs.tiepnhan) ? activeExamObj.docs.tiepnhan : (activeExamObj || {});
+  const ps = recDoc.pageSetup || currentPS;
   let printHtml = "";
-
   if (activeEditorTab === "word") {
-    if (!activeExamObj || !activeExamObj.docxBase64) return alert("Loại hình này chưa có file M.Word để in!");
+    if (!recDoc.docxBase64) return alert("Loại hình này chưa có file M.Word để in!");
     printHtml = document.getElementById("word-docx-render").innerHTML;
   } else {
-    const ed = tinymce.get('rec-tinymce');
-    if (!ed) return;
+    const ed = tinymce.get('rec-tinymce'); if (!ed) return;
     printHtml = ed.getContent().replace(/(<p>(&nbsp;|\s|<br\s*\/?>)*<\/p>\s*)+$/gi, '');
   }
-
   const printWin = window.open('', '_blank', 'width=900,height=700');
-  printWin.document.write(`
-    <!DOCTYPE html>
-    <html>
-    <head>
-      <title>In Giấy Hẹn - Giám Định Y Khoa</title>
-      <style>
-        @page { size: ${ps.size} ${ps.orient}; margin: 0 !important; }
-        * { box-sizing: border-box; }
-        html, body { margin: 0 !important; padding: 0 !important; width: 100%; background: #fff; }
-        .print-page {
-          width: 100%;
-          padding: ${ps.top}mm ${ps.right}mm ${ps.bottom}mm ${ps.left}mm !important;
-          font-family: "Times New Roman", Times, serif;
-          font-size: 14pt; line-height: 1.3; color: #000;
-        }
-        .print-page p { margin: 2pt 0; }
-        .print-page table { border-collapse: collapse; width: 100% !important; }
-      </style>
-    </head>
-    <body><div class="print-page">${printHtml}</div></body>
-    </html>
-  `);
-  printWin.document.close();
-  printWin.focus();
+  printWin.document.write(`<!DOCTYPE html><html><head><title>In Giấy Hẹn</title><style>@page { size: ${ps.size} ${ps.orient}; margin: 0 !important; } * { box-sizing: border-box; } html, body { margin: 0; padding: 0; width: 100%; background: #fff; } .print-page { width: 100%; padding: ${ps.top}mm ${ps.right}mm ${ps.bottom}mm ${ps.left}mm !important; font-family: "Times New Roman", serif; font-size: 14pt; line-height: 1.3; color: #000; } .print-page p { margin: 2pt 0; } .print-page table { border-collapse: collapse; width: 100% !important; }</style></head><body><div class="print-page">${printHtml}</div></body></html>`);
+  printWin.document.close(); printWin.focus();
   setTimeout(() => { printWin.print(); printWin.close(); }, 300);
 }
 
-// Bấm "Lưu về máy" -> Chỉ tải về đúng file Word (.docx) đã điền thông tin từ mẫu Admin tải lên
 function exportDocFile() {
   const d = getFormData(false);
   if (!d.ho_ten) return alert("Vui lòng nhập họ tên đối tượng!");
-  if (!activeExamObj || !activeExamObj.docxBase64) return alert("Admin chưa tải lên file Word (.docx) cho loại hình này!");
+  const recDoc = (activeExamObj && activeExamObj.docs && activeExamObj.docs.tiepnhan) ? activeExamObj.docs.tiepnhan : (activeExamObj || {});
+  if (!recDoc.docxBase64) return alert("Admin chưa tải lên file Word (.docx) cho loại hình này!");
   try {
-    const doc = buildCleanDocx(activeExamObj.docxBase64, d);
+    const doc = buildCleanDocx(recDoc.docxBase64, d);
     const out = doc.getZip().generate({ type: "blob", mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
     saveAs(out, `PhieuHen_${d.ma_so || 'Moi'}_${d.ho_ten}.docx`);
   } catch (err) { alert("Lỗi xuất file Word: " + err.message); }
 }
 
-// Bấm "Lưu tài liệu" -> Lưu đồng thời cả dữ liệu TinyMCE lẫn file Word (.docx) vào hồ sơ trên hệ thống
 async function saveRecordOnly() {
   const d = getFormData(false);
   if (!d.ho_ten) return alert("Vui lòng nhập họ tên đối tượng!");
-
+  const recDoc = (activeExamObj && activeExamObj.docs && activeExamObj.docs.tiepnhan) ? activeExamObj.docs.tiepnhan : (activeExamObj || {});
   const tinymceHtml = tinymce.get('rec-tinymce') ? tinymce.get('rec-tinymce').getContent() : "";
   let filledDocxBase64 = "";
-  if (activeExamObj && activeExamObj.docxBase64) {
-    try {
-      const doc = buildCleanDocx(activeExamObj.docxBase64, d);
-      filledDocxBase64 = doc.getZip().generate({ type: "base64" });
-    } catch (e) {}
+  if (recDoc.docxBase64) {
+    try { filledDocxBase64 = buildCleanDocx(recDoc.docxBase64, d).getZip().generate({ type: "base64" }); } catch (e) {}
   }
-
   db.records.push({
-    id: d.ma_so || String(db.records.length + 1), name: d.ho_ten, diaChi: d.dia_chi, sdt: d.sdt,
-    type: activeExamObj.name, ngayNop: new Date().toLocaleDateString('vi-VN'),
+    id: d.ma_so || String(db.records.length + 1), name: d.ho_ten, ngaySinh: d.ngay_sinh, noiGioiThieu: d.noi_gioi_thieu,
+    diaChi: d.dia_chi, sdt: d.sdt, type: activeExamObj.name, ngayNop: new Date().toLocaleDateString('vi-VN'),
     kyNopKetQua: "", kyNhanBienBan: "", date: d.tg_kham, info: d,
-    savedTinymceHtml: tinymceHtml,
-    savedDocxBase64: filledDocxBase64,
+    savedTinymceHtml: tinymceHtml, savedDocxBase64: filledDocxBase64,
     createdBy: user.n, status: "Chờ lập biên bản", minutes: {}, reviewNote: ""
   });
-  await saveDB();
-  alert("Đã lưu hồ sơ của " + d.ho_ten + " (đồng bộ cả 2 bản TinyMCE & M.Word)!");
-  ["in-maso", "in-hoten", "in-diachi", "in-sdt", "in-tgkham", "in-tgtra", "in-nguoinop"].forEach(id => document.getElementById(id).value = "");
-  initDefaultDates();
-  updatePreview();
+  await saveDB(); alert("Đã lưu hồ sơ của " + d.ho_ten + "!");
+  ["in-maso", "in-hoten", "in-ngaysinh", "in-diachi", "in-sdt", "in-tgkham", "in-tgtra", "in-nguoinop"].forEach(id => document.getElementById(id).value = "");
+  if (!activeExamObj.name.startsWith("03.")) document.getElementById("in-noigioithieu").value = "";
+  initDefaultDates(); updatePreview();
+}
+
+async function openHistoryView() {
+  activeMode = "HISTORY";
+  document.getElementById("form-view").style.display = "none";
+  document.getElementById("history-view").style.display = "block";
+  document.getElementById("folder-title-text").innerText = "Danh sách hồ sơ đã lưu & Danh sách khám";
+  renderSidebar();
+  document.getElementById("history-list").innerHTML = "<small>Đang đồng bộ dữ liệu từ GitHub...</small>";
+  await loadFromGitHub(); renderHistoryList();
 }
 
 function getWeekInfo(dateStr) {
   let d = new Date();
   if (dateStr && dateStr.includes('/')) {
-    const parts = dateStr.split('/');
-    if (parts.length === 3) d = new Date(parseInt(parts[2]), parseInt(parts[1]) - 1, parseInt(parts[0]));
+    const p = dateStr.split('/');
+    if (p.length === 3) d = new Date(parseInt(p[2]), parseInt(p[1]) - 1, parseInt(p[0]));
   }
-  const day = d.getDay();
-  const diffToMon = (day === 0 ? -6 : 1 - day);
+  const day = d.getDay(), diffToMon = (day === 0 ? -6 : 1 - day);
   const mon = new Date(d.getFullYear(), d.getMonth(), d.getDate() + diffToMon);
   const sun = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 6);
   const d1 = String(mon.getDate()).padStart(2, '0'), m1 = String(mon.getMonth() + 1).padStart(2, '0');
   const d2 = String(sun.getDate()).padStart(2, '0'), m2 = String(sun.getMonth() + 1).padStart(2, '0'), y2 = sun.getFullYear();
-  const key = `${mon.getFullYear()}-${m1}-${d1}`;
-  const label = (m1 === m2) ? `${d1} - ${d2}/${m2}/${y2}` : `${d1}/${m1} - ${d2}/${m2}/${y2}`;
-  return { key, label, sortTime: mon.getTime() };
+  return { key: `${mon.getFullYear()}-${m1}-${d1}`, label: (m1 === m2) ? `${d1} - ${d2}/${m2}/${y2}` : `${d1}/${m1} - ${d2}/${m2}/${y2}`, sortTime: mon.getTime() };
 }
-
 function renderHistoryList() {
   const box = document.getElementById("history-list");
   if (!db.records.length) return box.innerHTML = "<small>Chưa có hồ sơ nào được lưu.</small>";
@@ -583,36 +539,31 @@ function renderHistoryList() {
     if (!weeks[w.key]) weeks[w.key] = { key: w.key, label: w.label, sortTime: w.sortTime, items: [] };
     weeks[w.key].items.push({ rec: r, idx });
   });
-  const sortedWeeks = Object.values(weeks).sort((a, b) => b.sortTime - a.sortTime);
-  box.innerHTML = sortedWeeks.map((w, wIndex) => {
+  box.innerHTML = Object.values(weeks).sort((a, b) => b.sortTime - a.sortTime).map((w, wIndex) => {
     const itemsHtml = w.items.slice().reverse().map(({ rec: r, idx }, stt) => {
       const isWithdrawn = r.kyNopKetQua === "Rút hồ sơ";
-      return `
-        <div class="glass-card" style="margin-bottom:8px; padding:11px 14px; ${isWithdrawn ? 'opacity:0.48;' : ''}">
-          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
-            <strong>${w.items.length - stt}. [Mã: ${r.id}] ${r.name}</strong>
-            <span style="font-size:12px; font-weight:bold; color:${isWithdrawn ? '#dc2626' : 'var(--accent)'};">
-              ${isWithdrawn ? '🚫 Đã rút hồ sơ' : r.status}
-            </span>
-          </div>
-          <div style="color:var(--muted); font-size:12.5px; margin:4px 0;">${r.type} • Ngày nộp: ${r.ngayNop || ''} • SĐT: ${r.sdt || ''}</div>
-          <div style="display:flex; gap:8px; margin-top:8px;">
-            <button class="view-tab" onclick="reloadRecordToForm(${idx})">👁️ Mở lại phiếu</button>
-            ${!isWithdrawn ? `<button class="view-tab" style="color:#dc2626;" onclick="rutHoSoDirect(${idx})">↩️ Rút hồ sơ & In đơn</button>` : ''}
-          </div>
-        </div>`;
+      return `<div class="glass-card" style="margin-bottom:8px; padding:11px 14px; ${isWithdrawn ? 'opacity:0.48;' : ''}">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+          <strong>${w.items.length - stt}. [Mã: ${r.id}] ${r.name}</strong>
+          <span style="font-size:12px; font-weight:bold; color:${isWithdrawn ? '#dc2626' : 'var(--accent)'};">${isWithdrawn ? '🚫 Đã rút hồ sơ' : r.status}</span>
+        </div>
+        <div style="color:var(--muted); font-size:12.5px; margin:4px 0;">${r.type} • Khám: ${r.date || 'Chưa hẹn'} • SĐT: ${r.sdt || ''}</div>
+        <div style="display:flex; gap:8px; margin-top:8px;">
+          <button class="view-tab" onclick="reloadRecordToForm(${idx})">👁️ Mở lại phiếu</button>
+          ${!isWithdrawn ? `<button class="view-tab" style="color:#dc2626;" onclick="rutHoSoDirect(${idx})">↩️ Rút hồ sơ & In đơn</button>` : ''}
+        </div>
+      </div>`;
     }).join('');
-    return `
-      <details class="glass-card" style="margin-bottom:12px; padding:12px 16px;" ${wIndex === 0 ? 'open' : ''}>
-        <summary style="cursor:pointer; font-weight:700; font-size:15px; color:var(--accent); display:flex; justify-content:space-between; align-items:center; list-style:none;">
-          <span>📅 ${w.label} <small style="color:var(--muted); font-weight:500;">(${w.items.length} hồ sơ)</small></span>
-          <div style="display:flex; gap:6px;">
-            <button class="view-tab" style="padding:4px 10px; font-size:12px;" onclick="event.preventDefault(); exportWeekExcel('${w.key}', '${w.label}')">📗 Excel tuần</button>
-            <button class="view-tab" style="padding:4px 10px; font-size:12px; color:#dc2626;" onclick="event.preventDefault(); deleteWeek('${w.key}', '${w.label}')">🗑️ Xóa tuần</button>
-          </div>
-        </summary>
-        <div style="margin-top:12px; padding-top:10px; border-top:1px solid var(--line);">${itemsHtml}</div>
-      </details>`;
+    return `<details class="glass-card" style="margin-bottom:12px; padding:12px 16px;" ${wIndex === 0 ? 'open' : ''}>
+      <summary style="cursor:pointer; font-weight:700; font-size:15px; color:var(--accent); display:flex; justify-content:space-between; align-items:center; list-style:none;">
+        <span>📅 ${w.label} <small style="color:var(--muted); font-weight:500;">(${w.items.length} hồ sơ)</small></span>
+        <div style="display:flex; gap:6px;">
+          <button class="view-tab" style="padding:4px 10px; font-size:12px;" onclick="event.preventDefault(); exportWeekExcel('${w.key}', '${w.label}')">📗 Excel tuần</button>
+          <button class="view-tab" style="padding:4px 10px; font-size:12px; color:#dc2626;" onclick="event.preventDefault(); deleteWeek('${w.key}', '${w.label}')">🗑️ Xóa tuần</button>
+        </div>
+      </summary>
+      <div style="margin-top:12px; padding-top:10px; border-top:1px solid var(--line);">${itemsHtml}</div>
+    </details>`;
   }).join('');
 }
 
@@ -628,7 +579,8 @@ function reloadRecordToForm(idx) {
   selectGroup(gIdx >= 0 ? gIdx : 0);
   const d = r.info;
   document.getElementById("in-maso").value = d.ma_so || ""; document.getElementById("in-ngaylap").value = d.ngay_lap || "";
-  document.getElementById("in-hoten").value = d.ho_ten || ""; document.getElementById("in-diachi").value = d.dia_chi || "";
+  document.getElementById("in-hoten").value = d.ho_ten || ""; document.getElementById("in-ngaysinh").value = d.ngay_sinh || "";
+  document.getElementById("in-noigioithieu").value = d.noi_gioi_thieu || ""; document.getElementById("in-diachi").value = d.dia_chi || "";
   document.getElementById("in-sdt").value = d.sdt || ""; document.getElementById("in-noidung").value = d.noi_dung || "";
   document.getElementById("in-tgnhan").value = d.tg_nhan || ""; document.getElementById("in-tgkham").value = d.tg_kham || "";
   document.getElementById("in-tgtra").value = d.tg_tra || ""; document.getElementById("in-dckham").value = d.dia_chi_kham || "";
@@ -641,17 +593,12 @@ async function rutHoSoDirect(idx) {
   if (!confirm(`Xác nhận rút hồ sơ của "${r.name}" và in Đơn xin rút?`)) return;
   r.kyNopKetQua = "Rút hồ sơ"; r.status = "Đã rút hồ sơ";
   await saveDB(); renderHistoryList();
-
-  if (db.rutHoSoHtml) {
-    const ed = tinymce.get('rec-tinymce');
-    if (ed) {
-      ed.setContent(db.rutHoSoHtml);
-      applyPSStyleToTinyMCE(db.rutHoSoPS);
-      setTimeout(() => { printWithPageSetup(); updatePreview(); }, 300);
-    }
-  } else {
-    alert("Đã cập nhật 'Rút hồ sơ' vào sổ Excel! (Admin chưa soạn mẫu Đơn xin rút hồ sơ trên TinyMCE).");
-  }
+  const rutDoc = (db.globalDocs && db.globalDocs.rut) ? db.globalDocs.rut : { htmlData: db.rutHoSoHtml, pageSetup: db.rutHoSoPS };
+  if (rutDoc && rutDoc.htmlData && tinymce.get('rec-tinymce')) {
+    tinymce.get('rec-tinymce').setContent(rutDoc.htmlData);
+    applyPSStyleToTinyMCE(rutDoc.pageSetup);
+    setTimeout(() => { printWithPageSetup(); updatePreview(); }, 300);
+  } else alert("Đã cập nhật 'Rút hồ sơ' vào sổ Excel! (Admin chưa soạn mẫu Đơn xin rút hồ sơ).");
 }
 
 function buildExcelRows(list) {
@@ -677,6 +624,150 @@ function exportExcelList() {
   const ws = XLSX.utils.json_to_sheet(buildExcelRows(db.records)), wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, "TatCaHoSo");
   XLSX.writeFile(wb, `DanhSachHoSo_GDYK_${new Date().toLocaleDateString('vi-VN').replace(/\//g, '-')}.xlsx`);
+}
+let currentExamOrderList = [];
+
+function extractOnlyDate(str) {
+  if (!str) return "Chưa hẹn ngày";
+  const m = str.match(/(\d{1,2}\/\d{1,2}\/\d{2,4})/);
+  return m ? m[1] : str.trim();
+}
+
+function getShortExamType(fullTypeName) {
+  if (!fullTypeName) return "Khác";
+  if (fullTypeName.startsWith("01.")) return "TNLĐ";
+  if (fullTypeName.startsWith("02.")) return "BNN";
+  if (fullTypeName.startsWith("03.")) return "Hưu trí";
+  if (fullTypeName.startsWith("04.")) return "NKT";
+  if (fullTypeName.startsWith("05.")) return "Thương binh";
+  if (fullTypeName.startsWith("06.")) return "CĐHH";
+  if (fullTypeName.startsWith("07.")) return "Tuất";
+  if (fullTypeName.startsWith("08.")) return "BHXH1L";
+  if (fullTypeName.startsWith("09.")) return "Bệnh binh";
+  if (fullTypeName.startsWith("10.")) return "Tổng hợp";
+  if (fullTypeName.startsWith("11.")) return "TYC";
+  return fullTypeName;
+}
+
+function openExamListModal() {
+  const validRecs = db.records.filter(r => r.kyNopKetQua !== "Rút hồ sơ");
+  if (!validRecs.length) return alert("Không có hồ sơ hợp lệ nào!");
+  const dates = [...new Set(validRecs.map(r => extractOnlyDate(r.date)))].reverse();
+  document.getElementById("el-date-select").innerHTML = dates.map(dt => `<option value="${dt}">${dt}</option>`).join('');
+  document.getElementById("exam-list-modal").style.display = "block";
+  onExamDateChange();
+}
+
+function onExamDateChange() {
+  const selDate = document.getElementById("el-date-select").value;
+  const recsOfDate = db.records.filter(r => r.kyNopKetQua !== "Rút hồ sơ" && extractOnlyDate(r.date) === selDate);
+  currentExamOrderList = [...new Set(recsOfDate.map(r => getShortExamType(r.type)))];
+  renderOrderListUI();
+}
+
+function renderOrderListUI() {
+  const box = document.getElementById("el-group-order-list");
+  box.innerHTML = currentExamOrderList.map((grp, idx) => `
+    <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 12px; background:#fff; border-radius:10px; border:1px solid #cbd5e1;">
+      <strong>${idx + 1}. Nhóm: <span style="color:#0284c7;">${grp}</span></strong>
+      <div style="display:flex; gap:6px;">
+        <button class="view-tab" style="padding:3px 8px;" ${idx === 0 ? 'disabled' : ''} onclick="moveExamGroup(${idx}, -1)">⬆️</button>
+        <button class="view-tab" style="padding:3px 8px;" ${idx === currentExamOrderList.length - 1 ? 'disabled' : ''} onclick="moveExamGroup(${idx}, 1)">⬇️</button>
+      </div>
+    </div>`).join('');
+}
+
+function moveExamGroup(idx, dir) {
+  const target = idx + dir;
+  if (target < 0 || target >= currentExamOrderList.length) return;
+  [currentExamOrderList[idx], currentExamOrderList[target]] = [currentExamOrderList[target], currentExamOrderList[idx]];
+  renderOrderListUI();
+}
+
+function parsePersonDetails(r) {
+  let rawName = (r.name || "").trim();
+  let gender = "Nam";
+  if (/^bà\b/i.test(rawName)) { gender = "Nữ"; rawName = rawName.replace(/^bà\b\s*/i, ""); }
+  else if (/^ông\b/i.test(rawName)) { gender = "Nam"; rawName = rawName.replace(/^ông\b\s*/i, ""); }
+
+  const parts = rawName.split(/\s+/);
+  const firstName = parts.length ? parts[parts.length - 1] : "";
+  const lastName = parts.length > 1 ? parts.slice(0, -1).join(" ") : "";
+
+  const ns = r.ngaySinh || (r.info ? r.info.ngay_sinh : "") || "";
+  const yearMatch = ns.match(/(\d{4})/);
+  const birthYear = yearMatch ? yearMatch[1] : ns;
+
+  const shortType = getShortExamType(r.type);
+  let intro = r.noiGioiThieu || (r.info ? r.info.noi_gioi_thieu : "") || "";
+  if (!intro && shortType === "Hưu trí") intro = "Tự đề nghị giám định";
+
+  return {
+    ho: lastName, ten: firstName,
+    nam: gender === "Nam" ? birthYear : "",
+    nu: gender === "Nữ" ? birthYear : "",
+    diaChi: r.diaChi || (r.info ? r.info.dia_chi : ""),
+    loai: shortType, noiGioiThieu: intro
+  };
+}
+async function generateExamListOutput(mode) {
+  const selDate = document.getElementById("el-date-select").value;
+  const signer = document.getElementById("el-signer-select").value;
+  const recsOfDate = db.records.filter(r => r.kyNopKetQua !== "Rút hồ sơ" && extractOnlyDate(r.date) === selDate);
+
+  let finalRows = [];
+  currentExamOrderList.forEach(grpName => {
+    const groupItems = recsOfDate
+      .filter(r => getShortExamType(r.type) === grpName)
+      .map(parsePersonDetails)
+      .sort((a, b) => a.ten.localeCompare(b.ten, 'vi') || a.ho.localeCompare(b.ho, 'vi'));
+    finalRows = finalRows.concat(groupItems);
+  });
+
+  const now = new Date();
+  const signDateStr = `Khánh Hòa, ngày ${String(now.getDate()).padStart(2, '0')} tháng ${String(now.getMonth() + 1).padStart(2, '0')} năm ${now.getFullYear()}`;
+  const signTitle1 = signer === "TRI" ? "KT. GIÁM ĐỐC" : "GIÁM ĐỐC";
+  const signTitle2 = signer === "TRI" ? "PHÓ GIÁM ĐỐC" : "";
+  const signerName = signer === "TRI" ? "VÕ VƯƠNG TRỊ" : "NGÔ THANH QUANG";
+
+  if (mode === "PRINT") {
+    const trHtml = finalRows.map((row, idx) => `<tr><td style="text-align:center;">${idx + 1}</td><td>${row.ho}</td><td><b>${row.ten}</b></td><td style="text-align:center;">${row.nam}</td><td style="text-align:center;">${row.nu}</td><td>${row.diaChi}</td><td style="text-align:center;">${row.loai}</td><td>${row.noiGioiThieu}</td></tr>`).join('');
+    const w = window.open('', '_blank', 'width=1100,height=750');
+    w.document.write(`<!DOCTYPE html><html><head><title>Danh Sách Khám ${selDate}</title><style>@page { size: A4 landscape; margin: 12mm; } body { font-family: "Times New Roman", serif; font-size: 13pt; color: #000; } table { width: 100%; border-collapse: collapse; margin-top: 10px; } th, td { border: 1px solid #000; padding: 5px 6px; }</style></head><body><div style="text-align:center; width:320px;">SỞ Y TẾ KHÁNH HÒA<br><b>TRUNG TÂM GIÁM ĐỊNH Y KHOA</b></div><h2 style="text-align:center; margin:12px 0;">DANH SÁCH KHÁM GIÁM ĐỊNH NGÀY ${selDate.toUpperCase()}</h2><table><thead><tr><th rowspan="2">Stt</th><th rowspan="2">Họ</th><th rowspan="2">Tên</th><th colspan="2">Tuổi</th><th rowspan="2">Địa Chỉ</th><th rowspan="2">Loại hình giám định</th><th rowspan="2">Nơi giới thiệu<br>(Nơi làm việc)</th></tr><tr><th>Nam</th><th>Nữ</th></tr></thead><tbody>${trHtml}</tbody></table><div style="display:flex; justify-content:flex-end; margin-top:16px;"><div style="text-align:center; width:300px;"><i>${signDateStr}</i><br><b>${signTitle1}</b>${signTitle2 ? `<br><b>${signTitle2}</b>` : ''}<br><br><br><br><b>${signerName}</b></div></div></body></html>`);
+    w.document.close(); w.focus();
+    setTimeout(() => { w.print(); w.close(); }, 300);
+  } else {
+    const wb = new ExcelJS.Workbook();
+    const ws = wb.addWorksheet("DanhSachKham", { pageSetup: { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1 } });
+    ws.columns = [{ width: 6 }, { width: 22 }, { width: 12 }, { width: 8 }, { width: 8 }, { width: 38 }, { width: 18 }, { width: 30 }];
+    const fontBold = { name: "Times New Roman", size: 12, bold: true }, fontNorm = { name: "Times New Roman", size: 12 };
+    const borderAll = { top: { style: 'thin' }, left: { style: 'thin' }, bottom: { style: 'thin' }, right: { style: 'thin' } };
+
+    ws.mergeCells('A1:C1'); ws.getCell('A1').value = "SỞ Y TẾ KHÁNH HÒA"; ws.getCell('A1').font = fontNorm; ws.getCell('A1').alignment = { horizontal: 'center' };
+    ws.mergeCells('A2:C2'); ws.getCell('A2').value = "TRUNG TÂM GIÁM ĐỊNH Y KHOA"; ws.getCell('A2').font = fontBold; ws.getCell('A2').alignment = { horizontal: 'center' };
+    ws.mergeCells('A3:H3'); ws.getCell('A3').value = `DANH SÁCH KHÁM GIÁM ĐỊNH NGÀY ${selDate.toUpperCase()}`; ws.getCell('A3').font = { name: "Times New Roman", size: 14, bold: true }; ws.getCell('A3').alignment = { horizontal: 'center' };
+
+    ws.mergeCells('A5:A6'); ws.getCell('A5').value = "Stt"; ws.mergeCells('B5:B6'); ws.getCell('B5').value = "Họ";
+    ws.mergeCells('C5:C6'); ws.getCell('C5').value = "Tên"; ws.mergeCells('D5:E5'); ws.getCell('D5').value = "Tuổi";
+    ws.getCell('D6').value = "Nam"; ws.getCell('E6').value = "Nữ"; ws.mergeCells('F5:F6'); ws.getCell('F5').value = "Địa Chỉ";
+    ws.mergeCells('G5:G6'); ws.getCell('G5').value = "Loại hình giám định"; ws.mergeCells('H5:H6'); ws.getCell('H5').value = "Nơi giới thiệu\n(Nơi làm việc)";
+
+    [5, 6].forEach(rIdx => { for (let c = 1; c <= 8; c++) { const cell = ws.getRow(rIdx).getCell(c); cell.font = fontBold; cell.border = borderAll; cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true }; } });
+
+    finalRows.forEach((row, idx) => {
+      const r = ws.addRow([idx + 1, row.ho, row.ten, row.nam, row.nu, row.diaChi, row.loai, row.noiGioiThieu]);
+      r.eachCell((cell, colNum) => { cell.font = fontNorm; cell.border = borderAll; cell.alignment = { vertical: 'middle', wrapText: true, horizontal: [1, 4, 5, 7].includes(colNum) ? 'center' : 'left' }; });
+    });
+
+    const footerStart = finalRows.length + 8;
+    ws.mergeCells(`F${footerStart}:H${footerStart}`); ws.getCell(`F${footerStart}`).value = signDateStr; ws.getCell(`F${footerStart}`).font = { name: "Times New Roman", size: 12, italic: true }; ws.getCell(`F${footerStart}`).alignment = { horizontal: 'center' };
+    ws.mergeCells(`F${footerStart + 1}:H${footerStart + 1}`); ws.getCell(`F${footerStart + 1}`).value = signTitle2 ? `${signTitle1}\n${signTitle2}` : signTitle1; ws.getCell(`F${footerStart + 1}`).font = fontBold; ws.getCell(`F${footerStart + 1}`).alignment = { horizontal: 'center', wrapText: true }; ws.getRow(footerStart + 1).height = signTitle2 ? 32 : 20;
+    ws.mergeCells(`F${footerStart + 5}:H${footerStart + 5}`); ws.getCell(`F${footerStart + 5}`).value = signerName; ws.getCell(`F${footerStart + 5}`).font = fontBold; ws.getCell(`F${footerStart + 5}`).alignment = { horizontal: 'center' };
+
+    const buf = await wb.xlsx.writeBuffer();
+    saveAs(new Blob([buf]), `DanhSachKham_${selDate.replace(/\//g, '-')}.xlsx`);
+  }
+  document.getElementById("exam-list-modal").style.display = "none";
 }
 </script>
 </body>
