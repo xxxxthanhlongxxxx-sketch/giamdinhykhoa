@@ -342,6 +342,23 @@ function showTab(type, btn) {
           </div>
         </details>`;
     }).join('');
+    const hasExcelTpl = !!db.examListExcelBase64;
+    const excelTemplateHtml = `
+      <div class="soft-card" style="border-left: 4px solid #15803d;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <b style="color:#15803d; font-size:15px;">📊 MẪU EXCEL DANH SÁCH KHÁM GIÁM ĐỊNH (.xlsx)</b>
+          ${hasExcelTpl ? `<span class="badge-ok">✅ Đã lưu file mẫu (Excel)</span>` : `<span class="badge-no">⚠️ Chưa tải mẫu (Đang dùng mẫu mặc định)</span>`}
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:8px;">
+          <label class="soft-btn" style="color:#15803d;">
+            📤 Tải lên Excel mẫu (.xlsx)
+            <input type="file" accept=".xlsx" style="display:none;" onchange="uploadExamListExcel(this)">
+          </label>
+          ${hasExcelTpl ? `<button class="soft-btn" style="color:#dc2626;" onclick="deleteExamListExcel()">🗑️ Xóa mẫu Excel</button>` : ''}
+        </div>
+      </div>`;
+
+    ab.innerHTML = `${excelTemplateHtml}${globalHtml}${examCardsHtml}`;
 
     ab.innerHTML = `${globalHtml}${examCardsHtml}`;
   }
@@ -544,6 +561,29 @@ async function deleteDocTemplate(scope, examIdx, docKey) {
     delete db.examTypes[examIdx].pageSetup;
   }
 
+  await saveWithWaterModal();
+  refreshKeepOpenState();
+}
+function uploadExamListExcel(input) {
+  const file = input.files[0]; if (!file) return;
+  document.getElementById("water-modal").style.display = "flex";
+  setWaterProgress(10);
+  const reader = new FileReader();
+  reader.onload = async function(e) {
+    delete db.examListExcelBase64;
+    db.examListExcelBase64 = e.target.result.split(',')[1];
+    await saveWithWaterModal();
+    input.value = "";
+    refreshKeepOpenState();
+  };
+  reader.readAsDataURL(file);
+}
+
+async function deleteExamListExcel() {
+  if (!confirm("Xóa file Excel mẫu Danh sách khám và quay về mẫu mặc định?")) return;
+  document.getElementById("water-modal").style.display = "flex";
+  setWaterProgress(10);
+  delete db.examListExcelBase64;
   await saveWithWaterModal();
   refreshKeepOpenState();
 }
