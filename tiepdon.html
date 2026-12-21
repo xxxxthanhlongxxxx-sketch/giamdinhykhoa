@@ -11,6 +11,15 @@
   <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/docx-preview@0.1.20/dist/docx-preview.min.js"></script>
   <style>
+        /* Chống rớt chữ ở bảng Quốc hiệu & Tiêu ngữ trong khung M.Word */
+    #word-docx-render {
+      zoom: 0.82; /* Thu phóng nhẹ khung xem trước để nhìn trọn vẹn chiều ngang tờ A4 mà không bị ép rớt chữ */
+    }
+    #word-docx-render table td {
+      word-break: normal !important;
+      overflow-wrap: break-word !important;
+    }
+
     :root {
       --canvas: #e1e5e2; --surface: #ebeeeb; --card: #eef1ee; --well: #e4e8e5;
       --line: #ccd3ce; --rim: #dee4df; --face-light: #f5f7f4; --face-shade: #e5e9e5;
@@ -447,7 +456,16 @@ async function updatePreview() {
     try {
       const doc = buildCleanDocx(activeExamObj.docxBase64, d);
       const blob = doc.getZip().generate({ type: "blob", mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
-      await window.docx.renderAsync(blob, wordBox, null, { inWrapper: false, ignoreWidth: true, ignoreHeight: true, breakPages: true, experimental: true });
+      await window.docx.renderAsync(blob, wordBox, null, {
+  inWrapper: false,
+  ignoreWidth: false,       /* Giữ nguyên chiều rộng khổ giấy A4 chuẩn của Word để chữ "NAM" không rớt dòng */
+  ignoreHeight: true,
+  breakPages: true,
+  experimental: true,
+  renderHeaders: false,     /* Tắt Header của Word để xóa bỏ số "2" ở trên đầu trang */
+  renderFooters: false      /* Tắt Footer của Word */
+});
+
     } catch (err) {
       wordBox.innerHTML = `<p style="color:red; padding:15px;">⚠️ Lỗi đọc file Word: ${err.message}</p>`;
     }
