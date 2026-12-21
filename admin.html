@@ -354,22 +354,45 @@ function uploadWordDocx(target, input) {
   reader.readAsDataURL(file);
 }
 
+let currentWordPreviewTarget = null;
+
 async function previewWordDocx(target) {
+  currentWordPreviewTarget = target;
   const modal = document.getElementById('docx-view-modal');
   const bodyEl = document.getElementById('docx-modal-body');
   const titleEl = document.getElementById('docx-modal-title');
   const b64 = target === 'rut' ? db.rutHoSoDocx : db.examTypes[target].docxBase64;
-  titleEl.innerText = "📄 Xem lại mẫu Word: " + (target === 'rut' ? "Đơn Xin Rút Hồ Sơ" : db.examTypes[target].name);
+  titleEl.innerText = "📄 Xem & Sửa mẫu Word: " + (target === 'rut' ? "Đơn Xin Rút Hồ Sơ" : db.examTypes[target].name);
   modal.style.display = "block";
   bodyEl.innerHTML = "<p style='text-align:center; padding:20px;'>Đang dựng trang Word...</p>";
   try {
     const byteChars = atob(b64), byteNums = new Array(byteChars.length);
     for (let i = 0; i < byteChars.length; i++) byteNums[i] = byteChars.charCodeAt(i);
     const blob = new Blob([new Uint8Array(byteNums)], { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
-    await window.docx.renderAsync(blob, bodyEl, null, { inWrapper: true, ignoreWidth: false, ignoreHeight: true, breakPages: true, experimental: true });
+    await window.docx.renderAsync(blob, bodyEl, null, { inWrapper: false, ignoreWidth: false, ignoreHeight: true, breakPages: true, experimental: true });
   } catch (err) { bodyEl.innerHTML = `<p style="color:red; padding:15px;">⚠️ Lỗi đọc file Word: ${err.message}</p>`; }
 }
-  
+
+async function saveEditedWordPreview() {
+  if (currentWordPreviewTarget === null) return;
+  document.getElementById("water-modal").style.display = "flex";
+  setWaterProgress(10);
+
+  // Lưu nội dung đã chỉnh sửa trực tiếp từ mẫu Word sang bản soạn thảo TinyMCE để đồng bộ sử dụng
+  const editedHtml = document.getElementById('docx-modal-body').innerHTML;
+  if (currentWordPreviewTarget === 'rut') {
+    db.rutHoSoHtml = editedHtml;
+  } else {
+    db.examTypes[currentWordPreviewTarget].htmlData = editedHtml;
+  }
+
+  if (typeof saveDBWithProgress === "function") await saveDBWithProgress((pct) => setWaterProgress(pct));
+  else { await saveDB(); setWaterProgress(100); }
+
+  document.getElementById('docx-view-modal').style.display = 'none';
+  showTab('e', document.querySelectorAll('.nav-item')[1]);
+}
+
 function openJoditModal(target) {
   editingTarget = target;
   document.getElementById('ce-modal').style.display = 'block';
