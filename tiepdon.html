@@ -299,7 +299,13 @@ let currentPS = { size: "A4", orient: "portrait", top: 15, bottom: 15, left: 20,
 let editorInitialized = false;
 let activeEditorTab = "tinymce";
 
-window.onload = async () => { initDefaultDates(); renderSidebar(); initTinyMCE(); await syncData(); };
+window.onload = async () => {
+  initDefaultDates();
+  initAutoMaSo();
+  renderSidebar();
+  initTinyMCE();
+  await syncData();
+};
 
 function initTinyMCE() {
   tinymce.init({
@@ -325,12 +331,42 @@ function initDefaultDates() {
   document.getElementById("in-ngaylap").value = `Khánh Hòa, ngày ${d} tháng ${m} năm ${y}`;
   document.getElementById("in-tgnhan").value = `${hh}h${mm} ngày ${d}/${m}/${y}`;
 }
-
-async function syncData() {
-  await loadFromGitHub(); renderSidebar();
-  if (activeMode === "FORM") selectGroup(activeGroupIdx); else renderHistoryList();
+// Tự động tính mã số kế tiếp dựa trên hồ sơ đã lưu (bắt đầu là 01)
+function initAutoMaSo() {
+  let maxNum = 0;
+  if (db && Array.isArray(db.records)) {
+    db.records.forEach(r => {
+      const m = String(r.id || "").match(/(\d+)/);
+      if (m) {
+        const val = parseInt(m[1], 10);
+        if (val > maxNum) maxNum = val;
+      }
+    });
+  }
+  const nextVal = maxNum + 1;
+  document.getElementById("in-maso").value = String(nextVal).padStart(2, '0');
 }
 
+// Cộng thêm 1 vào chính mã số vừa nhập/sửa trên ô (giữ nguyên số 0 đứng đầu nếu có)
+function incrementCurrentMaSo(currentStr) {
+  const s = String(currentStr || "").trim();
+  const match = s.match(/^(.*?)(\d+)$/);
+  if (match) {
+    const prefix = match[1];
+    const numStr = match[2];
+    const nextNum = parseInt(numStr, 10) + 1;
+    return prefix + String(nextNum).padStart(numStr.length, '0');
+  }
+  return "01";
+}
+
+async function syncData() {
+  await loadFromGitHub();
+  initAutoMaSo();
+  renderSidebar();
+  if (activeMode === "FORM") selectGroup(activeGroupIdx);
+  else renderHistoryList();
+}
 function renderSidebar() {
   let html = `<div class="dock-lobe" id="dock-lobe"></div>`;
   html += EXAM_GROUPS.map((g, i) => `<button class="dock-btn ${activeMode === 'FORM' && i === activeGroupIdx ? 'active' : ''}" title="${g.label}" onmouseenter="peekLobe(this)" onmouseleave="snapLobeToActive()" onclick="selectGroup(${i})">${g.iconHtml}</button>`).join('');
@@ -488,23 +524,31 @@ function exportDocFile() {
 async function saveRecordOnly() {
   const d = getFormData(false);
   if (!d.ho_ten) return alert("Vui lòng nhập họ tên đối tượng!");
+  const currentMaSo = document.getElementById("in-maso").value.trim() || "01";
+
   const recDoc = (activeExamObj && activeExamObj.docs && activeExamObj.docs.tiepnhan) ? activeExamObj.docs.tiepnhan : (activeExamObj || {});
   const tinymceHtml = tinymce.get('rec-tinymce') ? tinymce.get('rec-tinymce').getContent() : "";
   let filledDocxBase64 = "";
   if (recDoc.docxBase64) {
     try { filledDocxBase64 = buildCleanDocx(recDoc.docxBase64, d).getZip().generate({ type: "base64" }); } catch (e) {}
   }
+
   db.records.push({
-    id: d.ma_so || String(db.records.length + 1), name: d.ho_ten, ngaySinh: d.ngay_sinh, noiGioiThieu: d.noi_gioi_thieu,
+    id: currentMaSo, name: d.ho_ten, ngaySinh: d.ngay_sinh, noiGioiThieu: d.noi_gioi_thieu,
     diaChi: d.dia_chi, sdt: d.sdt, type: activeExamObj.name, ngayNop: new Date().toLocaleDateString('vi-VN'),
     kyNopKetQua: "", kyNhanBienBan: "", date: d.tg_kham, info: d,
     savedTinymceHtml: tinymceHtml, savedDocxBase64: filledDocxBase64,
     createdBy: user.n, status: "Chờ lập biên bản", minutes: {}, reviewNote: ""
   });
-  await saveDB(); alert("Đã lưu hồ sơ của " + d.ho_ten + "!");
-  ["in-maso", "in-hoten", "in-ngaysinh", "in-diachi", "in-sdt", "in-tgkham", "in-tgtra", "in-nguoinop"].forEach(id => document.getElementById(id).value = "");
+  await saveDB();
+  alert("Đã lưu hồ sơ mã số " + currentMaSo + " của " + d.ho_ten + "!");
+
+  // Xóa trắng thông tin người vừa nhập, riêng Mã số tự động nhảy thêm 1 từ số vừa lưu
+  ["in-hoten", "in-ngaysinh", "in-diachi", "in-sdt", "in-tgkham", "in-tgtra", "in-nguoinop"].forEach(id => document.getElementById(id).value = "");
+  document.getElementById("in-maso").value = incrementCurrentMaSo(currentMaSo);
   if (!activeExamObj.name.startsWith("03.")) document.getElementById("in-noigioithieu").value = "";
-  initDefaultDates(); updatePreview();
+  initDefaultDates();
+  updatePreview();
 }
 
 async function openHistoryView() {
