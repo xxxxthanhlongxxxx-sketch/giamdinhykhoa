@@ -232,10 +232,10 @@
         </div>
       </div>
 
-      <!-- KHU VỰC LỊCH SỬ THEO TUẦN & XUẤT DANH SÁCH KHÁM -->
+      <!-- KHU VỰC LỊCH SỬ THEO ĐỢT KHÁM -->
       <div id="history-view" class="glass-card no-print" style="display:none; max-height: 78vh; overflow-y: auto;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:8px;">
-          <h3 style="margin:0; font-size:17px;">📂 Danh Sách Hồ Sơ Theo Tuần</h3>
+          <h3 style="margin:0; font-size:17px;">📂 Danh Sách Hồ Sơ Theo Đợt Khám</h3>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <button class="btn-3d btn-primary-3d" style="width:auto; flex-direction:row; padding:8px 14px;" onclick="openExamListModal()">📋 Lập Danh Sách Khám (A–Z)</button>
             <button class="btn-3d" style="width:auto; flex-direction:row; padding:8px 14px;" onclick="exportExcelList()">📗 Sổ Tiếp Nhận (9 Cột)</button>
@@ -533,33 +533,47 @@ function getWeekInfo(dateStr) {
 function renderHistoryList() {
   const box = document.getElementById("history-list");
   if (!db.records.length) return box.innerHTML = "<small>Chưa có hồ sơ nào được lưu.</small>";
-  const weeks = {};
+
+  // Gom nhóm hồ sơ theo từng Đợt khám (lấy ngày khám giám định đã nhập)
+  const batches = {};
   db.records.forEach((r, idx) => {
-    const w = getWeekInfo(r.ngayNop);
-    if (!weeks[w.key]) weeks[w.key] = { key: w.key, label: w.label, sortTime: w.sortTime, items: [] };
-    weeks[w.key].items.push({ rec: r, idx });
+    const batchDate = extractOnlyDate(r.date); // VD: "17/11/2026" hoặc "Chưa hẹn ngày"
+    if (!batches[batchDate]) batches[batchDate] = { dateLabel: batchDate, items: [] };
+    batches[batchDate].items.push({ rec: r, idx });
   });
-  box.innerHTML = Object.values(weeks).sort((a, b) => b.sortTime - a.sortTime).map((w, wIndex) => {
-    const itemsHtml = w.items.slice().reverse().map(({ rec: r, idx }, stt) => {
+
+  // Sắp xếp đợt khám mới nhất lên đầu
+  const sortedBatches = Object.values(batches).sort((a, b) => {
+    const parseD = (s) => {
+      const p = s.split('/');
+      return p.length === 3 ? new Date(p[2], p[1] - 1, p[0]).getTime() : 0;
+    };
+    return parseD(b.dateLabel) - parseD(a.dateLabel);
+  });
+
+  box.innerHTML = sortedBatches.map((b, bIndex) => {
+    const validCount = b.items.filter(x => x.rec.kyNopKetQua !== "Rút hồ sơ").length;
+    const itemsHtml = b.items.slice().reverse().map(({ rec: r, idx }, stt) => {
       const isWithdrawn = r.kyNopKetQua === "Rút hồ sơ";
       return `<div class="glass-card" style="margin-bottom:8px; padding:11px 14px; ${isWithdrawn ? 'opacity:0.48;' : ''}">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
-          <strong>${w.items.length - stt}. [Mã: ${r.id}] ${r.name}</strong>
+          <strong>${b.items.length - stt}. [Mã: ${r.id}] ${r.name}</strong>
           <span style="font-size:12px; font-weight:bold; color:${isWithdrawn ? '#dc2626' : 'var(--accent)'};">${isWithdrawn ? '🚫 Đã rút hồ sơ' : r.status}</span>
         </div>
-        <div style="color:var(--muted); font-size:12.5px; margin:4px 0;">${r.type} • Khám: ${r.date || 'Chưa hẹn'} • SĐT: ${r.sdt || ''}</div>
+        <div style="color:var(--muted); font-size:12.5px; margin:4px 0;">${r.type} • Giờ khám: ${r.date || 'Chưa hẹn'} • SĐT: ${r.sdt || ''}</div>
         <div style="display:flex; gap:8px; margin-top:8px;">
           <button class="view-tab" onclick="reloadRecordToForm(${idx})">👁️ Mở lại phiếu</button>
           ${!isWithdrawn ? `<button class="view-tab" style="color:#dc2626;" onclick="rutHoSoDirect(${idx})">↩️ Rút hồ sơ & In đơn</button>` : ''}
         </div>
       </div>`;
     }).join('');
-    return `<details class="glass-card" style="margin-bottom:12px; padding:12px 16px;" ${wIndex === 0 ? 'open' : ''}>
-      <summary style="cursor:pointer; font-weight:700; font-size:15px; color:var(--accent); display:flex; justify-content:space-between; align-items:center; list-style:none;">
-        <span>📅 ${w.label} <small style="color:var(--muted); font-weight:500;">(${w.items.length} hồ sơ)</small></span>
+
+    return `<details class="glass-card" style="margin-bottom:12px; padding:12px 16px;" ${bIndex === 0 ? 'open' : ''}>
+      <summary style="cursor:pointer; font-weight:700; font-size:15px; color:var(--accent); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; list-style:none;">
+        <span>🩺 Đợt khám: ${b.dateLabel} <small style="color:var(--muted); font-weight:500;">(${validCount} khám / ${b.items.length} hồ sơ)</small></span>
         <div style="display:flex; gap:6px;">
-          <button class="view-tab" style="padding:4px 10px; font-size:12px;" onclick="event.preventDefault(); exportWeekExcel('${w.key}', '${w.label}')">📗 Excel tuần</button>
-          <button class="view-tab" style="padding:4px 10px; font-size:12px; color:#dc2626;" onclick="event.preventDefault(); deleteWeek('${w.key}', '${w.label}')">🗑️ Xóa tuần</button>
+          <button class="view-tab" style="padding:4px 10px; font-size:12px; color:#0284c7;" onclick="event.preventDefault(); openExamListForDate('${b.dateLabel}')">📋 DS Khám đợt</button>
+          <button class="view-tab" style="padding:4px 10px; font-size:12px; color:#dc2626;" onclick="event.preventDefault(); deleteBatch('${b.dateLabel}')">🗑️ Xóa đợt</button>
         </div>
       </summary>
       <div style="margin-top:12px; padding-top:10px; border-top:1px solid var(--line);">${itemsHtml}</div>
@@ -567,56 +581,19 @@ function renderHistoryList() {
   }).join('');
 }
 
-async function deleteWeek(weekKey, weekLabel) {
-  if (!confirm(`Xóa toàn bộ hồ sơ trong tuần "${weekLabel}"?`)) return;
-  db.records = db.records.filter(r => getWeekInfo(r.ngayNop).key !== weekKey);
+function openExamListForDate(dateLabel) {
+  openExamListModal();
+  const sel = document.getElementById("el-date-select");
+  if (sel) {
+    sel.value = dateLabel;
+    onExamDateChange();
+  }
+}
+
+async function deleteBatch(dateLabel) {
+  if (!confirm(`Xóa toàn bộ hồ sơ của đợt khám "${dateLabel}"?`)) return;
+  db.records = db.records.filter(r => extractOnlyDate(r.date) !== dateLabel);
   await saveDB(); renderHistoryList();
-}
-
-function reloadRecordToForm(idx) {
-  const r = db.records[idx]; if (!r || !r.info) return;
-  const gIdx = EXAM_GROUPS.findIndex(g => g.items.some(it => r.type.startsWith(it.match)));
-  selectGroup(gIdx >= 0 ? gIdx : 0);
-  const d = r.info;
-  document.getElementById("in-maso").value = d.ma_so || ""; document.getElementById("in-ngaylap").value = d.ngay_lap || "";
-  document.getElementById("in-hoten").value = d.ho_ten || ""; document.getElementById("in-ngaysinh").value = d.ngay_sinh || "";
-  document.getElementById("in-noigioithieu").value = d.noi_gioi_thieu || ""; document.getElementById("in-diachi").value = d.dia_chi || "";
-  document.getElementById("in-sdt").value = d.sdt || ""; document.getElementById("in-noidung").value = d.noi_dung || "";
-  document.getElementById("in-tgnhan").value = d.tg_nhan || ""; document.getElementById("in-tgkham").value = d.tg_kham || "";
-  document.getElementById("in-tgtra").value = d.tg_tra || ""; document.getElementById("in-dckham").value = d.dia_chi_kham || "";
-  document.getElementById("in-nguoinop").value = d.nguoi_nop || ""; document.getElementById("in-nguoinhan").value = d.nguoi_nhan || "";
-  updatePreview();
-}
-
-async function rutHoSoDirect(idx) {
-  const r = db.records[idx]; if (!r) return;
-  if (!confirm(`Xác nhận rút hồ sơ của "${r.name}" và in Đơn xin rút?`)) return;
-  r.kyNopKetQua = "Rút hồ sơ"; r.status = "Đã rút hồ sơ";
-  await saveDB(); renderHistoryList();
-  const rutDoc = (db.globalDocs && db.globalDocs.rut) ? db.globalDocs.rut : { htmlData: db.rutHoSoHtml, pageSetup: db.rutHoSoPS };
-  if (rutDoc && rutDoc.htmlData && tinymce.get('rec-tinymce')) {
-    tinymce.get('rec-tinymce').setContent(rutDoc.htmlData);
-    applyPSStyleToTinyMCE(rutDoc.pageSetup);
-    setTimeout(() => { printWithPageSetup(); updatePreview(); }, 300);
-  } else alert("Đã cập nhật 'Rút hồ sơ' vào sổ Excel! (Admin chưa soạn mẫu Đơn xin rút hồ sơ).");
-}
-
-function buildExcelRows(list) {
-  return list.map((r, index) => ({
-    "STT": index + 1, "Mã số": r.id, "Họ tên": r.name,
-    "Địa chỉ": r.diaChi || (r.info ? r.info.dia_chi : ""),
-    "Số điện thoại": r.sdt || (r.info ? r.info.sdt : ""),
-    "Loại hình giám định": r.type, "Ngày nộp hồ sơ": r.ngayNop || "",
-    "Ký nộp kết quả": r.kyNopKetQua || "", "Ký nhận biên bản": r.kyNhanBienBan || ""
-  }));
-}
-
-function exportWeekExcel(weekKey, weekLabel) {
-  const list = db.records.filter(r => getWeekInfo(r.ngayNop).key === weekKey);
-  if (!list.length) return;
-  const ws = XLSX.utils.json_to_sheet(buildExcelRows(list)), wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, "HoSoTuan");
-  XLSX.writeFile(wb, `HoSo_${weekLabel.replace(/\//g, '-').replace(/\s+/g, '')}.xlsx`);
 }
 
 function exportExcelList() {
