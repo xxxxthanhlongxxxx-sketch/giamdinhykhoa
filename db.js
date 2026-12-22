@@ -1,50 +1,72 @@
 const GH_CONFIG = {
-  owner: "xxxxthanhlongxxxx-sketch",
-  repo: "gdyk-data",
+  owner: "hophuoc1995",
+  repo: "giamdinhykhoa",
   path: "database.json",
   token: "ghp_OMVVUiKZwb3ygrV23"+"PArY9QBRG8MkU3NfzCV"
 };
 
+let fileSha = "";
 let db = {
+  leaders: { gd: "NGÔ THANH QUANG", pgd: "VÕ VƯƠNG TRỊ" },
   users: [
-    { u: "admin", p: "123", r: "ADMIN", n: "Quản trị viên" },
-    { u: "tiepnhan", p: "123", r: "RECEPTION", n: "Người tiếp nhận" },
-    { u: "bienban", p: "123", r: "CREATOR", n: "Tạo biên bản" },
-    { u: "kiemtra", p: "123", r: "REVIEWER", n: "Cán bộ Kiểm tra" }
+    { u: "admin", p: "123", n: "Quản Trị Viên", r: "ADMIN", roles: ["ADMIN"], isParent: true, facility: "ALL" },
+    { u: "tiepdon", p: "123", n: "Bộ phận Tiếp đón (Tài khoản Cha)", r: "RECEPTION", roles: ["RECEPTION"], isParent: true, facility: "ALL" },
+    { u: "bienban", p: "123", n: "Bộ phận Chuẩn bị biên bản (Tài khoản Cha)", r: "CREATOR", roles: ["CREATOR"], isParent: true, facility: "ALL" },
+    { u: "kiemtra", p: "123", n: "Bộ phận Kiểm tra (Tài khoản Cha)", r: "REVIEWER", roles: ["REVIEWER"], isParent: true, facility: "ALL" }
   ],
   examTypes: [
-    { name: "01. Giám định Tai nạn lao động", defaultContent: "Khám giám định thương tật do tai nạn lao động.", docxBase64: "" },
-    { name: "02. Giám định Bệnh nghề nghiệp", defaultContent: "Khám giám định bệnh nghề nghiệp.", docxBase64: "" },
-    { name: "03. Giám định Khả năng lao động (Hưu trí)", defaultContent: "Khám giám định để thực hiện chế độ hưu trí.", docxBase64: "" },
-    { name: "04. Giám định Người khuyết tật", defaultContent: "Khám giám định đối với trường hợp Hội đồng xác định mức độ khuyết tật không đưa ra được kết luận về mức độ khuyết tật.", docxBase64: "" },
-    { name: "05. Giám định Thương binh", defaultContent: "Khám giám định thương binh.", docxBase64: "" },
-    { name: "06. Giám định Chất độc hóa học", defaultContent: "Khám giám định chất độc hóa học.", docxBase64: "" },
-    { name: "07. Giám định Tuất", defaultContent: "Khám giám định để thực hiện chế độ tử tuất.", docxBase64: "" },
-    { name: "08. Giám định BHXH một lần", defaultContent: "Khám giám định để thực hiện chế độ BHXH 1 lần.", docxBase64: "" },
-    { name: "09. Giám định Bệnh binh", defaultContent: "Khám giám định bệnh binh.", docxBase64: "" },
-    { name: "10. Giám định Tổng hợp", defaultContent: "Khám giám định tổng hợp.", docxBase64: "" },
-    { name: "11. Giám định Theo yêu cầu", defaultContent: "Khám giám định theo yêu cầu (cá nhân).", docxBase64: "" }
+    { name: "01. Giám định Tai nạn lao động", defaultContent: "Khám giám định thương tật do tai nạn lao động." },
+    { name: "02. Giám định Bệnh nghề nghiệp", defaultContent: "Khám giám định bệnh nghề nghiệp." },
+    { name: "03. Giám định Khả năng lao động (Hưu trí)", defaultContent: "Khám giám định mức suy giảm khả năng lao động để hưởng chế độ hưu trí." },
+    { name: "04. Giám định Người khuyết tật", defaultContent: "Khám giám định xác định mức độ khuyết tật." },
+    { name: "05. Giám định Thương binh", defaultContent: "Khám giám định thương tật." },
+    { name: "06. Giám định Chất độc hóa học", defaultContent: "Khám giám định bệnh, tật, dị dạng, dị tật có liên quan đến phơi nhiễm chất độc hóa học." },
+    { name: "07. Giám định Tuất (Thân nhân người có công / BHXH)", defaultContent: "Khám giám định mức suy giảm khả năng lao động để hưởng trợ cấp tuất." },
+    { name: "08. Giám định BHXH một lần", defaultContent: "Khám giám định mức suy giảm khả năng lao động để hưởng BHXH một lần." },
+    { name: "09. Giám định Bệnh binh", defaultContent: "Khám giám định bệnh binh." },
+    { name: "10. Giám định Tổng hợp", defaultContent: "Khám giám định tổng hợp." },
+    { name: "11. Giám định Theo yêu cầu", defaultContent: "Khám giám định y khoa theo yêu cầu." }
   ],
-  records: []
+  records: [],
+  globalDocs: {}
 };
 
-let fileSha = "";
+// Tự động nâng cấp cấu trúc dữ liệu cũ sang mô hình 2 Cơ sở (Dữ liệu cũ mặc định thuộc Cơ sở 2)
+function normalizeDBStructure() {
+  if (!db.leaders) db.leaders = { gd: "NGÔ THANH QUANG", pgd: "VÕ VƯƠNG TRỊ" };
+  db.users.forEach(u => {
+    if (!Array.isArray(u.roles) || !u.roles.length) u.roles = [u.r || "RECEPTION"];
+    if (["admin", "tiepdon", "bienban", "kiemtra"].includes(u.u)) {
+      u.isParent = true;
+      u.facility = "ALL";
+    } else if (!u.facility) {
+      u.facility = "CS2";
+    }
+  });
+  db.examTypes.forEach(ex => {
+    if (!ex.docsByFacility) ex.docsByFacility = { CS1: {}, CS2: {} };
+    if (ex.docs && Object.keys(ex.docs).length > 0 && Object.keys(ex.docsByFacility.CS2).length === 0) {
+      ex.docsByFacility.CS2 = JSON.parse(JSON.stringify(ex.docs));
+    }
+    if ((ex.htmlData || ex.docxBase64) && !ex.docsByFacility.CS2.tiepnhan) {
+      ex.docsByFacility.CS2.tiepnhan = { htmlData: ex.htmlData || "", docxBase64: ex.docxBase64 || "", pageSetup: ex.pageSetup || null };
+    }
+  });
+  db.records.forEach(r => { if (!r.facility) r.facility = "CS2"; });
+}
 
 async function loadFromGitHub() {
   try {
     const url = `https://api.github.com/repos/${GH_CONFIG.owner}/${GH_CONFIG.repo}/contents/${GH_CONFIG.path}?t=${Date.now()}`;
     const res = await fetch(url, { headers: { "Authorization": `Bearer ${GH_CONFIG.token}` } });
-    if (!res.ok) return;
-    const data = await res.json();
-    fileSha = data.sha;
-    // Dùng Git Blob API để tải file JSON lớn (khi chứa file Word) không bị giới hạn 1MB
-    const blobRes = await fetch(data.git_url, { headers: { "Authorization": `Bearer ${GH_CONFIG.token}` } });
-    const blobData = await blobRes.json();
-    const decoded = decodeURIComponent(escape(atob(blobData.content.replace(/\n/g, ""))));
-    const parsed = JSON.parse(decoded);
-    if (parsed && parsed.users) db = parsed;
-    else await saveDB();
-  } catch (e) { console.error(e); }
+    if (res.ok) {
+      const data = await res.json();
+      fileSha = data.sha;
+      const decoded = decodeURIComponent(escape(atob(data.content.replace(/\n/g, ""))));
+      db = Object.assign(db, JSON.parse(decoded));
+    }
+  } catch (e) { console.error("Lỗi tải DB:", e); }
+  normalizeDBStructure();
 }
 
 async function saveDB() {
@@ -53,71 +75,54 @@ async function saveDB() {
     const resSha = await fetch(url + `?t=${Date.now()}`, { headers: { "Authorization": `Bearer ${GH_CONFIG.token}` } });
     if (resSha.ok) { const d = await resSha.json(); fileSha = d.sha; }
     const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(db))));
-    const res = await fetch(url, {
+    await fetch(url, {
       method: "PUT",
       headers: { "Authorization": `Bearer ${GH_CONFIG.token}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ message: "Cập nhật dữ liệu & mẫu Word", content: encoded, sha: fileSha })
+      body: JSON.stringify({ message: "Cập nhật dữ liệu GDYK 2 Cơ sở", content: encoded, sha: fileSha })
     });
-    if (res.ok) { const r = await res.json(); fileSha = r.content.sha; }
-  } catch (e) { alert("Lỗi kết nối mạng khi lưu dữ liệu!"); }
+  } catch (e) { alert("Lỗi lưu dữ liệu: " + e.message); }
 }
 
-function checkAuth(requiredRole) {
-  const user = JSON.parse(sessionStorage.getItem("gdyk_user"));
-  if (!user || user.r !== requiredRole) { window.location.href = "index.html"; return null; }
-  return user;
-}
-
-function logout() {
-  sessionStorage.removeItem("gdyk_user");
-  window.top.location.href = "index.html";
-}
 async function saveDBWithProgress(onProgress) {
   try {
-    if (onProgress) onProgress(5, "Đang đồng bộ phiên bản dữ liệu...");
+    if (onProgress) onProgress(5);
     const url = `https://api.github.com/repos/${GH_CONFIG.owner}/${GH_CONFIG.repo}/contents/${GH_CONFIG.path}`;
     const resSha = await fetch(url + `?t=${Date.now()}`, { headers: { "Authorization": `Bearer ${GH_CONFIG.token}` } });
     if (resSha.ok) { const d = await resSha.json(); fileSha = d.sha; }
-
-    if (onProgress) onProgress(15, "Đang đóng gói file Word...");
+    if (onProgress) onProgress(15);
     const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(db))));
-    const payload = JSON.stringify({ message: "Cập nhật mẫu Word GDYK", content: encoded, sha: fileSha });
-
+    const payload = JSON.stringify({ message: "Cập nhật mẫu GDYK", content: encoded, sha: fileSha });
     return new Promise((resolve, reject) => {
       const xhr = new XMLHttpRequest();
       xhr.open("PUT", url, true);
       xhr.setRequestHeader("Authorization", `Bearer ${GH_CONFIG.token}`);
       xhr.setRequestHeader("Content-Type", "application/json");
-
-      // Cập nhật tỷ lệ % trực tiếp trong quá trình đẩy dữ liệu lên GitHub
       xhr.upload.onprogress = (e) => {
-        if (e.lengthComputable && onProgress) {
-          const pct = Math.min(95, Math.round(15 + (e.loaded / e.total) * 80));
-          onProgress(pct, "Đang tải lên máy chủ GitHub...");
-        }
+        if (e.lengthComputable && onProgress) onProgress(Math.min(95, Math.round(15 + (e.loaded / e.total) * 80)));
       };
-
       xhr.onload = () => {
         if (xhr.status >= 200 && xhr.status < 300) {
-          const r = JSON.parse(xhr.responseText);
-          fileSha = r.content.sha;
-          if (onProgress) onProgress(100, "✅ Đã hoàn thành!");
-          resolve(true);
-        } else {
-          alert("Lỗi lưu dữ liệu lên GitHub!");
-          reject(false);
-        }
+          fileSha = JSON.parse(xhr.responseText).content.sha;
+          if (onProgress) onProgress(100); resolve(true);
+        } else { alert("Lỗi lưu lên GitHub!"); reject(false); }
       };
-
-      xhr.onerror = () => {
-        alert("Lỗi kết nối mạng khi tải lên!");
-        reject(false);
-      };
-
+      xhr.onerror = () => { alert("Lỗi mạng!"); reject(false); };
       xhr.send(payload);
     });
-  } catch (e) {
-    alert("Lỗi hệ thống: " + e.message);
-  }
+  } catch (e) { alert("Lỗi hệ thống: " + e.message); }
 }
 
+function checkAuth(requiredRole) {
+  const raw = localStorage.getItem("gdyk_user");
+  if (!raw) { window.location.href = "index.html"; return null; }
+  const u = JSON.parse(raw);
+  const userRoles = Array.isArray(u.roles) && u.roles.length ? u.roles : [u.r];
+  if (requiredRole && !userRoles.includes(requiredRole) && !userRoles.includes("ADMIN")) {
+    alert("Bạn không có quyền truy cập trang này!");
+    window.location.href = "index.html";
+    return null;
+  }
+  return u;
+}
+
+function logout() { localStorage.removeItem("gdyk_user"); window.location.href = "index.html"; }
