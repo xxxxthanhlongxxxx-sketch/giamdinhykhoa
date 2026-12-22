@@ -1,6 +1,6 @@
 const GH_CONFIG = {
-  owner: "hophuoc1995",
-  repo: "giamdinhykhoa",
+  owner: "xxxxthanhlongxxxx-sketch", // Điền đúng tên tài khoản GitHub đang chứa web của bạn
+  repo: "giamdinhykhoa",             // Điền đúng tên kho (repository) của bạn
   path: "database.json",
   token: "ghp_OMVVUiKZwb3ygrV23"+"PArY9QBRG8MkU3NfzCV"
 };
@@ -88,28 +88,54 @@ async function saveDBWithProgress(onProgress) {
     if (onProgress) onProgress(5);
     const url = `https://api.github.com/repos/${GH_CONFIG.owner}/${GH_CONFIG.repo}/contents/${GH_CONFIG.path}`;
     const resSha = await fetch(url + `?t=${Date.now()}`, { headers: { "Authorization": `Bearer ${GH_CONFIG.token}` } });
-    if (resSha.ok) { const d = await resSha.json(); fileSha = d.sha; }
+    if (resSha.ok) {
+      const d = await resSha.json();
+      fileSha = d.sha;
+    } else if (resSha.status === 401) {
+      document.getElementById("water-modal").style.display = "none";
+      return alert("Lỗi 401: Mã GitHub Token đã hết hạn hoặc bị khóa! Vui lòng cập nhật Token mới trong db.js.");
+    }
+
     if (onProgress) onProgress(15);
     const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(db))));
     const payload = JSON.stringify({ message: "Cập nhật mẫu GDYK", content: encoded, sha: fileSha });
+
     return new Promise((resolve, reject) => {
       const xhr = new XMLHttpRequest();
       xhr.open("PUT", url, true);
       xhr.setRequestHeader("Authorization", `Bearer ${GH_CONFIG.token}`);
       xhr.setRequestHeader("Content-Type", "application/json");
+
       xhr.upload.onprogress = (e) => {
-        if (e.lengthComputable && onProgress) onProgress(Math.min(95, Math.round(15 + (e.loaded / e.total) * 80)));
+        if (e.lengthComputable && onProgress) {
+          onProgress(Math.min(95, Math.round(15 + (e.loaded / e.total) * 80)));
+        }
       };
+
       xhr.onload = () => {
         if (xhr.status >= 200 && xhr.status < 300) {
           fileSha = JSON.parse(xhr.responseText).content.sha;
-          if (onProgress) onProgress(100); resolve(true);
-        } else { alert("Lỗi lưu lên GitHub!"); reject(false); }
+          if (onProgress) onProgress(100);
+          resolve(true);
+        } else {
+          document.getElementById("water-modal").style.display = "none";
+          alert(`Lỗi lưu lên GitHub (Mã ${xhr.status}): Kiểm tra lại Token hoặc tên Repo trong db.js!`);
+          reject(false);
+        }
       };
-      xhr.onerror = () => { alert("Lỗi mạng!"); reject(false); };
+
+      xhr.onerror = () => {
+        document.getElementById("water-modal").style.display = "none";
+        alert("Lỗi kết nối mạng khi tải lên!");
+        reject(false);
+      };
+
       xhr.send(payload);
     });
-  } catch (e) { alert("Lỗi hệ thống: " + e.message); }
+  } catch (e) {
+    document.getElementById("water-modal").style.display = "none";
+    alert("Lỗi hệ thống: " + e.message);
+  }
 }
 
 function checkAuth(requiredRole) {
