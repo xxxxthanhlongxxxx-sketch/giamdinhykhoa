@@ -113,7 +113,7 @@ async function saveDBWithProgress(onProgress) {
 }
 
 function checkAuth(requiredRole) {
-  const raw = localStorage.getItem("gdyk_user");
+  const raw = sessionStorage.getItem("gdyk_user");
   if (!raw) { window.location.href = "index.html"; return null; }
   const u = JSON.parse(raw);
   const userRoles = Array.isArray(u.roles) && u.roles.length ? u.roles : [u.r];
@@ -125,4 +125,4 @@ function checkAuth(requiredRole) {
   return u;
 }
 
-function logout() { localStorage.removeItem("gdyk_user"); window.location.href = "index.html"; }
+function logout() { sessionStorage.removeItem("gdyk_user"); window.location.href = "index.html"; }
