@@ -197,12 +197,18 @@ window.onload = async () => { await loadFromGitHub(); showTab('u', document.quer
 function getDocObj(scope, examIdx, docKey, facility = "CS2") {
   if (scope === 'global') {
     if (!db.globalDocs) db.globalDocs = {};
+    if (docKey === 'rut' && !db.globalDocs.rut && (db.rutHoSoHtml || db.rutHoSoDocx)) {
+      db.globalDocs.rut = { htmlData: db.rutHoSoHtml || "", docxBase64: db.rutHoSoDocx || "", pageSetup: db.rutHoSoPS || null };
+    }
     if (!db.globalDocs[docKey]) db.globalDocs[docKey] = { htmlData: "", docxBase64: "", pageSetup: null };
     return db.globalDocs[docKey];
   } else {
     const ex = db.examTypes[examIdx];
     if (!ex.docsByFacility) ex.docsByFacility = { CS1: {}, CS2: {} };
     if (!ex.docsByFacility[facility]) ex.docsByFacility[facility] = {};
+    if (facility === "CS2" && docKey === 'tiepnhan' && !ex.docsByFacility.CS2.tiepnhan && (ex.htmlData || ex.docxBase64)) {
+      ex.docsByFacility.CS2.tiepnhan = { htmlData: ex.htmlData || "", docxBase64: ex.docxBase64 || "", pageSetup: ex.pageSetup || null };
+    }
     if (!ex.docsByFacility[facility][docKey]) ex.docsByFacility[facility][docKey] = { htmlData: "", docxBase64: "", pageSetup: null };
     return ex.docsByFacility[facility][docKey];
   }
@@ -571,236 +577,74 @@ async function changeUserFacility(idx, newFac) {
   await saveDB(); showTab('u', document.querySelectorAll('.nav-item')[0]);
 }
 
-async function saveLeaders() {
-  if (!db.leaders) db.leaders = {};
-  db.leaders.director = document.getElementById('ld-director').value.trim();
-  db.leaders.deputy = document.getElementById('ld-deputy').value.trim();
+function editUser(i) {
+  const u = db.users[i];
+  document.getElementById('u-form-title').innerText = "✏️ Chỉnh Sửa: " + u.n;
+  document.getElementById('u-edit-idx').value = i;
+  document.getElementById('au-n').value = u.n;
+  document.getElementById('au-u').value = u.u;
+  document.getElementById('au-p').value = u.p;
+  if (document.getElementById('au-fac')) document.getElementById('au-fac').value = u.facility || "CS2";
+  if (document.getElementById('au-r')) document.getElementById('au-r').value = u.r;
+}
+
+function cancelEditUser() {
+  document.getElementById('u-form-title').innerText = "➕ Tạo Tài Khoản Con Mới";
+  document.getElementById('u-edit-idx').value = "-1";
+  document.getElementById('au-n').value = "";
+  document.getElementById('au-u').value = "";
+  document.getElementById('au-p').value = "123";
+}
+
+async function saveUser() {
+  const idx = parseInt(document.getElementById('u-edit-idx').value);
+  const n = document.getElementById('au-n').value.trim();
+  const u = document.getElementById('au-u').value.trim();
+  const p = document.getElementById('au-p').value.trim() || "123";
+  const r = document.getElementById('au-r').value;
+  const fac = document.getElementById('au-fac').value;
+
+  if (!n || !u) return alert("Vui lòng nhập đủ Họ tên và Tên đăng nhập!");
+
+  if (idx >= 0) {
+    const oldUser = db.users[idx];
+    oldUser.n = n;
+    oldUser.u = u;
+    oldUser.p = p;
+    if (!oldUser.isParent) {
+      oldUser.facility = fac;
+      if (!Array.isArray(oldUser.roles)) oldUser.roles = [r];
+      else if (!oldUser.roles.includes(r)) oldUser.roles[0] = r;
+      oldUser.r = oldUser.roles[0];
+    }
+  } else {
+    db.users.push({ n, u, p, r, roles: [r], facility: fac, isParent: false });
+  }
   await saveDB();
-  alert("Đã lưu thông tin Giám đốc và Phó Giám đốc!");
+  alert("Đã lưu tài khoản!");
+  showTab('u', document.querySelectorAll('.nav-item')[0]);
 }
 
-function getDocTitle(fac, scope, examIdx, docKey) {
-  const facName = fac === "CS1" ? "[Cơ sở 1] " : "[Cơ sở 2] ";
-  if (scope === 'global') {
-    const g = GLOBAL_DOCS.find(x => x.key === docKey);
-    return g ? g.label.replace(/^📄\s*/, "") : docKey;
-  }
-  const st = SUB_DOC_TYPES.find(x => x.key === docKey);
-  return `${facName}${db.examTypes[examIdx].name} — ${st ? st.label : docKey}`;
+async function resetPass(i) {
+  if (!confirm(`Reset mật khẩu "${db.users[i].n}" về 123?`)) return;
+  db.users[i].p = "123";
+  await saveDB();
+  alert("Đã đặt lại mật khẩu thành 123!");
 }
 
-function openTinyMCEModal(fac, scope, examIdx, docKey) {
-  const title = getDocTitle(fac, scope, examIdx, docKey);
-  currentEditRef = { fac, scope, examIdx, docKey, title };
-  const dObj = getDocObj(fac, scope, examIdx, docKey);
-
-  document.getElementById('ce-modal').style.display = 'block';
-  document.getElementById('ce-modal-title').innerText = "📝 Soạn TinyMCE: " + title;
-
-  const initialHtml = dObj.htmlData || "<p><b>TRUNG TÂM GIÁM ĐỊNH Y KHOA</b></p><p>Soạn thảo hoặc dán mẫu tại đây...</p>";
-  const ps = dObj.pageSetup || { size: "A4", orient: "portrait", top: 15, bottom: 15, left: 20, right: 15 };
-
-  document.getElementById('ps-size').value = ps.size || "A4";
-  document.getElementById('ps-orient').value = ps.orient || "portrait";
-  document.getElementById('ps-top').value = ps.top ?? 15;
-  document.getElementById('ps-bottom').value = ps.bottom ?? 15;
-  document.getElementById('ps-left').value = ps.left ?? 20;
-  document.getElementById('ps-right').value = ps.right ?? 15;
-
-  if (tinymce.get('tinymce-area')) {
-    tinymce.get('tinymce-area').setContent(initialHtml);
-    applyPageSetupToEditor();
-  } else {
-    tinymce.init({
-      selector: '#tinymce-area', height: 540, menubar: 'file edit view insert format table',
-      plugins: 'lists table wordcount fullscreen print charmap searchreplace',
-      toolbar: 'undo redo | fontfamily fontsize | bold italic underline strikethrough | forecolor backcolor | alignleft aligncenter alignright alignjustify | outdent indent | lineheight | table bullist numlist | charmap print',
-      font_family_formats: 'Times New Roman=times new roman,times,serif; Arial=arial,helvetica,sans-serif',
-      font_size_formats: '10pt 11pt 12pt 13pt 14pt 15pt 16pt 18pt 20pt 24pt',
-      promotion: false, branding: false,
-      setup: (editor) => { editor.on('init', () => { editor.setContent(initialHtml); applyPageSetupToEditor(); }); }
-    });
-  }
-}
-
-function applyPageSetupToEditor() {
-  const size = document.getElementById('ps-size').value;
-  const orient = document.getElementById('ps-orient').value;
-  const t = document.getElementById('ps-top').value || 15;
-  const b = document.getElementById('ps-bottom').value || 15;
-  const l = document.getElementById('ps-left').value || 20;
-  const r = document.getElementById('ps-right').value || 15;
-
-  let widthMm = "210mm";
-  if (size === "A4" && orient === "landscape") widthMm = "297mm";
-  else if (size === "A5" && orient === "portrait") widthMm = "148mm";
-
-  document.getElementById('paper-sheet-box').style.width = widthMm;
-  const ed = tinymce.get('tinymce-area');
-  if (ed && ed.getBody()) {
-    ed.getBody().style.fontFamily = '"Times New Roman", Times, serif';
-    ed.getBody().style.fontSize = '14pt';
-    ed.getBody().style.padding = `${t}mm ${r}mm ${b}mm ${l}mm`;
-  }
-}
-
-async function saveTinyMCETemplate() {
-  const ed = tinymce.get('tinymce-area');
-  if (!ed || !currentEditRef) return;
-  document.getElementById("water-modal").style.display = "flex";
-  setWaterProgress(5);
-
-  const dObj = getDocObj(currentEditRef.fac, currentEditRef.scope, currentEditRef.examIdx, currentEditRef.docKey);
-  dObj.htmlData = ed.getContent();
-  dObj.pageSetup = {
-    size: document.getElementById('ps-size').value,
-    orient: document.getElementById('ps-orient').value,
-    top: +document.getElementById('ps-top').value,
-    bottom: +document.getElementById('ps-bottom').value,
-    left: +document.getElementById('ps-left').value,
-    right: +document.getElementById('ps-right').value
-  };
-
-  await saveWithWaterModal();
-  document.getElementById('ce-modal').style.display = 'none';
-  refreshKeepOpenState();
-}
-
-function uploadNewWord(fac, scope, examIdx, docKey, input) {
-  const file = input.files[0]; if (!file) return;
-  document.getElementById("water-modal").style.display = "flex";
-  setWaterProgress(5);
-
-  const reader = new FileReader();
-  reader.onload = async function(e) {
-    const newBase64 = e.target.result.split(',')[1];
-    const dObj = getDocObj(fac, scope, examIdx, docKey);
-    delete dObj.docxBase64;
-    dObj.docxBase64 = newBase64;
-    dObj.updatedAt = Date.now();
-
-    await saveWithWaterModal();
-    input.value = "";
-    refreshKeepOpenState();
-  };
-  reader.readAsDataURL(file);
-}
-
-async function openWordPreview(fac, scope, examIdx, docKey) {
-  const title = getDocTitle(fac, scope, examIdx, docKey);
-  currentEditRef = { fac, scope, examIdx, docKey, title };
-  const dObj = getDocObj(fac, scope, examIdx, docKey);
-
-  const modal = document.getElementById('docx-view-modal');
-  const bodyEl = document.getElementById('docx-modal-body');
-  document.getElementById('docx-modal-title').innerText = "📄 Xem & Sửa Word: " + title;
-  modal.style.display = "block";
-  bodyEl.innerHTML = "<p style='text-align:center; padding:20px;'>Đang dựng file Word mới nhất...</p>";
-
-  try {
-    const byteChars = atob(dObj.docxBase64), byteNums = new Array(byteChars.length);
-    for (let i = 0; i < byteChars.length; i++) byteNums[i] = byteChars.charCodeAt(i);
-    const blob = new Blob([new Uint8Array(byteNums)], { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
-    bodyEl.innerHTML = "";
-    await window.docx.renderAsync(blob, bodyEl, null, { inWrapper: false, ignoreWidth: false, ignoreHeight: true, breakPages: true, experimental: true });
-  } catch (err) {
-    bodyEl.innerHTML = `<p style="color:red; padding:15px;">⚠️ Lỗi đọc file Word: ${err.message}</p>`;
-  }
-}
-
-async function saveEditedWordPreview() {
-  if (!currentEditRef) return;
-  document.getElementById("water-modal").style.display = "flex";
-  setWaterProgress(10);
-
-  const editedHtml = document.getElementById('docx-modal-body').innerHTML;
-  const dObj = getDocObj(currentEditRef.fac, currentEditRef.scope, currentEditRef.examIdx, currentEditRef.docKey);
-  dObj.htmlData = editedHtml;
-
-  await saveWithWaterModal();
-  document.getElementById('docx-view-modal').style.display = 'none';
-  refreshKeepOpenState();
-}
-
-async function deleteDocTemplate(fac, scope, examIdx, docKey) {
-  const title = getDocTitle(fac, scope, examIdx, docKey);
-  if (!confirm(`Xóa toàn bộ mẫu (cả Word và TinyMCE) của mục:\n"${title}"?`)) return;
-
-  document.getElementById("water-modal").style.display = "flex";
-  setWaterProgress(10);
-
-  const dObj = getDocObj(fac, scope, examIdx, docKey);
-  delete dObj.htmlData; delete dObj.docxBase64; delete dObj.pageSetup;
-  dObj.htmlData = ""; dObj.docxBase64 = ""; dObj.pageSetup = null;
-
-  await saveWithWaterModal();
-  refreshKeepOpenState();
-}
-
-function uploadExamListExcel(input) {
-  const file = input.files[0]; if (!file) return;
-  document.getElementById("water-modal").style.display = "flex";
-  setWaterProgress(10);
-  const reader = new FileReader();
-  reader.onload = async function(e) {
-    delete db.examListExcelBase64;
-    db.examListExcelBase64 = e.target.result.split(',')[1];
-    await saveWithWaterModal();
-    input.value = "";
-    refreshKeepOpenState();
-  };
-  reader.readAsDataURL(file);
-}
-
-async function deleteExamListExcel() {
-  if (!confirm("Xóa file Excel mẫu Danh sách khám?")) return;
-  document.getElementById("water-modal").style.display = "flex";
-  setWaterProgress(10);
-  delete db.examListExcelBase64;
-  await saveWithWaterModal();
-  refreshKeepOpenState();
-}
-
-function refreshKeepOpenState() {
-  const openIds = [];
-  document.querySelectorAll('#body details[id]').forEach(el => { if (el.open) openIds.push(el.id); });
-  showTab('e', document.querySelectorAll('.nav-item')[1]);
-  openIds.forEach(id => { const el = document.getElementById(id); if (el) el.open = true; });
-}
-
-let isWaterSaveDone = false;
-let waterCloseTimer = null;
-
-function setWaterProgress(pct) {
-  const wave = document.getElementById("water-wave-fill"), txt = document.getElementById("water-pct-text");
-  const label = document.getElementById("water-status-label"), hint = document.getElementById("water-hint-label");
-  wave.style.top = (100 - pct * 1.05) + "%"; txt.innerText = pct + "%";
-
-  if (pct >= 100) {
-    isWaterSaveDone = true; txt.style.color = "#ffffff"; txt.style.textShadow = "0 1px 4px rgba(0,0,0,0.4)";
-    label.innerText = "Đã xong"; label.style.color = "#15803d"; hint.innerText = "Tự động đóng sau 2 giây...";
-    clearTimeout(waterCloseTimer);
-    waterCloseTimer = setTimeout(() => { document.getElementById("water-modal").style.display = "none"; }, 2000);
-  } else {
-    isWaterSaveDone = false; txt.style.color = "#0f172a";
-    label.innerText = "Đang lưu mẫu..."; label.style.color = "#0284c7"; hint.innerText = "Đang đồng bộ lên hệ thống...";
-  }
-}
-
-function closeWaterModalIfDone() {
-  if (isWaterSaveDone) { clearTimeout(waterCloseTimer); document.getElementById("water-modal").style.display = "none"; }
-}
-
-async function saveWithWaterModal() {
-  if (typeof saveDBWithProgress === "function") await saveDBWithProgress((pct) => setWaterProgress(pct));
-  else { setWaterProgress(50); await saveDB(); setWaterProgress(100); }
+async function deleteUser(i) {
+  if (!confirm(`Xóa tài khoản "${db.users[i].n}"?`)) return;
+  db.users.splice(i, 1);
+  await saveDB();
+  showTab('u', document.querySelectorAll('.nav-item')[0]);
 }
 
 async function updateContent(idx) {
-  db.examTypes[idx].defaultContent = document.getElementById(`def-${idx}`).value;
-  await saveDB(); alert("Đã lưu nội dung mặc định!");
+  const inp = document.getElementById(`def-CS1-${idx}`) || document.getElementById(`def-CS2-${idx}`);
+  if (inp) db.examTypes[idx].defaultContent = inp.value;
+  await saveDB();
+  alert("Đã lưu nội dung mặc định!");
 }
 </script>
 </body>
 </html>
-
