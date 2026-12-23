@@ -18,12 +18,23 @@ function initDefaultDates() {
   if (document.getElementById("in-tgnhan")) document.getElementById("in-tgnhan").value = `${hh}h${mm} ngày ${d}/${m}/${y}`;
 }
 
+// Tự động tính mã số kế tiếp trong NĂM HIỆN TẠI (Qua ngày 1/1 năm mới tự động quay lại đếm từ 01)
 function initAutoMaSo() {
+  const currentYear = String(new Date().getFullYear());
   let maxNum = 0;
+
   if (db && Array.isArray(db.records)) {
-    db.records.filter(r => (r.facility || "CS2") === currentFacility).forEach(r => {
-      const m = String(r.id || "").match(/(\d+)/);
-      if (m && parseInt(m[1], 10) > maxNum) maxNum = parseInt(m[1], 10);
+    db.records.forEach(r => {
+      const sameFacility = (r.facility || "CS2") === currentFacility;
+      // Kiểm tra năm của hồ sơ (dựa vào ngày nộp hoặc trường year)
+      const recYear = r.year ? String(r.year) : (String(r.ngayNop || "").match(/(\d{4})/)?.[1] || currentYear);
+
+      if (sameFacility && recYear === currentYear) {
+        const m = String(r.id || "").match(/(\d+)/);
+        if (m && parseInt(m[1], 10) > maxNum) {
+          maxNum = parseInt(m[1], 10);
+        }
+      }
     });
   }
   const el = document.getElementById("in-maso");
@@ -34,69 +45,42 @@ function incrementCurrentMaSo(currentStr) {
   const match = String(currentStr || "").trim().match(/^(.*?)(\d+)$/);
   return match ? match[1] + String(parseInt(match[2], 10) + 1).padStart(match[2].length, '0') : "01";
 }
-
-function getActiveTiepNhanDoc() {
-  if (!activeExamObj) return {};
-  if (activeExamObj.docsByFacility && activeExamObj.docsByFacility[currentFacility] && activeExamObj.docsByFacility[currentFacility].tiepnhan) {
-    return activeExamObj.docsByFacility[currentFacility].tiepnhan;
-  }
-  if (activeExamObj.docs && activeExamObj.docs.tiepnhan) return activeExamObj.docs.tiepnhan;
-  return activeExamObj;
-}
-
-function getFormData(isPreview = false) {
-  const ngayLapStr = document.getElementById("in-ngaylap")?.value || "";
-  const match = ngayLapStr.match(/ngày\s*(\d+)\s*tháng\s*(\d+)\s*năm\s*(\d+)/i);
-  const ph = (val) => isPreview ? (val || "...") : val;
-  return {
-    ma_so: ph(document.getElementById("in-maso")?.value || ""), ngay_lap: ngayLapStr,
-    ngay: match ? match[1] : "", thang: match ? match[2] : "", nam: match ? match[3] : "",
-    ho_ten: ph(document.getElementById("in-hoten")?.value || ""),
-    ngay_sinh: ph(document.getElementById("in-ngaysinh")?.value || ""),
-    noi_gioi_thieu: ph(document.getElementById("in-noigioithieu")?.value || ""),
-    dia_chi: ph(document.getElementById("in-diachi")?.value || ""),
-    sdt: ph(document.getElementById("in-sdt")?.value || ""), noi_dung: ph(document.getElementById("in-noidung")?.value || ""),
-    tg_nhan: ph(document.getElementById("in-tgnhan")?.value || ""), tg_kham: ph(document.getElementById("in-tgkham")?.value || ""),
-    tg_tra: ph(document.getElementById("in-tgtra")?.value || ""), dia_chi_kham: ph(document.getElementById("in-dckham")?.value || ""),
-    nguoi_nop: ph(document.getElementById("in-nguoinop")?.value || ""), nguoi_nhan: ph(document.getElementById("in-nguoinhan")?.value || "")
-  };
-}
-
-function buildCleanDocx(base64Str, dataObj) {
-  const zip = new PizZip(base64Str, { base64: true });
-  ["word/document.xml", "word/header1.xml", "word/footer1.xml"].forEach(f => {
-    if (zip.files[f]) {
-      let xml = zip.files[f].asText().replace(/\{[^{}]*\}/g, m => m.replace(/<[^>]+>/g, ""));
-      zip.file(f, xml);
-    }
-  });
-  const doc = new window.docxtemplater(zip, { paragraphLoop: true, linebreaks: true, nullGetter: () => "" });
-  doc.render(dataObj); return doc;
-}
-
 async function saveRecordCommon(onAfterSave) {
   const d = getFormData(false);
   if (!d.ho_ten) return showLoadingError("Vui lòng nhập họ tên đối tượng!");
   const currentMaSo = document.getElementById("in-maso").value.trim() || "01";
-  const recDoc = getActiveTiepNhanDoc();
-  const tinymceHtml = (typeof tinymce !== "undefined" && tinymce.get('rec-tinymce')) ? tinymce.get('rec-tinymce').getContent() : "";
-  let filledDocxBase64 = "";
-  if (recDoc.docxBase64 && typeof PizZip !== "undefined") {
-    try { filledDocxBase64 = buildCleanDocx(recDoc.docxBase64, d).getZip().generate({ type: "base64" }); } catch (e) {}
-  }
+  const currentYear = new Date().getFullYear();
 
+  // Chỉ lưu dữ liệu chữ gọn nhẹ (~1KB/hồ sơ) để GitHub chứa được hàng chục năm không đầy
   db.records.push({
-    id: currentMaSo, name: d.ho_ten, ngaySinh: d.ngay_sinh, noiGioiThieu: d.noi_gioi_thieu,
-    diaChi: d.dia_chi, sdt: d.sdt, type: activeExamObj.name, ngayNop: new Date().toLocaleDateString('vi-VN'),
-    kyNopKetQua: "", kyNhanBienBan: "", date: d.tg_kham, info: d, facility: currentFacility,
-    savedTinymceHtml: tinymceHtml, savedDocxBase64: filledDocxBase64,
-    createdBy: cleanUserName, status: "Chờ lập biên bản", minutes: {}, reviewNote: ""
+    id: currentMaSo,
+    year: currentYear,
+    name: d.ho_ten,
+    ngaySinh: d.ngay_sinh,
+    noiGioiThieu: d.noi_gioi_thieu,
+    diaChi: d.dia_chi,
+    sdt: d.sdt,
+    type: activeExamObj.name,
+    ngayNop: new Date().toLocaleDateString('vi-VN'),
+    kyNopKetQua: "",
+    kyNhanBienBan: "",
+    date: d.tg_kham,
+    info: d,
+    facility: currentFacility,
+    createdBy: cleanUserName,
+    status: "Chờ lập biên bản",
+    minutes: {},
+    reviewNote: ""
   });
 
   if (await saveWithModal(`Đang lưu hồ sơ mã ${currentMaSo}...`)) {
-    ["in-hoten", "in-ngaysinh", "in-diachi", "in-sdt", "in-tgkham", "in-tgtra", "in-nguoinop"].forEach(id => { if (document.getElementById(id)) document.getElementById(id).value = ""; });
+    ["in-hoten", "in-ngaysinh", "in-diachi", "in-sdt", "in-tgkham", "in-tgtra", "in-nguoinop"].forEach(id => {
+      if (document.getElementById(id)) document.getElementById(id).value = "";
+    });
     document.getElementById("in-maso").value = incrementCurrentMaSo(currentMaSo);
-    if (!activeExamObj.name.startsWith("03.") && document.getElementById("in-noigioithieu")) document.getElementById("in-noigioithieu").value = "";
+    if (!activeExamObj.name.startsWith("03.") && document.getElementById("in-noigioithieu")) {
+      document.getElementById("in-noigioithieu").value = "";
+    }
     initDefaultDates();
     if (onAfterSave) onAfterSave();
   }
