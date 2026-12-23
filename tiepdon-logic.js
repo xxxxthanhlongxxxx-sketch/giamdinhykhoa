@@ -45,6 +45,45 @@ function incrementCurrentMaSo(currentStr) {
   const match = String(currentStr || "").trim().match(/^(.*?)(\d+)$/);
   return match ? match[1] + String(parseInt(match[2], 10) + 1).padStart(match[2].length, '0') : "01";
 }
+function getActiveTiepNhanDoc() {
+  if (!activeExamObj) return {};
+  if (activeExamObj.docsByFacility && activeExamObj.docsByFacility[currentFacility] && activeExamObj.docsByFacility[currentFacility].tiepnhan) {
+    return activeExamObj.docsByFacility[currentFacility].tiepnhan;
+  }
+  if (activeExamObj.docs && activeExamObj.docs.tiepnhan) return activeExamObj.docs.tiepnhan;
+  return activeExamObj;
+}
+
+function getFormData(isPreview = false) {
+  const ngayLapStr = document.getElementById("in-ngaylap")?.value || "";
+  const match = ngayLapStr.match(/ngày\s*(\d+)\s*tháng\s*(\d+)\s*năm\s*(\d+)/i);
+  const ph = (val) => isPreview ? (val || "...") : val;
+  return {
+    ma_so: ph(document.getElementById("in-maso")?.value || ""), ngay_lap: ngayLapStr,
+    ngay: match ? match[1] : "", thang: match ? match[2] : "", nam: match ? match[3] : "",
+    ho_ten: ph(document.getElementById("in-hoten")?.value || ""),
+    ngay_sinh: ph(document.getElementById("in-ngaysinh")?.value || ""),
+    noi_gioi_thieu: ph(document.getElementById("in-noigioithieu")?.value || ""),
+    dia_chi: ph(document.getElementById("in-diachi")?.value || ""),
+    sdt: ph(document.getElementById("in-sdt")?.value || ""), noi_dung: ph(document.getElementById("in-noidung")?.value || ""),
+    tg_nhan: ph(document.getElementById("in-tgnhan")?.value || ""), tg_kham: ph(document.getElementById("in-tgkham")?.value || ""),
+    tg_tra: ph(document.getElementById("in-tgtra")?.value || ""), dia_chi_kham: ph(document.getElementById("in-dckham")?.value || ""),
+    nguoi_nop: ph(document.getElementById("in-nguoinop")?.value || ""), nguoi_nhan: ph(document.getElementById("in-nguoinhan")?.value || "")
+  };
+}
+
+function buildCleanDocx(base64Str, dataObj) {
+  const zip = new PizZip(base64Str, { base64: true });
+  ["word/document.xml", "word/header1.xml", "word/footer1.xml"].forEach(f => {
+    if (zip.files[f]) {
+      let xml = zip.files[f].asText().replace(/\{[^{}]*\}/g, m => m.replace(/<[^>]+>/g, ""));
+      zip.file(f, xml);
+    }
+  });
+  const doc = new window.docxtemplater(zip, { paragraphLoop: true, linebreaks: true, nullGetter: () => "" });
+  doc.render(dataObj); return doc;
+}
+
 async function saveRecordCommon(onAfterSave) {
   const d = getFormData(false);
   if (!d.ho_ten) return showLoadingError("Vui lòng nhập họ tên đối tượng!");
