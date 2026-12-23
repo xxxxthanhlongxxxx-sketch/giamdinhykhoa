@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <title>Tiếp Nhận (Mobile) - Giám Định Y Khoa</title>
+  <link rel="stylesheet" href="theme.css">
+  <script src="https://cdn.jsdelivr.net/npm/file-saver@2.0.5/dist/FileSaver.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+  <style>
+    body { padding: 10px; }
+    .mb-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px; }
+    .mb-nav { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px; }
+  </style>
+</head>
+<body>
+  <div class="mb-header">
+    <strong style="font-size:16px; color:var(--accent);">📋 Tiếp Nhận (Mobile)</strong>
+    <div id="user-bar-box"></div>
+  </div>
+
+  <div class="mb-nav">
+    <button class="view-tab active" id="mb-btn-form" onclick="switchMobileTab('form')">✍️ Nhập hồ sơ mới</button>
+    <button class="view-tab" id="mb-btn-hist" onclick="switchMobileTab('hist')">📂 Đợt khám & DS A–Z</button>
+  </div>
+
+  <div id="mb-form-view" class="glass-card">
+    <label>Loại hình giám định:</label>
+    <select id="mb-exam-select" onchange="onMobileExamChange()"></select>
+    <div class="row2">
+      <div><label>1. Mã số:</label><input id="in-maso"></div>
+      <div><label>2. Ngày lập:</label><input id="in-ngaylap"></div>
+    </div>
+    <label>3. Họ tên (Ông / Bà + Tên):</label><input id="in-hoten" placeholder="VD: Ông NGUYỄN VĂN A">
+    <div class="row2">
+      <div><label>3b. Ngày sinh:</label><input id="in-ngaysinh" placeholder="15/08/1980"></div>
+      <div><label>3c. Nơi giới thiệu:</label><input id="in-noigioithieu"></div>
+    </div>
+    <label>4. Địa chỉ:</label><input id="in-diachi">
+    <label>5. Số điện thoại:</label><input id="in-sdt" type="tel">
+    <label>6. Nội dung yêu cầu:</label><textarea id="in-noidung" rows="2"></textarea>
+    <div class="row2">
+      <div><label>7. Giờ nhận:</label><input id="in-tgnhan"></div>
+      <div><label>8. Thời gian khám:</label><input id="in-tgkham" placeholder="8h00 ngày ..."></div>
+    </div>
+    <label>9. Thời gian trả KQ:</label><input id="in-tgtra" value="Trong vòng 60 ngày làm việc">
+    <label>10. Địa chỉ khám:</label><input id="in-dckham" value="Số 01 đường 21/8 phường Phan Rang, tỉnh Khánh Hòa">
+    <div class="row2">
+      <div><label>11. Người nộp:</label><input id="in-nguoinop"></div>
+      <div><label>12. Người nhận:</label><input id="in-nguoinhan"></div>
+    </div>
+    <button class="btn-3d btn-primary-3d" style="margin-top:14px;" onclick="saveRecordCommon()">💾 Lưu Hồ Sơ</button>
+  </div>
+
+  <div id="mb-hist-view" style="display:none;">
+    <div style="display:flex; gap:8px; margin-bottom:10px;">
+      <button class="btn-3d btn-primary-3d" style="flex-direction:row;" onclick="openExamListModal()">📋 DS Khám (A–Z)</button>
+      <button class="btn-3d" style="flex-direction:row;" onclick="exportSotiepNhan9Col()">📗 Sổ 9 Cột</button>
+    </div>
+    <div id="mb-history-list"></div>
+  </div>
+
+<script src="db.js"></script>
+<script src="user-bar.js"></script>
+<script src="loading-modal.js"></script>
+<script src="exam-list.js"></script>
+<script src="tiepdon-logic.js"></script>
+<script>
+const user = checkAuth("RECEPTION");
+
+window.onload = async () => {
+  initUserBar("user-bar-box", "RECEPTION", () => { initAutoMaSo(); renderBatchesHTML("mb-history-list", "reloadMobile", "rutMobile"); });
+  document.getElementById("in-nguoinhan").value = cleanUserName;
+  initDefaultDates();
+  await syncData();
+};
+
+async function syncData() {
+  await loadFromGitHub();
+  initAutoMaSo();
+  const sel = document.getElementById("mb-exam-select");
+  sel.innerHTML = db.examTypes.map((e, i) => `<option value="${i}">${e.name}</option>`).join('');
+  onMobileExamChange();
+  renderBatchesHTML("mb-history-list", "reloadMobile", "rutMobile");
+}
+
+function onMobileExamChange() {
+  const idx = parseInt(document.getElementById("mb-exam-select").value) || 0;
+  activeExamObj = db.examTypes[idx];
+  if (activeExamObj) {
+    document.getElementById("in-noidung").value = activeExamObj.defaultContent || "";
+    document.getElementById("in-noigioithieu").value = activeExamObj.name.startsWith("03.") ? "Tự đề nghị giám định" : "";
+  }
+}
+
+function switchMobileTab(tab) {
+  document.getElementById("mb-btn-form").classList.toggle("active", tab === "form");
+  document.getElementById("mb-btn-hist").classList.toggle("active", tab === "hist");
+  document.getElementById("mb-form-view").style.display = tab === "form" ? "block" : "none";
+  document.getElementById("mb-hist-view").style.display = tab === "hist" ? "block" : "none";
+  if (tab === "hist") renderBatchesHTML("mb-history-list", "reloadMobile", "rutMobile");
+}
+
+function reloadMobile(idx) {
+  const r = db.records[idx]; if (!r || !r.info) return;
+  switchMobileTab("form");
+  const eIdx = db.examTypes.findIndex(e => e.name === r.type);
+  if (eIdx >= 0) { document.getElementById("mb-exam-select").value = eIdx; activeExamObj = db.examTypes[eIdx]; }
+  const d = r.info;
+  document.getElementById("in-maso").value = d.ma_so || ""; document.getElementById("in-ngaylap").value = d.ngay_lap || "";
+  document.getElementById("in-hoten").value = d.ho_ten || ""; document.getElementById("in-ngaysinh").value = d.ngay_sinh || "";
+  document.getElementById("in-noigioithieu").value = d.noi_gioi_thieu || ""; document.getElementById("in-diachi").value = d.dia_chi || "";
+  document.getElementById("in-sdt").value = d.sdt || ""; document.getElementById("in-noidung").value = d.noi_dung || "";
+  document.getElementById("in-tgnhan").value = d.tg_nhan || ""; document.getElementById("in-tgkham").value = d.tg_kham || "";
+  document.getElementById("in-tgtra").value = d.tg_tra || ""; document.getElementById("in-dckham").value = d.dia_chi_kham || "";
+  document.getElementById("in-nguoinop").value = d.nguoi_nop || ""; document.getElementById("in-nguoinhan").value = d.nguoi_nhan || "";
+}
+
+async function rutMobile(idx) {
+  const r = db.records[idx]; if (!r || !confirm(`Xác nhận rút hồ sơ của "${r.name}"?`)) return;
+  r.kyNopKetQua = "Rút hồ sơ"; r.status = "Đã rút hồ sơ";
+  if (await saveWithModal("Đang cập nhật rút hồ sơ...")) renderBatchesHTML("mb-history-list", "reloadMobile", "rutMobile");
+}
+</script>
+</body>
+</html>
