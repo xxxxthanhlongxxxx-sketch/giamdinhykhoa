@@ -2,7 +2,8 @@
 <html lang="vi" data-theme="light">
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Giám Định Y Khoa - Tiếp Nhận</title>
+  <title>Tiếp Nhận Hồ Sơ (PC) - Giám Định Y Khoa</title>
+  <link rel="stylesheet" href="theme.css">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/tinymce/6.8.3/tinymce.min.js" referrerpolicy="origin"></script>
   <script src="https://cdn.jsdelivr.net/npm/pizzip@3.1.6/dist/pizzip.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/docxtemplater@3.47.1/build/docxtemplater.js"></script>
@@ -12,224 +13,74 @@
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
   <style>
-    :root {
-      --canvas: #e1e5e2; --surface: #ebeeeb; --card: #eef1ee; --well: #e4e8e5;
-      --line: #ccd3ce; --rim: #dee4df; --face-light: #f5f7f4; --face-shade: #e5e9e5;
-      --recess-light: #edf1ed; --recess-shade: #dae1dc; --edge-light: #fcfdfb; --edge-shade: #bfcac2;
-      --highlight: #ffffffe0; --shade: #405a4849; --ink: #232b28; --muted: #52605a;
-      --accent: #38586b; --accent-hover: #294758;
-      --raised-face: linear-gradient(148deg, var(--face-light), var(--face-shade));
-      --recessed-face: linear-gradient(148deg, var(--recess-shade), var(--recess-light));
-      --raised-border: linear-gradient(to bottom right, var(--edge-light) 12%, var(--rim) 54%, var(--edge-shade) 94%);
-      --recessed-border: linear-gradient(to bottom right, var(--edge-shade) 6%, var(--rim) 46%, var(--edge-light) 88%);
-      --raised-bg: var(--raised-face) padding-box, var(--raised-border) border-box;
-      --recessed-bg: var(--recessed-face) padding-box, var(--recessed-border) border-box;
-      --frame-shadow: 11px 13px 24px -7px var(--shade), -9px -9px 20px -6px var(--highlight);
-      --workspace-shadow: 6px 8px 13px -5px var(--shade), -4px -4px 11px -5px var(--highlight);
-      --button-shadow: 3px 4px 6px -2px var(--shade), -2px -2px 5px -1px var(--highlight);
-      --inset-shadow: inset 3px 4px 6px -2px var(--shade), inset -2px -2px 5px -1px var(--highlight);
-      --well-shadow: inset 6px 7px 12px -3px var(--shade), inset -5px -5px 11px -2px var(--highlight);
-    }
-    [data-theme="dark"] {
-      --canvas: #111110; --surface: #191b1b; --card: #242729; --well: #151616;
-      --line: #34414d; --rim: #334658; --face-light: #282c2f; --face-shade: #1e2020;
-      --recess-light: #1a1d20; --recess-shade: #111212; --edge-light: #4a637c; --edge-shade: #121516;
-      --highlight: #8bb8ea32; --shade: #030405dc; --ink: #e7edf5; --muted: #a5b3c1;
-      --accent: #77a9ea; --accent-hover: #568dcc;
-    }
-    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { margin: 0; padding: 16px 20px; background: var(--canvas); color: var(--ink); min-height: 100vh; }
-
-    .dashboard-shell { display: flex; align-items: center; gap: 22px; width: 100%; min-height: calc(100vh - 32px); }
-    @media (max-width: 1050px) { .dashboard-shell { flex-direction: column; align-items: stretch; } }
-
-    .dock-pill {
-      position: relative; width: 68px; flex-shrink: 0; padding: 16px 0; border-radius: 34px;
-      border: 1px solid transparent; background: var(--raised-bg); box-shadow: var(--frame-shadow);
-      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; z-index: 10;
-    }
-    @media (max-width: 1050px) { .dock-pill { flex-direction: row; width: 100%; padding: 8px 14px; overflow-x: auto; border-radius: 26px; } }
-
-    .dock-lobe {
-      position: absolute; left: 26px; width: 58px; height: 58px; border-radius: 50%;
-      border: 1px solid transparent; background: var(--raised-bg); box-shadow: var(--frame-shadow);
-      transition: top 0.32s cubic-bezier(.2, .7, .3, 1), transform 0.2s ease; pointer-events: none; z-index: 1;
-    }
-    @media (max-width: 1050px) { .dock-lobe { display: none; } }
-
-    .dock-btn {
-      position: relative; z-index: 2; width: 46px; height: 46px; padding: 4px;
-      border: 1px solid transparent; border-radius: 50%; background: transparent;
-      cursor: pointer; display: flex; align-items: center; justify-content: center;
-      transition: transform 0.32s cubic-bezier(.2, .7, .3, 1), background 0.2s; color: var(--ink);
-    }
-    .dock-btn img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
-    @media (min-width: 1051px) {
-      .dock-btn:not(.active):hover { transform: translateX(6px) scale(1.06); }
-      .dock-btn.active { transform: translateX(26px); background: var(--recessed-bg); box-shadow: var(--inset-shadow); }
-    }
-    @media (max-width: 1050px) { .dock-btn.active { background: var(--recessed-bg); box-shadow: var(--inset-shadow); border-color: var(--accent); } }
-    .dock-sep { width: 28px; height: 1px; background: var(--line); z-index: 2; }
-    @media (max-width: 1050px) { .dock-sep { width: 1px; height: 28px; } }
-
-    .folder-wrapper { position: relative; flex: 1; width: 100%; min-height: calc(100vh - 32px); display: flex; flex-direction: column; }
-    .folder-tab-ear {
-      align-self: flex-start; min-width: 260px; max-width: 75%; height: 46px; padding: 0 28px 0 22px;
-      border-radius: 24px 28px 0 0; border: 1px solid transparent; border-bottom: none;
-      background: var(--raised-bg); box-shadow: -4px -4px 10px -4px var(--highlight);
-      display: flex; align-items: center; gap: 10px; position: relative; z-index: 3; margin-bottom: -1px;
-    }
-    .folder-tab-ear span { font-size: 15px; font-weight: 650; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .folder-body {
-      flex: 1; width: 100%; border-radius: 0 28px 28px 28px; border: 1px solid transparent;
-      background: var(--surface); box-shadow: var(--frame-shadow); padding: 14px 20px 18px; position: relative; z-index: 2;
-    }
-    .folder-top-row { display: flex; justify-content: flex-end; align-items: center; margin-bottom: 12px; }
-    .account-pill {
-      display: flex; align-items: center; gap: 10px; padding: 5px 12px; border-radius: 99px;
-      border: 1px solid transparent; background: var(--raised-bg); box-shadow: var(--button-shadow);
-    }
-    .avatar-circle {
-      width: 32px; height: 32px; border-radius: 50%; background: var(--well);
-      display: grid; place-items: center; font-weight: 700; font-size: 12px; color: var(--accent); box-shadow: var(--inset-shadow);
-    }
-
-    .three-col-layout { display: grid; grid-template-columns: 1fr 126px 1.2fr; gap: 14px; align-items: start; }
-    @media (max-width: 1100px) { .three-col-layout { grid-template-columns: 1fr; } }
-
-    .glass-card { border: 1px solid transparent; border-radius: 20px; padding: 14px; background: var(--raised-bg); box-shadow: var(--workspace-shadow); }
+    .three-col-layout { display: grid; grid-template-columns: 1fr 124px 1.2fr; gap: 14px; align-items: start; }
     .middle-actions { display: flex; flex-direction: column; gap: 12px; padding-top: 24px; }
-    @media (max-width: 1100px) { .middle-actions { flex-direction: row; padding-top: 0; } }
-
-    .btn-3d {
-      width: 100%; min-height: 44px; padding: 10px 8px; border: 1px solid transparent; border-radius: 13px;
-      background: var(--raised-bg); box-shadow: var(--button-shadow); color: var(--ink);
-      font-weight: 650; font-size: 13px; cursor: pointer; display: flex; flex-direction: column;
-      align-items: center; justify-content: center; gap: 4px; text-align: center; transition: 0.15s;
-    }
-    .btn-3d:active { background: var(--recessed-bg); box-shadow: var(--inset-shadow); }
-    .btn-primary-3d { background: linear-gradient(148deg, var(--accent), var(--accent-hover)); color: #fff; }
-
-    .view-tabs { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
-    .view-tab {
-      padding: 6px 12px; border: 1px solid transparent; border-radius: 10px;
-      background: var(--raised-bg); box-shadow: var(--button-shadow); color: var(--ink); font-weight: 600; font-size: 12.5px; cursor: pointer;
-    }
-    .view-tab.active { background: var(--recessed-bg); box-shadow: var(--inset-shadow); color: var(--accent); font-weight: 700; }
-
-    label { display: block; font-size: 12px; font-weight: 650; margin-top: 7px; color: var(--muted); }
-    input, textarea, select {
-      width: 100%; padding: 8px 11px; margin-top: 3px; border: 1px solid transparent; border-radius: 10px;
-      background: var(--recessed-bg); box-shadow: var(--inset-shadow); color: var(--ink); font-size: 13.5px; outline: none;
-    }
-    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-
-    .word-well { border-radius: 15px; padding: 10px; background: var(--well); box-shadow: var(--well-shadow); }
-    .word-well .tox-tinymce { border: none !important; border-radius: 10px !important; }
-    .tox-tinymce-aux { z-index: 20000 !important; }
-
     #word-docx-render { zoom: 0.84; outline: none; }
     #word-docx-render table td { word-break: normal !important; overflow-wrap: break-word !important; }
-    @media (max-width: 900px) { .preview-card { display: none !important; } }
   </style>
 </head>
 <body>
 <div class="dashboard-shell">
   <div class="dock-pill no-print" id="sidebar-cats"></div>
-
   <div class="folder-wrapper">
-    <div class="folder-tab-ear no-print">
-      <span style="color:var(--accent);">📋</span>
-      <span id="folder-title-text">Giám định Tai nạn lao động</span>
-    </div>
-
+    <div class="folder-tab-ear no-print"><span style="color:var(--accent);">📋</span><span id="folder-title-text">Giám định Tai nạn lao động</span></div>
     <div class="folder-body">
-      <div class="folder-top-row no-print">
-        <div class="account-pill">
-          <div class="avatar-circle" id="u-avatar">TN</div>
-          <div style="cursor:pointer;" onclick="handleAccountSwitch()" title="Nhấp để chuyển Cơ sở hoặc Bộ phận kiêm nhiệm">
-            <span id="u-sub-badge" style="display:block; font-size:11.5px; color:var(--accent); font-weight:700;">🏢 Cơ sở 2 ▾</span>
-            <strong id="uname" style="font-size:13.5px;"></strong>
-          </div>
-          <button class="dock-btn" style="width:32px; height:32px; transform:none; background:var(--raised-bg); box-shadow:var(--button-shadow);" title="Đồng bộ GitHub" onclick="syncData()">🔄</button>
-          <button class="dock-btn" style="width:32px; height:32px; transform:none; background:var(--raised-bg); box-shadow:var(--button-shadow); color:#dc2626;" title="Đăng xuất" onclick="logout()">🚪</button>
-        </div>
-      </div>
+      <div class="folder-top-row no-print"><div id="user-bar-box"></div></div>
 
       <div id="form-view" class="three-col-layout">
-        <div class="glass-card input-card no-print" style="max-height: 78vh; overflow-y: auto;">
+        <div class="glass-card no-print" style="max-height:78vh; overflow-y:auto;">
           <div id="sub-tabs-box" class="view-tabs"></div>
-
           <div class="row2">
-            <div><label>1. Mã số:</label><input id="in-maso" oninput="updatePreview()" placeholder="VD: 01"></div>
+            <div><label>1. Mã số:</label><input id="in-maso" oninput="updatePreview()"></div>
             <div><label>2. Ngày tháng năm:</label><input id="in-ngaylap" oninput="updatePreview()"></div>
           </div>
-          <label>3. Tiếp nhận hồ sơ của (Ông / Bà + Họ tên):</label>
-          <input id="in-hoten" oninput="updatePreview()" placeholder="VD: Ông NGUYỄN VĂN A">
+          <label>3. Tiếp nhận hồ sơ của (Ông / Bà + Họ tên):</label><input id="in-hoten" oninput="updatePreview()" placeholder="VD: Ông NGUYỄN VĂN A">
           <div class="row2">
             <div><label>3b. Ngày tháng năm sinh:</label><input id="in-ngaysinh" oninput="updatePreview()" placeholder="VD: 15/08/1980"></div>
-            <div><label>3c. Nơi giới thiệu (Nơi làm việc):</label><input id="in-noigioithieu" oninput="updatePreview()" placeholder="VD: UBND xã Phước Hậu"></div>
+            <div><label>3c. Nơi giới thiệu:</label><input id="in-noigioithieu" oninput="updatePreview()"></div>
           </div>
-          <label>4. Địa chỉ liên lạc:</label>
-          <input id="in-diachi" oninput="updatePreview()" placeholder="VD: TDP 13, phường Phan Rang, tỉnh Khánh Hòa">
-          <label>5. Số điện thoại:</label>
-          <input id="in-sdt" oninput="updatePreview()" placeholder="VD: 0948.823.824">
-          <label>6. Nội dung yêu cầu giải quyết:</label>
-          <textarea id="in-noidung" rows="2" oninput="updatePreview()"></textarea>
+          <label>4. Địa chỉ liên lạc:</label><input id="in-diachi" oninput="updatePreview()">
+          <label>5. Số điện thoại:</label><input id="in-sdt" oninput="updatePreview()">
+          <label>6. Nội dung yêu cầu giải quyết:</label><textarea id="in-noidung" rows="2" oninput="updatePreview()"></textarea>
           <div class="row2">
             <div><label>7. Thời gian nhận hồ sơ:</label><input id="in-tgnhan" oninput="updatePreview()"></div>
             <div><label>8. Thời gian khám giám định:</label><input id="in-tgkham" oninput="updatePreview()" placeholder="8h00 ngày 25/12/2026"></div>
           </div>
-          <label>9. Thời gian trả kết quả giải quyết hồ sơ:</label>
-          <input id="in-tgtra" oninput="updatePreview()" placeholder="Trong vòng 60 ngày làm việc">
-          <label>10. Địa chỉ khám và nhận kết quả:</label>
-          <input id="in-dckham" oninput="updatePreview()" value="Số 01 đường 21/8 phường Phan Rang, tỉnh Khánh Hòa">
+          <label>9. Thời gian trả kết quả:</label><input id="in-tgtra" oninput="updatePreview()" placeholder="Trong vòng 60 ngày làm việc">
+          <label>10. Địa chỉ khám và nhận kết quả:</label><input id="in-dckham" oninput="updatePreview()" value="Số 01 đường 21/8 phường Phan Rang, tỉnh Khánh Hòa">
           <div class="row2">
             <div><label>11. Người nộp hồ sơ:</label><input id="in-nguoinop" oninput="updatePreview()"></div>
             <div><label>12. Người tiếp nhận hồ sơ:</label><input id="in-nguoinhan" oninput="updatePreview()"></div>
           </div>
         </div>
+
         <div class="middle-actions no-print">
-          <button class="btn-3d btn-primary-3d" onclick="saveRecordOnly()">
-            <span style="font-size:18px;">💾</span>
-            <span>Lưu tài liệu</span>
-          </button>
-          <button class="btn-3d" onclick="exportDocFile()">
-            <span style="font-size:18px;">📥</span>
-            <span>Lưu về máy</span>
-          </button>
-          <button class="btn-3d" onclick="printWithPageSetup()">
-            <span style="font-size:18px;">🖨️</span>
-            <span>In giấy hẹn</span>
-          </button>
+          <button class="btn-3d btn-primary-3d" onclick="saveRecordCommon(updatePreview)"><span style="font-size:18px;">💾</span><span>Lưu tài liệu</span></button>
+          <button class="btn-3d" onclick="exportDocFile()"><span style="font-size:18px;">📥</span><span>Lưu về máy</span></button>
+          <button class="btn-3d" onclick="printWithPageSetup()"><span style="font-size:18px;">🖨️</span><span>In giấy hẹn</span></button>
         </div>
 
-        <div class="glass-card preview-card" style="height: 78vh; display: flex; flex-direction: column; overflow: hidden;">
-          <div class="no-print" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-shrink:0;">
+        <div class="glass-card" style="height:78vh; display:flex; flex-direction:column; overflow:hidden;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-shrink:0;">
             <div style="display:flex; gap:6px;">
               <button id="tab-btn-tinymce" class="view-tab active" onclick="switchEditorTab('tinymce')">📝 TinyMCE</button>
               <button id="tab-btn-word" class="view-tab" onclick="switchEditorTab('word')">📘 M.Word</button>
             </div>
             <span id="ps-badge" style="font-size:11.5px; color:var(--muted); font-weight:600;">A4 • Dọc</span>
           </div>
-
-          <div class="word-well" style="flex: 1; overflow-y: auto; overflow-x: auto; min-height: 0;">
-            <div id="panel-tinymce" style="width:100%;">
-              <textarea id="rec-tinymce"></textarea>
-            </div>
-            <div id="panel-word" style="display:none; width:100%; background:#fff; border-radius:10px; min-height:100%;">
-              <div id="word-docx-render" contenteditable="true" spellcheck="false" style="padding:10px; min-height:60vh;">Đang tải mẫu M.Word...</div>
-            </div>
+          <div class="word-well" style="flex:1; overflow:auto; min-height:0;">
+            <div id="panel-tinymce"><textarea id="rec-tinymce"></textarea></div>
+            <div id="panel-word" style="display:none; background:#fff; border-radius:10px; min-height:100%;"><div id="word-docx-render" contenteditable="true" spellcheck="false" style="padding:10px; min-height:60vh;">Đang tải...</div></div>
           </div>
         </div>
       </div>
 
-      <div id="history-view" class="glass-card no-print" style="display:none; max-height: 78vh; overflow-y: auto;">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:8px;">
+      <div id="history-view" class="glass-card no-print" style="display:none; max-height:78vh; overflow-y:auto;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
           <h3 style="margin:0; font-size:17px;">📂 Danh Sách Hồ Sơ Theo Đợt Khám</h3>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <div style="display:flex; gap:8px;">
             <button class="btn-3d btn-primary-3d" style="width:auto; flex-direction:row; padding:8px 14px;" onclick="openExamListModal()">📋 Lập Danh Sách Khám (A–Z)</button>
-            <button class="btn-3d" style="width:auto; flex-direction:row; padding:8px 14px;" onclick="exportExcelList()">📗 Sổ Tiếp Nhận (9 Cột)</button>
+            <button class="btn-3d" style="width:auto; flex-direction:row; padding:8px 14px;" onclick="exportSotiepNhan9Col()">📗 Sổ Tiếp Nhận (9 Cột)</button>
           </div>
         </div>
         <div id="history-list"></div>
@@ -237,571 +88,110 @@
     </div>
   </div>
 </div>
-
-<div id="exam-list-modal" class="no-print" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.65); z-index:9999; padding:14px; overflow:auto;">
-  <div style="max-width:600px; margin:20px auto; background:#f2f5f8; border-radius:20px; padding:20px; box-shadow:0 20px 50px rgba(0,0,0,0.4); color:#1e293b;">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
-      <strong style="font-size:17px; color:#0284c7;">📋 Thiết Lập Danh Sách Khám Giám Định</strong>
-      <button class="view-tab" style="color:#dc2626;" onclick="document.getElementById('exam-list-modal').style.display='none'">✖️ Đóng</button>
-    </div>
-    <div class="row2">
-      <div><label>1. Chọn ngày khám giám định:</label><select id="el-date-select" onchange="onExamDateChange()" style="background:#fff; border:1px solid #cbd5e1; font-weight:bold;"></select></div>
-      <div><label>2. Chọn người ký danh sách:</label><select id="el-signer-select" style="background:#fff; border:1px solid #cbd5e1; font-weight:bold;"><option value="TRI">Phó Giám đốc (Võ Vương Trị)</option><option value="QUANG">Giám đốc (Ngô Thanh Quang)</option></select></div>
-    </div>
-    <label style="margin-top:14px;">3. Thứ tự các loại hình khám trong ngày (Bấm ⬆️ ⬇️ để đảo vị trí):</label>
-    <div id="el-group-order-list" style="margin-top:6px; display:flex; flex-direction:column; gap:6px;"></div>
-    <div class="row2" style="margin-top:16px;">
-      <button class="btn-3d btn-primary-3d" style="flex-direction:row;" onclick="generateExamListOutput('EXCEL')">📗 Xuất File Excel Mẫu</button>
-      <button class="btn-3d" style="flex-direction:row; color:#0284c7;" onclick="generateExamListOutput('PRINT')">🖨️ In Trực Tiếp A4</button>
-    </div>
-  </div>
-</div>
 <script src="db.js"></script>
+<script src="user-bar.js"></script>
+<script src="loading-modal.js"></script>
+<script src="exam-list.js"></script>
+<script src="tiepdon-logic.js"></script>
 <script>
 const user = checkAuth("RECEPTION");
-let currentFacility = "CS2";
+let activeMode = "FORM", editorInitialized = false, activeEditorTab = "tinymce", currentPS = { size: "A4", orient: "portrait", top: 15, bottom: 15, left: 20, right: 15 };
 
-if (user) {
-  const cleanUserName = (user.n || "").replace(/\s*\(Tài khoản Cha\)\s*/gi, "").trim();
-  document.getElementById("uname").innerText = cleanUserName;
+window.onload = async () => {
+  initUserBar("user-bar-box", "RECEPTION", () => { initAutoMaSo(); if (activeMode === "FORM") selectGroup(activeGroupIdx); else renderBatchesHTML("history-list", "reloadRecordPC", "rutHoSoPC"); });
   document.getElementById("in-nguoinhan").value = cleanUserName;
-  currentFacility = user.isParent ? (sessionStorage.getItem("gdyk_active_fac") || "CS2") : (user.facility || "CS2");
-  updateUserBadgeUI();
-}
+  initDefaultDates(); renderSidebar(); initTinyMCE(); await syncData();
+};
 
-function updateUserBadgeUI() {
-  const badge = document.getElementById("u-sub-badge");
-  const facText = currentFacility === "CS1" ? "🏢 Cơ sở 1" : "🏢 Cơ sở 2";
-  if (user && user.isParent) {
-    badge.innerText = `${facText} (Nhấp đổi) ▾`;
-  } else {
-    const rolesArr = (user && Array.isArray(user.roles)) ? user.roles : [user?.r];
-    badge.innerText = rolesArr.length > 1 ? `${facText} • Tiếp đón (Đổi vai trò) ▾` : `${facText} • Tiếp đón`;
-  }
-}
-
-function handleAccountSwitch() {
-  if (!user) return;
-  if (user.isParent) {
-    currentFacility = (currentFacility === "CS2") ? "CS1" : "CS2";
-    sessionStorage.setItem("gdyk_active_fac", currentFacility);
-    updateUserBadgeUI();
-    initAutoMaSo();
-    if (activeMode === "FORM") selectGroup(activeGroupIdx);
-    else renderHistoryList();
-  } else {
-    const rolesArr = Array.isArray(user.roles) ? user.roles : [user.r];
-    if (rolesArr.length <= 1) return alert("Tài khoản của bạn hiện chỉ thuộc bộ phận Tiếp đón tại " + (currentFacility === "CS1" ? "Cơ sở 1" : "Cơ sở 2"));
-    const pages = { RECEPTION: "tiepdon.html", CREATOR: "bienban.html", REVIEWER: "kiemtra.html" };
-    const nextIdx = (rolesArr.indexOf("RECEPTION") + 1) % rolesArr.length;
-    user.r = rolesArr[nextIdx];
-    sessionStorage.setItem("gdyk_user", JSON.stringify(user));
-    window.location.href = pages[user.r];
-  }
-}
-
-const EXAM_GROUPS = [
-  { id: "tnld", label: "Tai nạn lao động", iconHtml: `<img src="icon-tnld.png" alt="TNLĐ">`, items: [{ short: "TNLĐ", match: "01." }] },
-  { id: "bhxh", label: "Hưu trí - BHXH 1 lần", iconHtml: `<img src="icon-bhxh.png" alt="BHXH">`, items: [{ short: "KNLĐ", match: "03." }, { short: "BHXH1L", match: "08." }] },
-  { id: "bnn", label: "Bệnh nghề nghiệp", iconHtml: `<img src="icon-bnn.png" alt="BNN">`, items: [{ short: "BNN", match: "02." }] },
-  { id: "cdhh", label: "Chất độc hóa học - Chính sách", iconHtml: `<img src="icon-cdhh.png" alt="CĐHH">`, items: [{ short: "CĐHH", match: "06." }, { short: "Thương binh", match: "05." }, { short: "Bệnh binh", match: "09." }, { short: "Tuất", match: "07." }] },
-  { id: "nkt", label: "Người khuyết tật", iconHtml: `<img src="icon-nkt.png" alt="NKT">`, items: [{ short: "NKT", match: "04." }] },
-  { id: "yc", label: "Theo yêu cầu - Tổng hợp", iconHtml: `<img src="icon-yc.png" alt="Theo YC">`, items: [{ short: "Theo YC", match: "11." }, { short: "Tổng hợp", match: "10." }] }
-];
-
-let activeMode = "FORM";
-let activeGroupIdx = 0;
-let activeExamObj = null;
-let currentPS = { size: "A4", orient: "portrait", top: 15, bottom: 15, left: 20, right: 15 };
-let editorInitialized = false;
-let activeEditorTab = "tinymce";
-
-window.onload = async () => { initDefaultDates(); initAutoMaSo(); renderSidebar(); initTinyMCE(); await syncData(); };
 function initTinyMCE() {
-  tinymce.init({
-    selector: '#rec-tinymce', height: 530, menubar: 'file edit view insert format table',
-    plugins: 'lists table wordcount fullscreen print charmap searchreplace',
-    toolbar: 'undo redo | fontfamily fontsize | bold italic underline | forecolor backcolor | alignleft aligncenter alignright alignjustify | outdent indent | lineheight | table | print',
-    font_family_formats: 'Times New Roman=times new roman,times,serif; Arial=arial,helvetica,sans-serif',
-    font_size_formats: '10pt 11pt 12pt 13pt 14pt 15pt 16pt 18pt 20pt',
-    promotion: false, branding: false,
-    setup: (editor) => { editor.on('init', () => { editorInitialized = true; updatePreview(); }); }
-  });
-}
-
-function toggleTheme() {
-  const html = document.documentElement;
-  html.setAttribute("data-theme", html.getAttribute("data-theme") === "dark" ? "light" : "dark");
-}
-
-function initDefaultDates() {
-  const now = new Date();
-  const d = String(now.getDate()).padStart(2, '0'), m = String(now.getMonth() + 1).padStart(2, '0'), y = now.getFullYear();
-  const hh = String(now.getHours()).padStart(2, '0'), mm = String(now.getMinutes()).padStart(2, '0');
-  document.getElementById("in-ngaylap").value = `Khánh Hòa, ngày ${d} tháng ${m} năm ${y}`;
-  document.getElementById("in-tgnhan").value = `${hh}h${mm} ngày ${d}/${m}/${y}`;
-}
-
-function initAutoMaSo() {
-  let maxNum = 0;
-  if (db && Array.isArray(db.records)) {
-    db.records.filter(r => (r.facility || "CS2") === currentFacility).forEach(r => {
-      const m = String(r.id || "").match(/(\d+)/);
-      if (m) { const val = parseInt(m[1], 10); if (val > maxNum) maxNum = val; }
-    });
-  }
-  document.getElementById("in-maso").value = String(maxNum + 1).padStart(2, '0');
-}
-
-function incrementCurrentMaSo(currentStr) {
-  const s = String(currentStr || "").trim();
-  const match = s.match(/^(.*?)(\d+)$/);
-  if (match) {
-    const nextNum = parseInt(match[2], 10) + 1;
-    return match[1] + String(nextNum).padStart(match[2].length, '0');
-  }
-  return "01";
+  tinymce.init({ selector: '#rec-tinymce', height: 530, menubar: 'file edit view insert format table', plugins: 'lists table wordcount fullscreen print charmap searchreplace', toolbar: 'undo redo | fontfamily fontsize | bold italic underline | alignleft aligncenter alignright alignjustify | table | print', promotion: false, branding: false, setup: ed => ed.on('init', () => { editorInitialized = true; updatePreview(); }) });
 }
 
 async function syncData() {
   await loadFromGitHub(); initAutoMaSo(); renderSidebar();
-  if (activeMode === "FORM") selectGroup(activeGroupIdx); else renderHistoryList();
+  if (activeMode === "FORM") selectGroup(activeGroupIdx); else renderBatchesHTML("history-list", "reloadRecordPC", "rutHoSoPC");
 }
 
 function renderSidebar() {
-  let html = `<div class="dock-lobe" id="dock-lobe"></div>`;
-  html += EXAM_GROUPS.map((g, i) => `<button class="dock-btn ${activeMode === 'FORM' && i === activeGroupIdx ? 'active' : ''}" title="${g.label}" onmouseenter="peekLobe(this)" onmouseleave="snapLobeToActive()" onclick="selectGroup(${i})">${g.iconHtml}</button>`).join('');
-  html += `<div class="dock-sep"></div>
-    <button class="dock-btn ${activeMode === 'HISTORY' ? 'active' : ''}" title="Xem lại hồ sơ & Danh sách khám" onmouseenter="peekLobe(this)" onmouseleave="snapLobeToActive()" onclick="openHistoryView()"><span style="font-size:19px;">📂</span></button>
-    <button class="dock-btn" title="Đổi giao diện Sáng / Tối" onclick="toggleTheme()"><span style="font-size:18px;">☀️</span></button>`;
-  document.getElementById("sidebar-cats").innerHTML = html;
-  setTimeout(snapLobeToActive, 20);
+  let html = `<div class="dock-lobe" id="dock-lobe"></div>` + EXAM_GROUPS.map((g, i) => `<button class="dock-btn ${activeMode === 'FORM' && i === activeGroupIdx ? 'active' : ''}" title="${g.label}" onmouseenter="peekLobe(this)" onmouseleave="snapLobe()" onclick="selectGroup(${i})">${g.iconHtml}</button>`).join('');
+  html += `<div class="dock-sep"></div><button class="dock-btn ${activeMode === 'HISTORY' ? 'active' : ''}" title="Danh sách hồ sơ & Lịch khám" onmouseenter="peekLobe(this)" onmouseleave="snapLobe()" onclick="openHistoryView()"><span style="font-size:19px;">📂</span></button><button class="dock-btn" title="Sáng / Tối" onclick="document.documentElement.setAttribute('data-theme', document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark')"><span style="font-size:18px;">☀️</span></button>`;
+  document.getElementById("sidebar-cats").innerHTML = html; setTimeout(snapLobe, 20);
 }
-
-function peekLobe(btn) {
-  const lobe = document.getElementById("dock-lobe"); if (!lobe || !btn) return;
-  lobe.style.top = (btn.offsetTop - 6) + "px";
-  lobe.style.transform = btn.classList.contains("active") ? "translateX(0px)" : "translateX(-14px)";
-}
-
-function snapLobeToActive() {
-  const lobe = document.getElementById("dock-lobe"), activeBtn = document.querySelector("#sidebar-cats .dock-btn.active");
-  if (!lobe || !activeBtn) return;
-  lobe.style.top = (activeBtn.offsetTop - 6) + "px"; lobe.style.transform = "translateX(0px)";
-}
-function getActiveTiepNhanDoc() {
-  if (!activeExamObj) return {};
-  if (activeExamObj.docsByFacility && activeExamObj.docsByFacility[currentFacility] && activeExamObj.docsByFacility[currentFacility].tiepnhan) {
-    return activeExamObj.docsByFacility[currentFacility].tiepnhan;
-  }
-  if (activeExamObj.docs && activeExamObj.docs.tiepnhan) return activeExamObj.docs.tiepnhan;
-  return activeExamObj;
-}
+function peekLobe(btn) { const l = document.getElementById("dock-lobe"); if (l && btn) { l.style.top = (btn.offsetTop - 6) + "px"; l.style.transform = btn.classList.contains("active") ? "translateX(0)" : "translateX(-14px)"; } }
+function snapLobe() { const l = document.getElementById("dock-lobe"), a = document.querySelector("#sidebar-cats .dock-btn.active"); if (l && a) { l.style.top = (a.offsetTop - 6) + "px"; l.style.transform = "translateX(0)"; } }
 
 function selectGroup(gIdx) {
   activeMode = "FORM"; activeGroupIdx = gIdx;
-  document.getElementById("form-view").style.display = "grid";
-  document.getElementById("history-view").style.display = "none";
-  renderSidebar();
+  document.getElementById("form-view").style.display = "grid"; document.getElementById("history-view").style.display = "none"; renderSidebar();
   const grp = EXAM_GROUPS[gIdx], tabBox = document.getElementById("sub-tabs-box");
-  if (grp.items.length > 1) {
-    tabBox.style.display = "flex";
-    tabBox.innerHTML = grp.items.map((it, idx) => `<button class="view-tab ${idx === 0 ? 'active' : ''}" onclick="selectSubItem(${gIdx}, ${idx}, this)">${it.short}</button>`).join('');
-  } else { tabBox.style.display = "none"; tabBox.innerHTML = ""; }
+  tabBox.style.display = grp.items.length > 1 ? "flex" : "none";
+  tabBox.innerHTML = grp.items.length > 1 ? grp.items.map((it, idx) => `<button class="view-tab ${idx === 0 ? 'active' : ''}" onclick="selectSubItem(${gIdx}, ${idx}, this)">${it.short}</button>`).join('') : "";
   selectSubItem(gIdx, 0, tabBox.querySelector('.view-tab'));
 }
 
 function selectSubItem(gIdx, itemIdx, btn) {
-  if (btn) { document.querySelectorAll('.view-tab').forEach(b => b.classList.remove('active')); btn.classList.add('active'); }
-  const matchPrefix = EXAM_GROUPS[gIdx].items[itemIdx].match;
-  activeExamObj = db.examTypes.find(e => e.name.startsWith(matchPrefix)) || db.examTypes[0];
+  if (btn) { document.querySelectorAll('#sub-tabs-box .view-tab').forEach(b => b.classList.remove('active')); btn.classList.add('active'); }
+  activeExamObj = db.examTypes.find(e => e.name.startsWith(EXAM_GROUPS[gIdx].items[itemIdx].match)) || db.examTypes[0];
   if (activeExamObj) {
-    const cleanName = activeExamObj.name.replace(/^\d+\.\s*/, "");
-    const recDoc = getActiveTiepNhanDoc();
-    document.getElementById("folder-title-text").innerText = cleanName + (recDoc.htmlData || recDoc.docxBase64 ? "" : " (Chưa có mẫu)");
+    document.getElementById("folder-title-text").innerText = activeExamObj.name.replace(/^\d+\.\s*/, "");
     if (activeExamObj.defaultContent) document.getElementById("in-noidung").value = activeExamObj.defaultContent;
     document.getElementById("in-noigioithieu").value = activeExamObj.name.startsWith("03.") ? "Tự đề nghị giám định" : "";
   }
   updatePreview();
 }
 
-function switchEditorTab(tabName) {
-  activeEditorTab = tabName;
-  document.getElementById("tab-btn-tinymce").classList.toggle("active", tabName === "tinymce");
-  document.getElementById("tab-btn-word").classList.toggle("active", tabName === "word");
-  document.getElementById("panel-tinymce").style.display = (tabName === "tinymce") ? "block" : "none";
-  document.getElementById("panel-word").style.display = (tabName === "word") ? "block" : "none";
-  updatePreview();
-}
-
-function getFormData(isPreview = false) {
-  const ngayLapStr = document.getElementById("in-ngaylap").value;
-  const match = ngayLapStr.match(/ngày\s*(\d+)\s*tháng\s*(\d+)\s*năm\s*(\d+)/i);
-  const ph = (val) => isPreview ? (val || "...") : val;
-  return {
-    ma_so: ph(document.getElementById("in-maso").value), ngay_lap: ngayLapStr,
-    ngay: match ? match[1] : "", thang: match ? match[2] : "", nam: match ? match[3] : "",
-    ho_ten: ph(document.getElementById("in-hoten").value), ngay_sinh: ph(document.getElementById("in-ngaysinh").value),
-    noi_gioi_thieu: ph(document.getElementById("in-noigioithieu").value), dia_chi: ph(document.getElementById("in-diachi").value),
-    sdt: ph(document.getElementById("in-sdt").value), noi_dung: ph(document.getElementById("in-noidung").value),
-    tg_nhan: ph(document.getElementById("in-tgnhan").value), tg_kham: ph(document.getElementById("in-tgkham").value),
-    tg_tra: ph(document.getElementById("in-tgtra").value), dia_chi_kham: ph(document.getElementById("in-dckham").value),
-    nguoi_nop: ph(document.getElementById("in-nguoinop").value), nguoi_nhan: ph(document.getElementById("in-nguoinhan").value)
-  };
-}
-
-function buildCleanDocx(base64Str, dataObj) {
-  const zip = new PizZip(base64Str, { base64: true });
-  ["word/document.xml", "word/header1.xml", "word/footer1.xml"].forEach(f => {
-    if (zip.files[f]) {
-      let xml = zip.files[f].asText().replace(/\{[^{}]*\}/g, m => m.replace(/<[^>]+>/g, ""));
-      zip.file(f, xml);
-    }
-  });
-  const doc = new window.docxtemplater(zip, { paragraphLoop: true, linebreaks: true, nullGetter: () => "" });
-  doc.render(dataObj); return doc;
-}
-
-function applyPSStyleToTinyMCE(ps) {
-  currentPS = ps || { size: "A4", orient: "portrait", top: 15, bottom: 15, left: 20, right: 15 };
-  document.getElementById("ps-badge").innerText = `${currentPS.size} • ${currentPS.orient === 'landscape' ? 'Ngang' : 'Dọc'} (${currentPS.top}/${currentPS.bottom}/${currentPS.left}/${currentPS.right}mm)`;
-  const ed = tinymce.get('rec-tinymce');
-  if (ed && ed.getBody()) {
-    ed.getBody().style.fontFamily = '"Times New Roman", Times, serif';
-    ed.getBody().style.fontSize = '14pt';
-    ed.getBody().style.padding = `${currentPS.top}mm ${currentPS.right}mm ${currentPS.bottom}mm ${currentPS.left}mm`;
-  }
-}
+function switchEditorTab(t) { activeEditorTab = t; document.getElementById("tab-btn-tinymce").classList.toggle("active", t === "tinymce"); document.getElementById("tab-btn-word").classList.toggle("active", t === "word"); document.getElementById("panel-tinymce").style.display = t === "tinymce" ? "block" : "none"; document.getElementById("panel-word").style.display = t === "word" ? "block" : "none"; updatePreview(); }
 
 async function updatePreview() {
-  const d = getFormData(true);
-  const recDoc = getActiveTiepNhanDoc();
-
+  const d = getFormData(true), recDoc = getActiveTiepNhanDoc();
   if (editorInitialized && tinymce.get('rec-tinymce')) {
     const ed = tinymce.get('rec-tinymce');
-    if (recDoc.htmlData) {
-      let filled = recDoc.htmlData.replace(/\{([a-zA-Z0-9_]+)\}/g, (m, key) => d[key] !== undefined ? d[key] : m);
-      ed.setContent(filled); applyPSStyleToTinyMCE(recDoc.pageSetup);
-    } else {
-      ed.setContent(`<p style="color:#666; text-align:center; padding-top:40px;">⚠️ Loại hình <b>${activeExamObj ? activeExamObj.name : ''}</b> (${currentFacility === 'CS1' ? 'Cơ sở 1' : 'Cơ sở 2'}) chưa có mẫu TinyMCE.</p>`);
-      applyPSStyleToTinyMCE(null);
-    }
+    ed.setContent(recDoc.htmlData ? recDoc.htmlData.replace(/\{([a-zA-Z0-9_]+)\}/g, (m, k) => d[k] !== undefined ? d[k] : m) : `<p style="color:#666;text-align:center;padding-top:40px">⚠️ Chưa có mẫu TinyMCE</p>`);
+    currentPS = recDoc.pageSetup || { size: "A4", orient: "portrait", top: 15, bottom: 15, left: 20, right: 15 };
+    document.getElementById("ps-badge").innerText = `${currentPS.size} • ${currentPS.orient === 'landscape' ? 'Ngang' : 'Dọc'}`;
+    if (ed.getBody()) ed.getBody().style.padding = `${currentPS.top}mm ${currentPS.right}mm ${currentPS.bottom}mm ${currentPS.left}mm`;
   }
-
   const wordBox = document.getElementById("word-docx-render");
   if (recDoc.docxBase64) {
-    try {
-      const doc = buildCleanDocx(recDoc.docxBase64, d);
-      const blob = doc.getZip().generate({ type: "blob", mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
-      await window.docx.renderAsync(blob, wordBox, null, { inWrapper: false, ignoreWidth: false, ignoreHeight: true, breakPages: true, experimental: true, renderHeaders: false, renderFooters: false });
-    } catch (err) { wordBox.innerHTML = `<p style="color:red; padding:15px;">⚠️ Lỗi đọc file Word: ${err.message}</p>`; }
-  } else {
-    wordBox.innerHTML = `<p style="color:#666; text-align:center; padding:40px 15px;">⚠️ Loại hình <b>${activeExamObj ? activeExamObj.name : ''}</b> (${currentFacility === 'CS1' ? 'Cơ sở 1' : 'Cơ sở 2'}) chưa có file Word (.docx).</p>`;
-  }
+    try { const blob = buildCleanDocx(recDoc.docxBase64, d).getZip().generate({ type: "blob" }); await window.docx.renderAsync(blob, wordBox, null, { inWrapper: false, ignoreWidth: false, experimental: true, renderHeaders: false, renderFooters: false }); } catch (e) { wordBox.innerHTML = e.message; }
+  } else wordBox.innerHTML = `<p style="color:#666;text-align:center;padding:40px">⚠️ Chưa tải lên file Word (.docx)</p>`;
 }
+
+function printWithPageSetup() {
+  const recDoc = getActiveTiepNhanDoc(), ps = recDoc.pageSetup || currentPS;
+  const html = activeEditorTab === "word" ? document.getElementById("word-docx-render").innerHTML : tinymce.get('rec-tinymce').getContent().replace(/(<p>(&nbsp;|\s|<br\s*\/?>)*<\/p>\s*)+$/gi, '');
+  const w = window.open('', '_blank', 'width=900,height=700');
+  w.document.write(`<!DOCTYPE html><html><head><style>@page{size:${ps.size} ${ps.orient};margin:0!important}body{margin:0;padding:0}.print-page{padding:${ps.top}mm ${ps.right}mm ${ps.bottom}mm ${ps.left}mm;font-family:"Times New Roman",serif;font-size:14pt;line-height:1.3}.print-page p{margin:2pt 0}.print-page table{border-collapse:collapse;width:100%!important}</style></head><body><div class="print-page">${html}</div></body></html>`);
+  w.document.close(); w.focus(); setTimeout(() => { w.print(); w.close(); }, 300);
+}
+
 function exportDocFile() {
-  const d = getFormData(false);
-  if (!d.ho_ten) return alert("Vui lòng nhập họ tên đối tượng!");
-  const recDoc = getActiveTiepNhanDoc();
-  if (!recDoc.docxBase64) return alert("Admin chưa tải lên file Word (.docx) cho loại hình này ở cơ sở hiện tại!");
-  try {
-    const doc = buildCleanDocx(recDoc.docxBase64, d);
-    const out = doc.getZip().generate({ type: "blob", mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
-    saveAs(out, `PhieuHen_${d.ma_so || 'Moi'}_${d.ho_ten}.docx`);
-  } catch (err) { alert("Lỗi xuất file Word: " + err.message); }
+  const d = getFormData(false), recDoc = getActiveTiepNhanDoc();
+  if (!d.ho_ten || !recDoc.docxBase64) return showLoadingError("Thiếu họ tên hoặc chưa có mẫu Word!");
+  saveAs(buildCleanDocx(recDoc.docxBase64, d).getZip().generate({ type: "blob" }), `PhieuHen_${d.ma_so}_${d.ho_ten}.docx`);
 }
 
-async function saveRecordOnly() {
-  const d = getFormData(false);
-  if (!d.ho_ten) return alert("Vui lòng nhập họ tên đối tượng!");
-  const currentMaSo = document.getElementById("in-maso").value.trim() || "01";
-  const recDoc = getActiveTiepNhanDoc();
-  const tinymceHtml = tinymce.get('rec-tinymce') ? tinymce.get('rec-tinymce').getContent() : "";
-  let filledDocxBase64 = "";
-  if (recDoc.docxBase64) {
-    try { filledDocxBase64 = buildCleanDocx(recDoc.docxBase64, d).getZip().generate({ type: "base64" }); } catch (e) {}
-  }
+async function openHistoryView() { activeMode = "HISTORY"; document.getElementById("form-view").style.display = "none"; document.getElementById("history-view").style.display = "block"; renderSidebar(); await loadFromGitHub(); renderBatchesHTML("history-list", "reloadRecordPC", "rutHoSoPC"); }
 
-  db.records.push({
-    id: currentMaSo, name: d.ho_ten, ngaySinh: d.ngay_sinh, noiGioiThieu: d.noi_gioi_thieu,
-    diaChi: d.dia_chi, sdt: d.sdt, type: activeExamObj.name, ngayNop: new Date().toLocaleDateString('vi-VN'),
-    kyNopKetQua: "", kyNhanBienBan: "", date: d.tg_kham, info: d, facility: currentFacility,
-    savedTinymceHtml: tinymceHtml, savedDocxBase64: filledDocxBase64,
-    createdBy: cleanUserName, status: "Chờ lập biên bản", minutes: {}, reviewNote: ""
-  });
-  await saveDB();
-  alert("Đã lưu hồ sơ mã số " + currentMaSo + " của " + d.ho_ten + "!");
-
-  ["in-hoten", "in-ngaysinh", "in-diachi", "in-sdt", "in-tgkham", "in-tgtra", "in-nguoinop"].forEach(id => document.getElementById(id).value = "");
-  document.getElementById("in-maso").value = incrementCurrentMaSo(currentMaSo);
-  if (!activeExamObj.name.startsWith("03.")) document.getElementById("in-noigioithieu").value = "";
-  initDefaultDates();
-  updatePreview();
-}
-
-async function openHistoryView() {
-  activeMode = "HISTORY";
-  document.getElementById("form-view").style.display = "none";
-  document.getElementById("history-view").style.display = "block";
-  document.getElementById("folder-title-text").innerText = `Hồ sơ & Danh sách khám (${currentFacility === 'CS1' ? 'Cơ sở 1' : 'Cơ sở 2'})`;
-  renderSidebar();
-  document.getElementById("history-list").innerHTML = "<small>Đang đồng bộ dữ liệu từ GitHub...</small>";
-  await loadFromGitHub();
-  renderHistoryList();
-}
-function renderHistoryList() {
-  const box = document.getElementById("history-list");
-  const facRecords = db.records.map((r, idx) => ({ r, idx })).filter(x => (x.r.facility || "CS2") === currentFacility);
-  if (!facRecords.length) return box.innerHTML = "<small>Chưa có hồ sơ nào được lưu ở cơ sở này.</small>";
-
-  const batches = {};
-  facRecords.forEach(({ r, idx }) => {
-    const batchDate = extractOnlyDate(r.date);
-    if (!batches[batchDate]) batches[batchDate] = { dateLabel: batchDate, items: [] };
-    batches[batchDate].items.push({ rec: r, idx });
-  });
-
-  const sortedBatches = Object.values(batches).sort((a, b) => {
-    const parseD = (s) => { const p = s.split('/'); return p.length === 3 ? new Date(p[2], p[1] - 1, p[0]).getTime() : 0; };
-    return parseD(b.dateLabel) - parseD(a.dateLabel);
-  });
-
-  box.innerHTML = sortedBatches.map((b, bIndex) => {
-    const validCount = b.items.filter(x => x.rec.kyNopKetQua !== "Rút hồ sơ").length;
-    const itemsHtml = b.items.slice().reverse().map(({ rec: r, idx }, stt) => {
-      const isWithdrawn = r.kyNopKetQua === "Rút hồ sơ";
-      return `<div class="glass-card" style="margin-bottom:8px; padding:11px 14px; ${isWithdrawn ? 'opacity:0.48;' : ''}">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
-          <strong>${b.items.length - stt}. [Mã: ${r.id}] ${r.name}</strong>
-          <span style="font-size:12px; font-weight:bold; color:${isWithdrawn ? '#dc2626' : 'var(--accent)'};">${isWithdrawn ? '🚫 Đã rút hồ sơ' : r.status}</span>
-        </div>
-        <div style="color:var(--muted); font-size:12.5px; margin:4px 0;">${r.type} • Giờ khám: ${r.date || 'Chưa hẹn'} • SĐT: ${r.sdt || ''}</div>
-        <div style="display:flex; gap:8px; margin-top:8px;">
-          <button class="view-tab" onclick="reloadRecordToForm(${idx})">👁️ Mở lại phiếu</button>
-          ${!isWithdrawn ? `<button class="view-tab" style="color:#dc2626;" onclick="rutHoSoDirect(${idx})">↩️ Rút hồ sơ & In đơn</button>` : ''}
-        </div>
-      </div>`;
-    }).join('');
-
-    return `<details class="glass-card" style="margin-bottom:12px; padding:12px 16px;" ${bIndex === 0 ? 'open' : ''}>
-      <summary style="cursor:pointer; font-weight:700; font-size:15px; color:var(--accent); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; list-style:none;">
-        <span>🩺 Đợt khám: ${b.dateLabel} <small style="color:var(--muted); font-weight:500;">(${validCount} khám / ${b.items.length} hồ sơ)</small></span>
-        <div style="display:flex; gap:6px;">
-          <button class="view-tab" style="padding:4px 10px; font-size:12px; color:#0284c7;" onclick="event.preventDefault(); openExamListForDate('${b.dateLabel}')">📋 DS Khám đợt</button>
-          <button class="view-tab" style="padding:4px 10px; font-size:12px; color:#dc2626;" onclick="event.preventDefault(); deleteBatch('${b.dateLabel}')">🗑️ Xóa đợt</button>
-        </div>
-      </summary>
-      <div style="margin-top:12px; padding-top:10px; border-top:1px solid var(--line);">${itemsHtml}</div>
-    </details>`;
-  }).join('');
-}
-
-function openExamListForDate(dateLabel) {
-  openExamListModal();
-  const sel = document.getElementById("el-date-select");
-  if (sel) { sel.value = dateLabel; onExamDateChange(); }
-}
-
-async function deleteBatch(dateLabel) {
-  if (!confirm(`Xóa toàn bộ hồ sơ của đợt khám "${dateLabel}" tại ${currentFacility === 'CS1' ? 'Cơ sở 1' : 'Cơ sở 2'}?`)) return;
-  db.records = db.records.filter(r => !((r.facility || "CS2") === currentFacility && extractOnlyDate(r.date) === dateLabel));
-  await saveDB(); renderHistoryList();
-}
-
-function reloadRecordToForm(idx) {
+function reloadRecordPC(idx) {
   const r = db.records[idx]; if (!r || !r.info) return;
-  const gIdx = EXAM_GROUPS.findIndex(g => g.items.some(it => r.type.startsWith(it.match)));
-  selectGroup(gIdx >= 0 ? gIdx : 0);
+  selectGroup(Math.max(0, EXAM_GROUPS.findIndex(g => g.items.some(it => r.type.startsWith(it.match)))));
   const d = r.info;
-  document.getElementById("in-maso").value = d.ma_so || ""; document.getElementById("in-ngaylap").value = d.ngay_lap || "";
-  document.getElementById("in-hoten").value = d.ho_ten || ""; document.getElementById("in-ngaysinh").value = d.ngay_sinh || "";
-  document.getElementById("in-noigioithieu").value = d.noi_gioi_thieu || ""; document.getElementById("in-diachi").value = d.dia_chi || "";
-  document.getElementById("in-sdt").value = d.sdt || ""; document.getElementById("in-noidung").value = d.noi_dung || "";
-  document.getElementById("in-tgnhan").value = d.tg_nhan || ""; document.getElementById("in-tgkham").value = d.tg_kham || "";
-  document.getElementById("in-tgtra").value = d.tg_tra || ""; document.getElementById("in-dckham").value = d.dia_chi_kham || "";
-  document.getElementById("in-nguoinop").value = d.nguoi_nop || ""; document.getElementById("in-nguoinhan").value = d.nguoi_nhan || "";
+  ["maso","ngaylap","hoten","ngaysinh","noigioithieu","diachi","sdt","noidung","tgnhan","tgkham","tgtra","dckham","nguoinop","nguoinhan"].forEach(k => {
+    const mapKey = { maso:"ma_so", ngaylap:"ngay_lap", hoten:"ho_ten", ngaysinh:"ngay_sinh", noigioithieu:"noi_gioi_thieu", diachi:"dia_chi", noidung:"noi_dung", tgnhan:"tg_nhan", tgkham:"tg_kham", tgtra:"tg_tra", dckham:"dia_chi_kham", nguoinop:"nguoi_nop", nguoinhan:"nguoi_nhan" }[k] || k;
+    if (document.getElementById("in-" + k)) document.getElementById("in-" + k).value = d[mapKey] || "";
+  });
   updatePreview();
 }
 
-async function rutHoSoDirect(idx) {
-  const r = db.records[idx]; if (!r) return;
-  if (!confirm(`Xác nhận rút hồ sơ của "${r.name}" và in Đơn xin rút?`)) return;
+async function rutHoSoPC(idx) {
+  const r = db.records[idx]; if (!r || !confirm(`Rút hồ sơ của "${r.name}" và in Đơn xin rút?`)) return;
   r.kyNopKetQua = "Rút hồ sơ"; r.status = "Đã rút hồ sơ";
-  await saveDB(); renderHistoryList();
-  const rutDoc = (db.globalDocs && db.globalDocs.rut) ? db.globalDocs.rut : { htmlData: db.rutHoSoHtml, pageSetup: db.rutHoSoPS };
-  if (rutDoc && rutDoc.htmlData && tinymce.get('rec-tinymce')) {
-    tinymce.get('rec-tinymce').setContent(rutDoc.htmlData);
-    applyPSStyleToTinyMCE(rutDoc.pageSetup);
-    setTimeout(() => { printWithPageSetup(); updatePreview(); }, 300);
-  } else alert("Đã cập nhật 'Rút hồ sơ' vào sổ Excel! (Admin chưa soạn mẫu Đơn xin rút hồ sơ).");
-}
-
-function exportExcelList() {
-  const facList = db.records.filter(r => (r.facility || "CS2") === currentFacility);
-  if (!facList.length) return alert("Chưa có dữ liệu hồ sơ!");
-  const rows = facList.map((r, index) => ({
-    "STT": index + 1, "Mã số": r.id, "Họ tên": r.name,
-    "Địa chỉ": r.diaChi || (r.info ? r.info.dia_chi : ""),
-    "Số điện thoại": r.sdt || (r.info ? r.info.sdt : ""),
-    "Loại hình giám định": r.type, "Ngày nộp hồ sơ": r.ngayNop || "",
-    "Ký nộp kết quả": r.kyNopKetQua || "", "Ký nhận biên bản": r.kyNhanBienBan || ""
-  }));
-  const ws = XLSX.utils.json_to_sheet(rows), wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, "SoTiepNhan");
-  XLSX.writeFile(wb, `SoTiepNhan_${currentFacility}_${new Date().toLocaleDateString('vi-VN').replace(/\//g, '-')}.xlsx`);
-}
-let currentExamOrderList = [];
-
-function extractOnlyDate(str) {
-  if (!str) return "Chưa hẹn ngày";
-  const m = str.match(/(\d{1,2}\/\d{1,2}\/\d{2,4})/);
-  return m ? m[1] : str.trim();
-}
-
-function getShortExamType(fullTypeName) {
-  if (!fullTypeName) return "Khác";
-  if (fullTypeName.startsWith("01.")) return "TNLĐ";
-  if (fullTypeName.startsWith("02.")) return "BNN";
-  if (fullTypeName.startsWith("03.")) return "Hưu trí";
-  if (fullTypeName.startsWith("04.")) return "NKT";
-  if (fullTypeName.startsWith("05.")) return "Thương binh";
-  if (fullTypeName.startsWith("06.")) return "CĐHH";
-  if (fullTypeName.startsWith("07.")) return "Tuất";
-  if (fullTypeName.startsWith("08.")) return "BHXH1L";
-  if (fullTypeName.startsWith("09.")) return "Bệnh binh";
-  if (fullTypeName.startsWith("10.")) return "Tổng hợp";
-  if (fullTypeName.startsWith("11.")) return "TYC";
-  return fullTypeName;
-}
-
-function openExamListModal() {
-  const validRecs = db.records.filter(r => (r.facility || "CS2") === currentFacility && r.kyNopKetQua !== "Rút hồ sơ");
-  if (!validRecs.length) return alert("Không có hồ sơ hợp lệ nào ở cơ sở này!");
-  const dates = [...new Set(validRecs.map(r => extractOnlyDate(r.date)))].reverse();
-  document.getElementById("el-date-select").innerHTML = dates.map(dt => `<option value="${dt}">${dt}</option>`).join('');
-
-  const gdName = (db.leaders && db.leaders.gd) ? db.leaders.gd : "NGÔ THANH QUANG";
-  const pgdName = (db.leaders && db.leaders.pgd) ? db.leaders.pgd : "VÕ VƯƠNG TRỊ";
-  document.getElementById("el-signer-select").innerHTML = `
-    <option value="PGD">${pgdName} (KT. Giám đốc / Phó Giám đốc)</option>
-    <option value="GD">${gdName} (Giám đốc)</option>`;
-
-  document.getElementById("exam-list-modal").style.display = "block";
-  onExamDateChange();
-}
-
-function onExamDateChange() {
-  const selDate = document.getElementById("el-date-select").value;
-  const recsOfDate = db.records.filter(r => (r.facility || "CS2") === currentFacility && r.kyNopKetQua !== "Rút hồ sơ" && extractOnlyDate(r.date) === selDate);
-  currentExamOrderList = [...new Set(recsOfDate.map(r => getShortExamType(r.type)))];
-  renderOrderListUI();
-}
-
-function renderOrderListUI() {
-  const box = document.getElementById("el-group-order-list");
-  box.innerHTML = currentExamOrderList.map((grp, idx) => `
-    <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 12px; background:#fff; border-radius:10px; border:1px solid #cbd5e1;">
-      <strong>${idx + 1}. Nhóm: <span style="color:#0284c7;">${grp}</span></strong>
-      <div style="display:flex; gap:6px;">
-        <button class="view-tab" style="padding:3px 8px;" ${idx === 0 ? 'disabled' : ''} onclick="moveExamGroup(${idx}, -1)">⬆️</button>
-        <button class="view-tab" style="padding:3px 8px;" ${idx === currentExamOrderList.length - 1 ? 'disabled' : ''} onclick="moveExamGroup(${idx}, 1)">⬇️</button>
-      </div>
-    </div>`).join('');
-}
-
-function moveExamGroup(idx, dir) {
-  const target = idx + dir;
-  if (target < 0 || target >= currentExamOrderList.length) return;
-  [currentExamOrderList[idx], currentExamOrderList[target]] = [currentExamOrderList[target], currentExamOrderList[idx]];
-  renderOrderListUI();
-}
-
-function parsePersonDetails(r) {
-  let rawName = (r.name || "").trim();
-  let gender = "Nam";
-  if (/^bà\b/i.test(rawName)) { gender = "Nữ"; rawName = rawName.replace(/^bà\b\s*/i, ""); }
-  else if (/^ông\b/i.test(rawName)) { gender = "Nam"; rawName = rawName.replace(/^ông\b\s*/i, ""); }
-
-  const parts = rawName.split(/\s+/);
-  const firstName = parts.length ? parts[parts.length - 1] : "";
-  const lastName = parts.length > 1 ? parts.slice(0, -1).join(" ") : "";
-
-  const ns = r.ngaySinh || (r.info ? r.info.ngay_sinh : "") || "";
-  const yearMatch = ns.match(/(\d{4})/);
-  const birthYear = yearMatch ? yearMatch[1] : ns;
-
-  const shortType = getShortExamType(r.type);
-  let intro = r.noiGioiThieu || (r.info ? r.info.noi_gioi_thieu : "") || "";
-  if (!intro && shortType === "Hưu trí") intro = "Tự đề nghị giám định";
-
-  return {
-    ho: lastName, ten: firstName,
-    nam: gender === "Nam" ? birthYear : "",
-    nu: gender === "Nữ" ? birthYear : "",
-    diaChi: r.diaChi || (r.info ? r.info.dia_chi : ""),
-    loai: shortType, noiGioiThieu: intro
-  };
-}
-async function generateExamListOutput(mode) {
-  const selDate = document.getElementById("el-date-select").value;
-  const signerType = document.getElementById("el-signer-select").value;
-  const recsOfDate = db.records.filter(r => (r.facility || "CS2") === currentFacility && r.kyNopKetQua !== "Rút hồ sơ" && extractOnlyDate(r.date) === selDate);
-
-  let finalRows = [];
-  currentExamOrderList.forEach(grpName => {
-    const groupItems = recsOfDate
-      .filter(r => getShortExamType(r.type) === grpName)
-      .map(parsePersonDetails)
-      .sort((a, b) => a.ten.localeCompare(b.ten, 'vi') || a.ho.localeCompare(b.ho, 'vi'));
-    finalRows = finalRows.concat(groupItems);
-  });
-
-  const gdName = (db.leaders && db.leaders.gd) ? db.leaders.gd : "NGÔ THANH QUANG";
-  const pgdName = (db.leaders && db.leaders.pgd) ? db.leaders.pgd : "VÕ VƯƠNG TRỊ";
-  const now = new Date();
-  const signDateStr = `Khánh Hòa, ngày ${String(now.getDate()).padStart(2, '0')} tháng ${String(now.getMonth() + 1).padStart(2, '0')} năm ${now.getFullYear()}`;
-  const signTitle1 = signerType === "PGD" ? "KT. GIÁM ĐỐC" : "GIÁM ĐỐC";
-  const signTitle2 = signerType === "PGD" ? "PHÓ GIÁM ĐỐC" : "";
-  const signerName = signerType === "PGD" ? pgdName : gdName;
-
-  if (mode === "PRINT") {
-    const trHtml = finalRows.map((row, idx) => `<tr><td style="text-align:center;">${idx + 1}</td><td>${row.ho}</td><td><b>${row.ten}</b></td><td style="text-align:center;">${row.nam}</td><td style="text-align:center;">${row.nu}</td><td>${row.diaChi}</td><td style="text-align:center;">${row.loai}</td><td>${row.noiGioiThieu}</td></tr>`).join('');
-    const w = window.open('', '_blank', 'width=1100,height=750');
-    w.document.write(`<!DOCTYPE html><html><head><title>Danh Sách Khám ${selDate}</title><style>@page { size: A4 landscape; margin: 12mm; } body { font-family: "Times New Roman", serif; font-size: 13pt; color: #000; } table { width: 100%; border-collapse: collapse; margin-top: 10px; } th, td { border: 1px solid #000; padding: 5px 6px; }</style></head><body><div style="text-align:center; width:320px;">SỞ Y TẾ KHÁNH HÒA<br><b>TRUNG TÂM GIÁM ĐỊNH Y KHOA</b></div><h2 style="text-align:center; margin:12px 0;">DANH SÁCH KHÁM GIÁM ĐỊNH NGÀY ${selDate.toUpperCase()}</h2><table><thead><tr><th rowspan="2">Stt</th><th rowspan="2">Họ</th><th rowspan="2">Tên</th><th colspan="2">Tuổi</th><th rowspan="2">Địa Chỉ</th><th rowspan="2">Loại hình giám định</th><th rowspan="2">Nơi giới thiệu<br>(Nơi làm việc)</th></tr><tr><th>Nam</th><th>Nữ</th></tr></thead><tbody>${trHtml}</tbody></table><div style="display:flex; justify-content:flex-end; margin-top:16px;"><div style="text-align:center; width:300px;"><i>${signDateStr}</i><br><b>${signTitle1}</b>${signTitle2 ? `<br><b>${signTitle2}</b>` : ''}<br><br><br><br><b>${signerName}</b></div></div></body></html>`);
-    w.document.close(); w.focus();
-    setTimeout(() => { w.print(); w.close(); }, 300);
-  } else {
-    const wb = new ExcelJS.Workbook();
-    const ws = wb.addWorksheet("DanhSachKham", { pageSetup: { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1 } });
-    ws.columns = [{ width: 6 }, { width: 22 }, { width: 12 }, { width: 8 }, { width: 8 }, { width: 38 }, { width: 18 }, { width: 30 }];
-    const fontBold = { name: "Times New Roman", size: 12, bold: true }, fontNorm = { name: "Times New Roman", size: 12 };
-    const borderAll = { top: { style: 'thin' }, left: { style: 'thin' }, bottom: { style: 'thin' }, right: { style: 'thin' } };
-
-    ws.mergeCells('A1:C1'); ws.getCell('A1').value = "SỞ Y TẾ KHÁNH HÒA"; ws.getCell('A1').font = fontNorm; ws.getCell('A1').alignment = { horizontal: 'center' };
-    ws.mergeCells('A2:C2'); ws.getCell('A2').value = "TRUNG TÂM GIÁM ĐỊNH Y KHOA"; ws.getCell('A2').font = fontBold; ws.getCell('A2').alignment = { horizontal: 'center' };
-    ws.mergeCells('A3:H3'); ws.getCell('A3').value = `DANH SÁCH KHÁM GIÁM ĐỊNH NGÀY ${selDate.toUpperCase()}`; ws.getCell('A3').font = { name: "Times New Roman", size: 14, bold: true }; ws.getCell('A3').alignment = { horizontal: 'center' };
-
-    ws.mergeCells('A5:A6'); ws.getCell('A5').value = "Stt"; ws.mergeCells('B5:B6'); ws.getCell('B5').value = "Họ";
-    ws.mergeCells('C5:C6'); ws.getCell('C5').value = "Tên"; ws.mergeCells('D5:E5'); ws.getCell('D5').value = "Tuổi";
-    ws.getCell('D6').value = "Nam"; ws.getCell('E6').value = "Nữ"; ws.mergeCells('F5:F6'); ws.getCell('F5').value = "Địa Chỉ";
-    ws.mergeCells('G5:G6'); ws.getCell('G5').value = "Loại hình giám định"; ws.mergeCells('H5:H6'); ws.getCell('H5').value = "Nơi giới thiệu\n(Nơi làm việc)";
-
-    [5, 6].forEach(rIdx => { for (let c = 1; c <= 8; c++) { const cell = ws.getRow(rIdx).getCell(c); cell.font = fontBold; cell.border = borderAll; cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true }; } });
-
-    finalRows.forEach((row, idx) => {
-      const r = ws.addRow([idx + 1, row.ho, row.ten, row.nam, row.nu, row.diaChi, row.loai, row.noiGioiThieu]);
-      r.eachCell((cell, colNum) => { cell.font = fontNorm; cell.border = borderAll; cell.alignment = { vertical: 'middle', wrapText: true, horizontal: [1, 4, 5, 7].includes(colNum) ? 'center' : 'left' }; });
-    });
-
-    const footerStart = finalRows.length + 8;
-    ws.mergeCells(`F${footerStart}:H${footerStart}`); ws.getCell(`F${footerStart}`).value = signDateStr; ws.getCell(`F${footerStart}`).font = { name: "Times New Roman", size: 12, italic: true }; ws.getCell(`F${footerStart}`).alignment = { horizontal: 'center' };
-    ws.mergeCells(`F${footerStart + 1}:H${footerStart + 1}`); ws.getCell(`F${footerStart + 1}`).value = signTitle2 ? `${signTitle1}\n${signTitle2}` : signTitle1; ws.getCell(`F${footerStart + 1}`).font = fontBold; ws.getCell(`F${footerStart + 1}`).alignment = { horizontal: 'center', wrapText: true }; ws.getRow(footerStart + 1).height = signTitle2 ? 32 : 20;
-    ws.mergeCells(`F${footerStart + 5}:H${footerStart + 5}`); ws.getCell(`F${footerStart + 5}`).value = signerName; ws.getCell(`F${footerStart + 5}`).font = fontBold; ws.getCell(`F${footerStart + 5}`).alignment = { horizontal: 'center' };
-
-    const buf = await wb.xlsx.writeBuffer();
-    saveAs(new Blob([buf]), `DanhSachKham_${currentFacility}_${selDate.replace(/\//g, '-')}.xlsx`);
+  if (await saveWithModal("Đang cập nhật rút hồ sơ...")) {
+    renderBatchesHTML("history-list", "reloadRecordPC", "rutHoSoPC");
+    const rut = (db.globalDocs && db.globalDocs.rut) ? db.globalDocs.rut : {};
+    if (rut.htmlData && tinymce.get('rec-tinymce')) { tinymce.get('rec-tinymce').setContent(rut.htmlData); setTimeout(() => { printWithPageSetup(); updatePreview(); }, 300); }
   }
-  document.getElementById("exam-list-modal").style.display = "none";
 }
 </script>
 </body>
