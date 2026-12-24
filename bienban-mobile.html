@@ -50,8 +50,9 @@
     <div class="row2">
       <div><label>15. Được xác định:</label><input id="bb-xacdinh"></div>
       <div><label>16. Tỷ lệ TTCT (%):</label><input id="bb-tile" placeholder="VD: 18"></div>
+      <label>17. Thời gian kết thúc:</label><input id="bb-tgketthuc" value="10h30">
     </div>
-    <button class="btn-3d btn-primary-3d" style="margin-top:14px;" onclick="saveMinuteRecordCommon()">💾 Lưu Biên Bản</button>
+    <button class="btn-3d btn-primary-3d" style="margin-top:14px;" onclick="saveMinuteRecordCommon(()=>switchMobileBB('list'))">📤 Chuyển Kiểm Tra</button>
   </div>
 
 <script src="db.js"></script>
