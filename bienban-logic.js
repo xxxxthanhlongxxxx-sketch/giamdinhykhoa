@@ -1,0 +1,164 @@
+let selectedRecordIdx = -1;
+let activeMinuteTab = "hoichan"; // "hoichan" | "hoidong" | "giamdinh"
+
+function numToVietnameseDigits(rawStr) {
+  const clean = String(rawStr || "").replace(/%/g, "").trim();
+  if (!clean) return "";
+  const map = { "0": "Không", "1": "Một", "2": "Hai", "3": "Ba", "4": "Bốn", "5": "Năm", "6": "Sáu", "7": "Bảy", "8": "Tám", "9": "Chín" };
+  const words = clean.split("").map(ch => map[ch] !== undefined ? map[ch] : ch);
+  if (words.length > 0) {
+    words[0] = words[0].charAt(0).toUpperCase() + words[0].slice(1);
+    for (let i = 1; i < words.length; i++) words[i] = words[i].toLowerCase();
+  }
+  return `${clean}% (${words.join(" ")} phần trăm)`;
+}
+
+function splitDateDDMMYYYY(str) {
+  const m = String(str || "").trim().match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+  return m ? { d: m[1].padStart(2, '0'), m: m[2].padStart(2, '0'), y: m[3] } : { d: "...", m: "...", y: "..." };
+}
+
+function getMinuteTemplateDoc(rec, docKey) {
+  if (!rec) return {};
+  const fac = rec.facility || currentFacility || "CS2";
+  const ex = db.examTypes.find(e => e.name === rec.type);
+  if (ex && ex.docsByFacility && ex.docsByFacility[fac] && ex.docsByFacility[fac][docKey]) {
+    return ex.docsByFacility[fac][docKey];
+  }
+  return {};
+}
+
+function buildCleanDocxMinute(base64Str, dataObj) {
+  const zip = new PizZip(base64Str, { base64: true });
+  ["word/document.xml", "word/header1.xml", "word/footer1.xml"].forEach(f => {
+    if (zip.files[f]) {
+      let xml = zip.files[f].asText().replace(/\{[^{}]*\}/g, m => m.replace(/<[^>]+>/g, ""));
+      zip.file(f, xml);
+    }
+  });
+  const doc = new window.docxtemplater(zip, { paragraphLoop: true, linebreaks: true, nullGetter: () => "" });
+  doc.render(dataObj);
+  return doc;
+}
+
+function getMinuteFormData(isPreview = false) {
+  const rec = selectedRecordIdx >= 0 ? db.records[selectedRecordIdx] : null;
+  const info = (rec && rec.info) ? rec.info : {};
+  const ph = (v) => isPreview ? (v || "...") : v;
+
+  const dHoiDong = splitDateDDMMYYYY(document.getElementById("bb-ngayhop")?.value);
+  const dHoiChan = splitDateDDMMYYYY(document.getElementById("bb-ngayhc")?.value);
+  const rawTiLe = document.getElementById("bb-tile")?.value || "";
+  const formattedTiLe = rawTiLe ? numToVietnameseDigits(rawTiLe) : (isPreview ? "..." : "");
+
+  return {
+    ma_so: rec ? rec.id : "...",
+    ho_ten: ph(document.getElementById("bb-hoten")?.value),
+    ngay_sinh: ph(document.getElementById("bb-ngaysinh")?.value),
+    dia_chi_tr: ph(document.getElementById("bb-diachitr")?.value),
+    dia_chi: ph(document.getElementById("bb-diachi")?.value),
+    cccd: ph(document.getElementById("bb-cccd")?.value),
+    ngay_cap: ph(document.getElementById("bb-ngaycap")?.value),
+    noi_cap: ph(document.getElementById("bb-noicap")?.value),
+    so_bhxh: ph(document.getElementById("bb-bhxh")?.value),
+    de_nghi: ph(document.getElementById("bb-denghi")?.value),
+    giay_gioi_thieu: ph(document.getElementById("bb-giaygt")?.value),
+    noi_gioi_thieu: ph(document.getElementById("bb-giaygt")?.value),
+    dia_chi_kham: info.dia_chi_kham || "Số 01 đường 21/8 phường Phan Rang, tỉnh Khánh Hòa",
+    noi_dung_can_gdyk: ph(document.getElementById("bb-noidung")?.value),
+    ket_qua_kham_hien_tai: ph(document.getElementById("bb-ketqua")?.value),
+    duoc_xac_dinh: ph(document.getElementById("bb-xacdinh")?.value),
+    ti_le: formattedTiLe,
+    ngayd: dHoiDong.d, thangd: dHoiDong.m, namd: dHoiDong.y,
+    ngayc: dHoiChan.d, thangc: dHoiChan.m, namc: dHoiChan.y,
+    gio: ph(document.getElementById("bb-gio")?.value),
+    phut: ph(document.getElementById("bb-phut")?.value)
+  };
+}
+function getVisibleRecordsForCreator() {
+  const myUsername = JSON.parse(sessionStorage.getItem("gdyk_user") || "{}").u;
+  return db.records.map((r, idx) => ({ r, idx })).filter(({ r }) => {
+    const sameFac = (r.facility || "CS2") === currentFacility;
+    const notWithdrawn = r.kyNopKetQua !== "Rút hồ sơ";
+    // Chỉ hiện hồ sơ chưa ai nhận HOẶC chính tài khoản này đã nhận
+    const availableForMe = !r.claimedBy || r.claimedBy === myUsername;
+    return sameFac && notWithdrawn && availableForMe;
+  });
+}
+
+async function claimRecordForMe(idx, onDone) {
+  const u = JSON.parse(sessionStorage.getItem("gdyk_user") || "{}");
+  const r = db.records[idx];
+  if (!r) return;
+  if (r.claimedBy && r.claimedBy !== u.u) {
+    return showLoadingError(`Hồ sơ này vừa được ${r.claimedByName || r.claimedBy} nhận xử lý!`);
+  }
+  r.claimedBy = u.u;
+  r.claimedByName = cleanUserName;
+  r.status = "Đang lập biên bản";
+  if (await saveWithModal(`Đang nhận hồ sơ [${r.id}] ${r.name}...`)) {
+    selectedRecordIdx = idx;
+    if (onDone) onDone(idx);
+  }
+}
+
+async function releaseRecordClaim(idx, onDone) {
+  const r = db.records[idx];
+  if (!r || !confirm(`Trả lại hồ sơ "${r.name}" về danh sách chung để người khác nhận?`)) return;
+  delete r.claimedBy;
+  delete r.claimedByName;
+  r.status = "Chờ lập biên bản";
+  if (await saveWithModal("Đang trả lại hồ sơ...")) {
+    if (selectedRecordIdx === idx) selectedRecordIdx = -1;
+    if (onDone) onDone();
+  }
+}
+
+function populateMinuteFormFromRecord(idx) {
+  selectedRecordIdx = idx;
+  const r = db.records[idx];
+  if (!r) return;
+  const info = r.info || {};
+  const saved = r.minutesData || {};
+
+  document.getElementById("bb-hoten").value = saved.ho_ten || r.name || "";
+  document.getElementById("bb-ngaysinh").value = saved.ngay_sinh || r.ngaySinh || info.ngay_sinh || "";
+  document.getElementById("bb-diachitr").value = saved.dia_chi_tr || r.diaChi || info.dia_chi || "";
+  document.getElementById("bb-diachi").value = saved.dia_chi || r.diaChi || info.dia_chi || "";
+  document.getElementById("bb-cccd").value = saved.cccd || "";
+  document.getElementById("bb-ngaycap").value = saved.ngay_cap || "";
+  document.getElementById("bb-noicap").value = saved.noi_cap || "";
+  document.getElementById("bb-bhxh").value = saved.so_bhxh || "Nếu có";
+  document.getElementById("bb-denghi").value = saved.de_nghi || r.noiGioiThieu || info.noi_gioi_thieu || "";
+  document.getElementById("bb-giaygt").value = saved.giay_gioi_thieu || "ngày ... tháng ... năm ...";
+  document.getElementById("bb-ngayhop").value = saved.ngay_hop || "";
+  document.getElementById("bb-ngayhc").value = saved.ngay_hc || "";
+  document.getElementById("bb-noidung").value = saved.noi_dung_can_gdyk || info.noi_dung || "";
+  document.getElementById("bb-ketqua").value = saved.ket_qua_kham_hien_tai || "";
+
+  // Biên bản Hưu trí (03.) mặc định "Suy giảm khả năng lao động"
+  const defaultXacDinh = r.type.startsWith("03.") ? "Suy giảm khả năng lao động" : "";
+  document.getElementById("bb-xacdinh").value = saved.duoc_xac_dinh || defaultXacDinh;
+  document.getElementById("bb-tile").value = saved.raw_ti_le || "";
+  if (document.getElementById("bb-gio")) document.getElementById("bb-gio").value = saved.gio || "10";
+  if (document.getElementById("bb-phut")) document.getElementById("bb-phut").value = saved.phut || "30";
+}
+
+async function saveMinuteRecordCommon(onAfterSave) {
+  if (selectedRecordIdx < 0) return showLoadingError("Vui lòng chọn một hồ sơ trước khi lưu!");
+  const r = db.records[selectedRecordIdx];
+  const d = getMinuteFormData(false);
+
+  r.minutesData = {
+    ...d,
+    ngay_hop: document.getElementById("bb-ngayhop")?.value || "",
+    ngay_hc: document.getElementById("bb-ngayhc")?.value || "",
+    raw_ti_le: document.getElementById("bb-tile")?.value || ""
+  };
+  r.status = "Chờ kiểm tra";
+  r.minuteUpdatedBy = cleanUserName;
+
+  if (await saveWithModal(`Đang lưu biên bản của ${r.name}...`)) {
+    if (onAfterSave) onAfterSave();
+  }
+}
