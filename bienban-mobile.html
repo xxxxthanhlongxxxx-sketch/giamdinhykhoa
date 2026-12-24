@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <title>Chuẩn Bị Biên Bản (Mobile) - Giám Định Y Khoa</title>
+  <link rel="stylesheet" href="theme.css">
+  <style>
+    body { padding: 10px; }
+    .mb-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px; }
+    .mb-nav { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px; }
+  </style>
+</head>
+<body>
+  <div class="mb-header">
+    <strong style="font-size:16px; color:var(--accent);">✍️ Biên Bản (Mobile)</strong>
+    <div id="user-bar-box"></div>
+  </div>
+
+  <div class="mb-nav">
+    <button class="view-tab active" id="mb-bb-list-btn" onclick="switchMobileBB('list')">📂 Danh sách hồ sơ</button>
+    <button class="view-tab" id="mb-bb-form-btn" onclick="switchMobileBB('form')">📝 Nhập biên bản</button>
+  </div>
+
+  <div id="mb-bb-list"></div>
+
+  <div id="mb-bb-form" class="glass-card" style="display:none;">
+    <strong id="mb-patient-title" style="color:var(--accent); display:block; margin-bottom:8px;">Chưa chọn hồ sơ</strong>
+    <div class="row2">
+      <div><label>1. Họ tên:</label><input id="bb-hoten"></div>
+      <div><label>2. Ngày sinh:</label><input id="bb-ngaysinh"></div>
+    </div>
+    <label>3. Nơi thường trú:</label><input id="bb-diachitr">
+    <label>4. Chỗ ở hiện tại:</label><input id="bb-diachi">
+    <div class="row2">
+      <div><label>5. Số CCCD:</label><input id="bb-cccd"></div>
+      <div><label>6. Ngày cấp:</label><input id="bb-ngaycap"></div>
+    </div>
+    <div class="row2">
+      <div><label>7. Nơi cấp:</label><input id="bb-noicap"></div>
+      <div><label>8. Số sổ BHXH:</label><input id="bb-bhxh" value="Nếu có"></div>
+    </div>
+    <label>9. Đề nghị của:</label><input id="bb-denghi">
+    <label>10. Giấy giới thiệu:</label><input id="bb-giaygt" value="ngày ... tháng ... năm ...">
+    <div class="row2">
+      <div><label>11. Ngày Hội chẩn:</label><input id="bb-ngayhc" placeholder="dd/mm/yyyy"></div>
+      <div><label>12. Ngày Họp HĐ:</label><input id="bb-ngayhop" placeholder="dd/mm/yyyy"></div>
+    </div>
+    <label>13. Nội dung giám định:</label><textarea id="bb-noidung" rows="2"></textarea>
+    <label>14. Kết quả khám hiện tại:</label><textarea id="bb-ketqua" rows="5"></textarea>
+    <div class="row2">
+      <div><label>15. Được xác định:</label><input id="bb-xacdinh"></div>
+      <div><label>16. Tỷ lệ TTCT (%):</label><input id="bb-tile" placeholder="VD: 18"></div>
+    </div>
+    <button class="btn-3d btn-primary-3d" style="margin-top:14px;" onclick="saveMinuteRecordCommon()">💾 Lưu Biên Bản</button>
+  </div>
+
+<script src="db.js"></script>
+<script src="user-bar.js"></script>
+<script src="loading-modal.js"></script>
+<script src="bienban-logic.js"></script>
+<script>
+const user = checkAuth("CREATOR");
+
+window.onload = async () => {
+  initUserBar("user-bar-box", "CREATOR", () => { selectedRecordIdx = -1; switchMobileBB('list'); renderMobileCreatorList(); });
+  await syncData();
+};
+
+async function syncData() {
+  await loadFromGitHub();
+  renderMobileCreatorList();
+}
+
+function switchMobileBB(v) {
+  document.getElementById("mb-bb-list-btn").classList.toggle("active", v === "list");
+  document.getElementById("mb-bb-form-btn").classList.toggle("active", v === "form");
+  document.getElementById("mb-bb-list").style.display = v === "list" ? "block" : "none";
+  document.getElementById("mb-bb-form").style.display = v === "form" ? "block" : "none";
+}
+
+function renderMobileCreatorList() {
+  const box = document.getElementById("mb-bb-list");
+  const list = getVisibleRecordsForCreator();
+  if (!list.length) return box.innerHTML = "<small>Không có hồ sơ chờ lập biên bản.</small>";
+  box.innerHTML = list.slice().reverse().map(({ r, idx }) => `
+    <div class="glass-card" style="margin-bottom:10px;">
+      <strong>[Mã ${r.id}] ${r.name}</strong>
+      <div style="font-size:12.5px; color:var(--muted); margin:4px 0;">${r.type} • Khám: ${r.date || ''}</div>
+      <div style="display:flex; gap:8px; margin-top:8px;">
+        ${r.claimedBy
+          ? `<button class="btn-3d btn-primary-3d" style="flex-direction:row;" onclick="openMobileBB(${idx})">✍️ Tiếp tục</button>
+             <button class="view-tab" style="color:#dc2626;" onclick="releaseRecordClaim(${idx}, renderMobileCreatorList)">↩️ Trả lại</button>`
+          : `<button class="btn-3d btn-primary-3d" style="flex-direction:row;" onclick="claimRecordForMe(${idx}, openMobileBB)">✅ Chọn hồ sơ</button>`
+        }
+      </div>
+    </div>`).join('');
+}
+
+function openMobileBB(idx) {
+  populateMinuteFormFromRecord(idx);
+  const r = db.records[idx];
+  document.getElementById("mb-patient-title").innerText = `[Mã ${r.id}] ${r.name}`;
+  switchMobileBB("form");
+}
+</script>
+</body>
+</html>
