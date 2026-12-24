@@ -10,7 +10,7 @@
   <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/docx-preview@0.1.20/dist/docx-preview.min.js"></script>
   <style>
-    .three-col-layout { display: grid; grid-template-columns: 1.05fr 122px 1.2fr; gap: 14px; align-items: start; }
+    .three-col-layout { display: grid; grid-template-columns: 1.05fr 126px 1.2fr; gap: 14px; align-items: start; }
     .middle-actions { display: flex; flex-direction: column; gap: 12px; padding-top: 24px; }
     #bb-word-render { zoom: 0.83; outline: none; }
     #bb-word-render table td { word-break: normal !important; overflow-wrap: break-word !important; }
@@ -19,12 +19,7 @@
 </head>
 <body>
 <div class="dashboard-shell">
-  <div class="dock-pill no-print">
-    <button class="dock-btn active" id="dock-list" title="Danh sách hồ sơ chờ lập biên bản" onclick="switchBBView('list', this)"><span style="font-size:20px;">📂</span></button>
-    <button class="dock-btn" id="dock-form" title="Soạn thảo 3 Biên bản" onclick="switchBBView('form', this)"><span style="font-size:20px;">✍️</span></button>
-    <div class="dock-sep"></div>
-    <button class="dock-btn" title="Sáng / Tối" onclick="document.documentElement.setAttribute('data-theme', document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark')"><span style="font-size:18px;">☀️</span></button>
-  </div>
+  <div class="dock-pill no-print" id="bb-sidebar-cats"></div>
 
   <div class="folder-wrapper">
     <div class="folder-tab-ear no-print"><span style="color:var(--accent);">✍️</span><span id="folder-title-text">Danh sách hồ sơ lập biên bản</span></div>
@@ -34,8 +29,8 @@
       <!-- KHU VỰC 1: DANH SÁCH HỒ SƠ CHỜ LẬP BIÊN BẢN -->
       <div id="bb-list-view" class="glass-card" style="max-height:78vh; overflow-y:auto;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-          <h3 style="margin:0; font-size:17px;">📋 Hồ sơ tiếp nhận chờ chuẩn bị biên bản</h3>
-          <button class="view-tab" onclick="syncData()">🔄 Làm mới danh sách</button>
+          <h3 id="bb-list-heading" style="margin:0; font-size:17px;">📋 Tất cả hồ sơ chờ chuẩn bị biên bản</h3>
+          <button class="view-tab" onclick="syncData()">🔄 Làm mới</button>
         </div>
         <div id="bb-records-container"></div>
       </div>
@@ -45,7 +40,7 @@
         <div class="glass-card no-print" style="max-height:78vh; overflow-y:auto;">
           <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom:8px; border-bottom:1px solid var(--line);">
             <strong id="bb-active-patient" style="color:var(--accent); font-size:14px;">Chưa chọn hồ sơ</strong>
-            <button class="view-tab" style="padding:4px 8px;" onclick="switchBBView('list', document.getElementById('dock-list'))">⬅️ Danh sách</button>
+            <button class="view-tab" style="padding:4px 8px;" onclick="backToBBList()">⬅️ Danh sách</button>
           </div>
 
           <div class="row2">
@@ -69,11 +64,7 @@
 
           <div class="row2">
             <div><label>11. Ngày Hội chẩn (dd/mm/yyyy):</label><input id="bb-ngayhc" oninput="updateMinutePreview()" placeholder="VD: 24/12/2026"></div>
-            <div><label>12. Ngày Họp HĐ & GĐYK (dd/mm/yyyy):</label><input id="bb-ngayhop" oninput="updateMinutePreview()" placeholder="VD: 25/12/2026"></div>
-          </div>
-          <div class="row2">
-            <div><label>Giờ kết thúc họp:</label><input id="bb-gio" value="10" oninput="updateMinutePreview()"></div>
-            <div><label>Phút kết thúc họp:</label><input id="bb-phut" value="30" oninput="updateMinutePreview()"></div>
+            <div><label>12. Ngày họp HĐ (dd/mm/yyyy):</label><input id="bb-ngayhop" oninput="updateMinutePreview()" placeholder="VD: 25/12/2026"></div>
           </div>
 
           <label>13. Nội dung cần giám định y khoa:</label><textarea id="bb-noidung" rows="2" oninput="updateMinutePreview()"></textarea>
@@ -84,15 +75,17 @@
             <div><label>15. Được xác định:</label><input id="bb-xacdinh" oninput="updateMinutePreview()"></div>
             <div><label>16. Tỷ lệ TTCT (%):</label><input id="bb-tile" oninput="updateMinutePreview()" placeholder="VD: 18"></div>
           </div>
+
+          <label>17. Thời gian kết thúc (VD: 10h30):</label>
+          <input id="bb-tgketthuc" value="10h30" oninput="updateMinutePreview()" placeholder="VD: 10h30">
         </div>
 
         <div class="middle-actions no-print">
-          <button class="btn-3d btn-primary-3d" onclick="saveMinuteRecordCommon()"><span style="font-size:18px;">💾</span><span>Lưu biên bản</span></button>
+          <button class="btn-3d btn-primary-3d" onclick="saveMinuteRecordCommon(backToBBList)"><span style="font-size:18px;">📤</span><span>Chuyển kiểm tra</span></button>
           <button class="btn-3d" onclick="downloadActiveMinuteDocx()"><span style="font-size:18px;">📥</span><span>Tải file Word</span></button>
           <button class="btn-3d" onclick="printActiveMinute()"><span style="font-size:18px;">🖨️</span><span>In biên bản</span></button>
         </div>
 
-        <!-- CỘT PHẢI: KHUNG MẪU WORD + 3 NÚT CHUYỂN BIÊN BẢN Ở DƯỚI -->
         <div class="glass-card" style="height:78vh; display:flex; flex-direction:column; overflow:hidden;">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; flex-shrink:0;">
             <strong id="bb-doc-label" style="font-size:13.5px; color:var(--accent);">📘 Mẫu Word: Biên bản Hội chẩn</strong>
@@ -119,13 +112,15 @@
 <script src="bienban-logic.js"></script>
 <script>
 const user = checkAuth("CREATOR");
+let activeBBGroupIdx = -1; // -1: Tất cả, 0..5: Nhóm loại hình cụ thể
 
 window.onload = async () => {
   initUserBar("user-bar-box", "CREATOR", () => {
     selectedRecordIdx = -1;
-    switchBBView('list', document.getElementById('dock-list'));
-    renderCreatorListPC();
+    activeBBGroupIdx = -1;
+    backToBBList();
   });
+  renderBBSidebar();
   await syncData();
 };
 
@@ -134,21 +129,45 @@ async function syncData() {
   renderCreatorListPC();
 }
 
-function switchBBView(view, btn) {
-  document.querySelectorAll('.dock-pill .dock-btn').forEach(b => b.classList.remove('active'));
-  if (btn) btn.classList.add('active');
-  document.getElementById("bb-list-view").style.display = view === "list" ? "block" : "none";
-  document.getElementById("bb-form-view").style.display = view === "form" ? "grid" : "none";
-  document.getElementById("folder-title-text").innerText = view === "list"
-    ? `Danh sách hồ sơ lập biên bản (${currentFacility === 'CS1' ? 'Cơ sở 1' : 'Cơ sở 2'})`
-    : (selectedRecordIdx >= 0 ? `Lập biên bản: ${db.records[selectedRecordIdx].name}` : "Soạn thảo biên bản");
-  if (view === "form") updateMinutePreview();
+function renderBBSidebar() {
+  let html = `<div class="dock-lobe" id="bb-dock-lobe"></div>`;
+  html += `<button class="dock-btn ${activeBBGroupIdx === -1 ? 'active' : ''}" title="Tất cả hồ sơ chờ biên bản" onmouseenter="peekBBLobe(this)" onmouseleave="snapBBLobe()" onclick="selectBBGroup(-1)"><span style="font-size:19px;">📂</span></button>`;
+  html += BB_EXAM_GROUPS.map((g, i) => `
+    <button class="dock-btn ${activeBBGroupIdx === i ? 'active' : ''}" title="${g.label}" onmouseenter="peekBBLobe(this)" onmouseleave="snapBBLobe()" onclick="selectBBGroup(${i})">
+      ${g.iconHtml}
+    </button>`).join('');
+  html += `<div class="dock-sep"></div>
+    <button class="dock-btn" title="Sáng / Tối" onclick="document.documentElement.setAttribute('data-theme', document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark')"><span style="font-size:18px;">☀️</span></button>`;
+  document.getElementById("bb-sidebar-cats").innerHTML = html;
+  setTimeout(snapBBLobe, 20);
+}
+
+function peekBBLobe(btn) { const l = document.getElementById("bb-dock-lobe"); if (l && btn) { l.style.top = (btn.offsetTop - 6) + "px"; l.style.transform = btn.classList.contains("active") ? "translateX(0)" : "translateX(-14px)"; } }
+function snapBBLobe() { const l = document.getElementById("bb-dock-lobe"), a = document.querySelector("#bb-sidebar-cats .dock-btn.active"); if (l && a) { l.style.top = (a.offsetTop - 6) + "px"; l.style.transform = "translateX(0)"; } }
+
+function selectBBGroup(gIdx) {
+  activeBBGroupIdx = gIdx;
+  renderBBSidebar();
+  backToBBList();
+}
+
+function backToBBList() {
+  document.getElementById("bb-list-view").style.display = "block";
+  document.getElementById("bb-form-view").style.display = "none";
+  const grpLabel = activeBBGroupIdx >= 0 ? BB_EXAM_GROUPS[activeBBGroupIdx].label : "Tất cả loại hình";
+  document.getElementById("folder-title-text").innerText = `Hồ sơ biên bản — ${grpLabel}`;
+  document.getElementById("bb-list-heading").innerText = `📋 Hồ sơ chờ lập biên bản (${grpLabel})`;
+  renderCreatorListPC();
 }
 
 function renderCreatorListPC() {
   const box = document.getElementById("bb-records-container");
-  const list = getVisibleRecordsForCreator();
-  if (!list.length) return box.innerHTML = "<small>Hiện không có hồ sơ nào chờ lập biên bản ở cơ sở này.</small>";
+  let list = getVisibleRecordsForCreator();
+  if (activeBBGroupIdx >= 0) {
+    const matches = BB_EXAM_GROUPS[activeBBGroupIdx].matches;
+    list = list.filter(({ r }) => matches.some(m => r.type.startsWith(m)));
+  }
+  if (!list.length) return box.innerHTML = "<small>Hiện không có hồ sơ nào chờ lập biên bản trong mục này.</small>";
 
   box.innerHTML = list.slice().reverse().map(({ r, idx }) => {
     const isMine = !!r.claimedBy;
@@ -172,8 +191,17 @@ function renderCreatorListPC() {
 function openMinuteEditorPC(idx) {
   populateMinuteFormFromRecord(idx);
   const r = db.records[idx];
+  // Tự động nhảy thanh Dock bên trái sang đúng icon nhóm của hồ sơ vừa chọn
+  const matchedGrpIdx = BB_EXAM_GROUPS.findIndex(g => g.matches.some(m => r.type.startsWith(m)));
+  if (matchedGrpIdx >= 0) {
+    activeBBGroupIdx = matchedGrpIdx;
+    renderBBSidebar();
+  }
+  document.getElementById("bb-list-view").style.display = "none";
+  document.getElementById("bb-form-view").style.display = "grid";
+  document.getElementById("folder-title-text").innerText = `${r.type.replace(/^\d+\.\s*/, "")} — [Mã ${r.id}] ${r.name}`;
   document.getElementById("bb-active-patient").innerText = `[Mã ${r.id}] ${r.name}`;
-  switchBBView("form", document.getElementById("dock-form"));
+  updateMinutePreview();
 }
 
 function switchMinuteType(typeKey) {
