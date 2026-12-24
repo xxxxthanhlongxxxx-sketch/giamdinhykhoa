@@ -41,6 +41,20 @@ function buildCleanDocxMinute(base64Str, dataObj) {
   return doc;
 }
 
+const BB_EXAM_GROUPS = [
+  { id: "tnld", label: "Tai nạn lao động", iconHtml: `<img src="icon-tnld.png" alt="TNLĐ">`, matches: ["01."] },
+  { id: "bhxh", label: "Hưu trí - BHXH 1 lần", iconHtml: `<img src="icon-bhxh.png" alt="BHXH">`, matches: ["03.", "08."] },
+  { id: "bnn", label: "Bệnh nghề nghiệp", iconHtml: `<img src="icon-bnn.png" alt="BNN">`, matches: ["02."] },
+  { id: "cdhh", label: "Chất độc hóa học - Chính sách", iconHtml: `<img src="icon-cdhh.png" alt="CĐHH">`, matches: ["06.", "05.", "09.", "07."] },
+  { id: "nkt", label: "Người khuyết tật", iconHtml: `<img src="icon-nkt.png" alt="NKT">`, matches: ["04."] },
+  { id: "yc", label: "Theo yêu cầu - Tổng hợp", iconHtml: `<img src="icon-yc.png" alt="Theo YC">`, matches: ["11.", "10."] }
+];
+
+function splitTimeHHhMM(timeStr) {
+  const m = String(timeStr || "").trim().match(/^(\d{1,2})\s*[hH:]\s*(\d{1,2})$/);
+  return m ? { gio: m[1], phut: m[2].padStart(2, '0') } : { gio: "10", phut: "30" };
+}
+
 function getMinuteFormData(isPreview = false) {
   const rec = selectedRecordIdx >= 0 ? db.records[selectedRecordIdx] : null;
   const info = (rec && rec.info) ? rec.info : {};
@@ -48,6 +62,7 @@ function getMinuteFormData(isPreview = false) {
 
   const dHoiDong = splitDateDDMMYYYY(document.getElementById("bb-ngayhop")?.value);
   const dHoiChan = splitDateDDMMYYYY(document.getElementById("bb-ngayhc")?.value);
+  const endTime = splitTimeHHhMM(document.getElementById("bb-tgketthuc")?.value);
   const rawTiLe = document.getElementById("bb-tile")?.value || "";
   const formattedTiLe = rawTiLe ? numToVietnameseDigits(rawTiLe) : (isPreview ? "..." : "");
 
@@ -71,10 +86,10 @@ function getMinuteFormData(isPreview = false) {
     ti_le: formattedTiLe,
     ngayd: dHoiDong.d, thangd: dHoiDong.m, namd: dHoiDong.y,
     ngayc: dHoiChan.d, thangc: dHoiChan.m, namc: dHoiChan.y,
-    gio: ph(document.getElementById("bb-gio")?.value),
-    phut: ph(document.getElementById("bb-phut")?.value)
+    gio: endTime.gio, phut: endTime.phut
   };
 }
+
 function getVisibleRecordsForCreator() {
   const myUsername = JSON.parse(sessionStorage.getItem("gdyk_user") || "{}").u;
   return db.records.map((r, idx) => ({ r, idx })).filter(({ r }) => {
@@ -140,8 +155,7 @@ function populateMinuteFormFromRecord(idx) {
   const defaultXacDinh = r.type.startsWith("03.") ? "Suy giảm khả năng lao động" : "";
   document.getElementById("bb-xacdinh").value = saved.duoc_xac_dinh || defaultXacDinh;
   document.getElementById("bb-tile").value = saved.raw_ti_le || "";
-  if (document.getElementById("bb-gio")) document.getElementById("bb-gio").value = saved.gio || "10";
-  if (document.getElementById("bb-phut")) document.getElementById("bb-phut").value = saved.phut || "30";
+  document.getElementById("bb-tgketthuc").value = saved.tg_ket_thuc || "10h30";
 }
 
 async function saveMinuteRecordCommon(onAfterSave) {
@@ -153,12 +167,13 @@ async function saveMinuteRecordCommon(onAfterSave) {
     ...d,
     ngay_hop: document.getElementById("bb-ngayhop")?.value || "",
     ngay_hc: document.getElementById("bb-ngayhc")?.value || "",
+    tg_ket_thuc: document.getElementById("bb-tgketthuc")?.value || "10h30"
     raw_ti_le: document.getElementById("bb-tile")?.value || ""
   };
   r.status = "Chờ kiểm tra";
   r.minuteUpdatedBy = cleanUserName;
 
-  if (await saveWithModal(`Đang lưu biên bản của ${r.name}...`)) {
+  if (await saveWithModal("Đang chuyển hồ sơ sang bộ phận Kiểm tra...") ${r.name}...`)) {
     if (onAfterSave) onAfterSave();
   }
 }
