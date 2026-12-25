@@ -1,5 +1,14 @@
+const BB_EXAM_GROUPS = [
+  { id: "tnld", label: "Tai nạn lao động", iconHtml: `<img src="icon-tnld.png" alt="TNLĐ">`, matches: ["01."] },
+  { id: "bhxh", label: "Hưu trí - BHXH 1 lần", iconHtml: `<img src="icon-bhxh.png" alt="BHXH">`, matches: ["03.", "08."] },
+  { id: "bnn", label: "Bệnh nghề nghiệp", iconHtml: `<img src="icon-bnn.png" alt="BNN">`, matches: ["02."] },
+  { id: "cdhh", label: "Chất độc hóa học - Chính sách", iconHtml: `<img src="icon-cdhh.png" alt="CĐHH">`, matches: ["06.", "05.", "09.", "07."] },
+  { id: "nkt", label: "Người khuyết tật", iconHtml: `<img src="icon-nkt.png" alt="NKT">`, matches: ["04."] },
+  { id: "yc", label: "Theo yêu cầu - Tổng hợp", iconHtml: `<img src="icon-yc.png" alt="Theo YC">`, matches: ["11.", "10."] }
+];
+
 let selectedRecordIdx = -1;
-let activeMinuteTab = "hoichan"; // "hoichan" | "hoidong" | "giamdinh"
+let activeMinuteTab = "hoichan";
 
 function numToVietnameseDigits(rawStr) {
   const clean = String(rawStr || "").replace(/%/g, "").trim();
@@ -16,6 +25,11 @@ function numToVietnameseDigits(rawStr) {
 function splitDateDDMMYYYY(str) {
   const m = String(str || "").trim().match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
   return m ? { d: m[1].padStart(2, '0'), m: m[2].padStart(2, '0'), y: m[3] } : { d: "...", m: "...", y: "..." };
+}
+
+function splitTimeHHhMM(timeStr) {
+  const m = String(timeStr || "").trim().match(/^(\d{1,2})\s*[hH:]\s*(\d{1,2})$/);
+  return m ? { gio: m[1], phut: m[2].padStart(2, '0') } : { gio: "10", phut: "30" };
 }
 
 function getMinuteTemplateDoc(rec, docKey) {
@@ -40,21 +54,6 @@ function buildCleanDocxMinute(base64Str, dataObj) {
   doc.render(dataObj);
   return doc;
 }
-
-const BB_EXAM_GROUPS = [
-  { id: "tnld", label: "Tai nạn lao động", iconHtml: `<img src="icon-tnld.png" alt="TNLĐ">`, matches: ["01."] },
-  { id: "bhxh", label: "Hưu trí - BHXH 1 lần", iconHtml: `<img src="icon-bhxh.png" alt="BHXH">`, matches: ["03.", "08."] },
-  { id: "bnn", label: "Bệnh nghề nghiệp", iconHtml: `<img src="icon-bnn.png" alt="BNN">`, matches: ["02."] },
-  { id: "cdhh", label: "Chất độc hóa học - Chính sách", iconHtml: `<img src="icon-cdhh.png" alt="CĐHH">`, matches: ["06.", "05.", "09.", "07."] },
-  { id: "nkt", label: "Người khuyết tật", iconHtml: `<img src="icon-nkt.png" alt="NKT">`, matches: ["04."] },
-  { id: "yc", label: "Theo yêu cầu - Tổng hợp", iconHtml: `<img src="icon-yc.png" alt="Theo YC">`, matches: ["11.", "10."] }
-];
-
-function splitTimeHHhMM(timeStr) {
-  const m = String(timeStr || "").trim().match(/^(\d{1,2})\s*[hH:]\s*(\d{1,2})$/);
-  return m ? { gio: m[1], phut: m[2].padStart(2, '0') } : { gio: "10", phut: "30" };
-}
-
 function getMinuteFormData(isPreview = false) {
   const rec = selectedRecordIdx >= 0 ? db.records[selectedRecordIdx] : null;
   const info = (rec && rec.info) ? rec.info : {};
@@ -95,7 +94,6 @@ function getVisibleRecordsForCreator() {
   return db.records.map((r, idx) => ({ r, idx })).filter(({ r }) => {
     const sameFac = (r.facility || "CS2") === currentFacility;
     const notWithdrawn = r.kyNopKetQua !== "Rút hồ sơ";
-    // Chỉ hiện hồ sơ chưa ai nhận HOẶC chính tài khoản này đã nhận
     const availableForMe = !r.claimedBy || r.claimedBy === myUsername;
     return sameFac && notWithdrawn && availableForMe;
   });
@@ -151,15 +149,14 @@ function populateMinuteFormFromRecord(idx) {
   document.getElementById("bb-noidung").value = saved.noi_dung_can_gdyk || info.noi_dung || "";
   document.getElementById("bb-ketqua").value = saved.ket_qua_kham_hien_tai || "";
 
-  // Biên bản Hưu trí (03.) mặc định "Suy giảm khả năng lao động"
   const defaultXacDinh = r.type.startsWith("03.") ? "Suy giảm khả năng lao động" : "";
   document.getElementById("bb-xacdinh").value = saved.duoc_xac_dinh || defaultXacDinh;
   document.getElementById("bb-tile").value = saved.raw_ti_le || "";
-  document.getElementById("bb-tgketthuc").value = saved.tg_ket_thuc || "10h30";
+  if (document.getElementById("bb-tgketthuc")) document.getElementById("bb-tgketthuc").value = saved.tg_ket_thuc || "10h30";
 }
 
 async function saveMinuteRecordCommon(onAfterSave) {
-  if (selectedRecordIdx < 0) return showLoadingError("Vui lòng chọn một hồ sơ trước khi lưu!");
+  if (selectedRecordIdx < 0) return showLoadingError("Vui lòng chọn một hồ sơ trước khi chuyển kiểm tra!");
   const r = db.records[selectedRecordIdx];
   const d = getMinuteFormData(false);
 
@@ -167,13 +164,13 @@ async function saveMinuteRecordCommon(onAfterSave) {
     ...d,
     ngay_hop: document.getElementById("bb-ngayhop")?.value || "",
     ngay_hc: document.getElementById("bb-ngayhc")?.value || "",
+    raw_ti_le: document.getElementById("bb-tile")?.value || "",
     tg_ket_thuc: document.getElementById("bb-tgketthuc")?.value || "10h30"
-    raw_ti_le: document.getElementById("bb-tile")?.value || ""
   };
   r.status = "Chờ kiểm tra";
   r.minuteUpdatedBy = cleanUserName;
 
-  if (await saveWithModal("Đang chuyển hồ sơ sang bộ phận Kiểm tra...") ${r.name}...`)) {
+  if (await saveWithModal(`Đang chuyển kiểm tra hồ sơ ${r.name}...`)) {
     if (onAfterSave) onAfterSave();
   }
 }
