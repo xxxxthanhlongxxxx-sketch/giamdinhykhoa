@@ -85,17 +85,12 @@ window.onload = async () => {
   await loadFromGitHub();
   switchAdminTab('u', document.querySelector('.dock-btn'));
 };
-
-function switchAdminTab(type, btn) {
+  function switchAdminTab(type, btn) {
   document.querySelectorAll('.dock-pill .dock-btn').forEach(b => b.classList.remove('active'));
   if (btn) btn.classList.add('active');
   const ab = document.getElementById('body');
-
-  if (type === 'u') {
-    renderUsersTabPC(ab);
-  } else {
-    renderTemplatesTabPC(ab);
-  }
+  if (type === 'u') renderUsersTabPC(ab);
+  else renderTemplatesTabPC(ab);
 }
 
 function renderUsersTabPC(ab) {
