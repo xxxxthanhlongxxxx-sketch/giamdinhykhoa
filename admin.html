@@ -125,22 +125,14 @@ function renderUsersTabPC(ab) {
     }).join('');
 
     return `<details class="glass-card" style="margin-bottom:12px" open>
-      <summary style="font-weight:700;cursor:pointer">🏢 Tài Khoản Con — ${fac === 'CS1' ? 'Cơ sở 1' : 'Cơ sở 2'} (${list.length})</summary>
+      <summary style="font-weight:700;cursor:pointer">🏢 Tài Khoản ${fac === 'CS1' ? 'Cơ Sở 1' : 'Cơ Sở 2'} (${list.length})</summary>
       ${rows || '<small>Chưa có tài khoản.</small>'}
     </details>`;
   }).join('');
 
   ab.innerHTML = `
     <div class="glass-card" style="margin-bottom:12px">
-      <strong style="color:var(--accent)">🎖️ Lãnh đạo ký Danh sách khám</strong>
-      <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end">
-        <div><label>Giám đốc:</label><input id="ld-gd" value="${db.leaders?.gd || 'NGÔ THANH QUANG'}"></div>
-        <div><label>Phó Giám đốc:</label><input id="ld-pgd" value="${db.leaders?.pgd || 'VÕ VƯƠNG TRỊ'}"></div>
-        <button class="btn-3d btn-primary-3d" style="width:auto;padding:8px 14px" onclick="saveLeaders()">💾 Lưu</button>
-      </div>
-    </div>
-    <div class="glass-card" style="margin-bottom:12px">
-      <strong id="u-form-title" style="color:var(--accent)">➕ Tạo Tài Khoản Con Mới</strong><input type="hidden" id="u-edit-idx" value="-1">
+      <strong id="u-form-title" style="color:var(--accent)">➕ Tạo Tài Khoản Mới</strong><input type="hidden" id="u-edit-idx" value="-1">
       <div class="row2">
         <div><label>1. Cơ sở:</label><select id="au-fac"><option value="CS1">Cơ sở 1</option><option value="CS2" selected>Cơ sở 2</option></select></div>
         <div><label>2. Bộ phận:</label><select id="au-r"><option value="RECEPTION">Tiếp đón</option><option value="CREATOR">Chuẩn bị biên bản</option><option value="REVIEWER">Kiểm tra</option></select></div>
@@ -150,11 +142,22 @@ function renderUsersTabPC(ab) {
       </div>
       <button class="btn-3d btn-primary-3d" style="width:auto;margin-top:10px;padding:8px 16px" onclick="saveUser(()=>switchAdminTab('u'))">💾 Lưu Tài Khoản</button>
     </div>
+
+    <div class="glass-card" style="margin-bottom:12px">
+      <strong style="color:var(--accent)">🎖️ Lãnh đạo ký Danh sách khám</strong>
+      <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end">
+        <div><label>Giám đốc:</label><input id="ld-gd" value="${db.leaders?.gd || 'NGÔ THANH QUANG'}"></div>
+        <div><label>Phó Giám đốc:</label><input id="ld-pgd" value="${db.leaders?.pgd || 'VÕ VƯƠNG TRỊ'}"></div>
+        <button class="btn-3d btn-primary-3d" style="width:auto;padding:8px 14px" onclick="saveLeaders()">💾 Lưu</button>
+      </div>
+    </div>
+
     <details class="glass-card" style="margin-bottom:12px" open>
-      <summary style="font-weight:700;cursor:pointer">👑 Tài Khoản Cha (${parents.length})</summary>
-      ${parents.map(({ u, idx }) => `<div class="sub-doc-row" style="display:flex;justify-content:space-between;align-items:center"><span><b>${u.n}</b> (${u.u})</span><div><button class="view-tab" onclick="editUserUI(${idx})">✏️</button> <button class="view-tab" onclick="resetPass(${idx})">🔑</button></div></div>`).join('')}
+      <summary style="font-weight:700;cursor:pointer">👑 Tài Khoản Quản Lý (${parents.length})</summary>
+      ${parents.map(({ u, idx }) => `<div class="sub-doc-row" style="display:flex;justify-content:space-between;align-items:center"><span><b>${u.n.replace(/\s*\(Tài khoản Cha\)\s*/gi, '')}</b> (${u.u})</span><div><button class="view-tab" onclick="editUserUI(${idx})">✏️</button> <button class="view-tab" onclick="resetPass(${idx})">🔑</button></div></div>`).join('')}
     </details>${childHtml}`;
 }
+
 function renderTemplatesTabPC(ab) {
   document.getElementById('folder-title-text').innerText = "Quản lý Biểu mẫu (2 Cơ sở)";
   const badge = (o) => (o.htmlData && o.docxBase64) ? '<span class="badge-ok">✅ Đã lưu (TinyMCE, Word)</span>' : o.htmlData ? '<span class="badge-ok">✅ Đã lưu (TinyMCE)</span>' : o.docxBase64 ? '<span class="badge-ok">✅ Đã lưu (Word)</span>' : '<span class="badge-no">⚠️ Chưa có mẫu</span>';
@@ -167,6 +170,72 @@ function renderTemplatesTabPC(ab) {
         ${db.examListExcelBase64 ? `<button class="view-tab" style="color:#dc2626" onclick="delExcelTpl()">🗑️ Xóa</button>` : ''}
       </div>
     </div>`;
+
+  const gCards = GLOBAL_DOCS.map(gd => {
+    const o = getDocObj('global', -1, gd.key);
+    return `<div class="glass-card" style="margin-bottom:12px">
+      <div style="display:flex;justify-content:space-between"><b>${gd.label}</b>${badge(o)}</div>
+      <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">
+        <button class="view-tab" onclick="openTM('global',-1,'${gd.key}')">📝 TinyMCE</button>
+        <label class="view-tab">📤 Tải Word<input type="file" accept=".docx" style="display:none" onchange="upWord('global',-1,'${gd.key}',this)"></label>
+        ${o.docxBase64 ? `<button class="view-tab" onclick="viewWord('global',-1,'${gd.key}')">👁️ Xem/Sửa Word</button>` : ''}
+        ${(o.htmlData || o.docxBase64) ? `<button class="view-tab" style="color:#dc2626" onclick="delDoc('global',-1,'${gd.key}')">🗑️ Xóa</button>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+
+  const fCards = ["CS1", "CS2"].map(fac => {
+    let totalLoadedFac = 0;
+    const totalNeededFac = db.examTypes.length * SUB_DOC_TYPES.length;
+
+    const examItemsHtml = db.examTypes.map((e, i) => {
+      const loadedCount = SUB_DOC_TYPES.filter(st => {
+        const o = getDocObj('exam', i, st.key, fac);
+        return !!(o.htmlData || o.docxBase64);
+      }).length;
+      totalLoadedFac += loadedCount;
+
+      const progressBadge = loadedCount === 4
+        ? `<span class="badge-ok">✅ Đã tải 4/4 phần</span>`
+        : loadedCount > 0
+          ? `<span style="background:#fef3c7;color:#92400e;padding:3px 9px;border-radius:8px;font-size:11.5px;font-weight:700">⏳ Đã tải ${loadedCount}/4 phần</span>`
+          : `<span class="badge-no">⚠️ Chưa tải (0/4 phần)</span>`;
+
+      return `<details class="sub-doc-row">
+        <summary style="font-weight:700;cursor:pointer;display:flex;justify-content:space-between;align-items:center;list-style:none">
+          <span>📁 ${e.name}</span>
+          ${progressBadge}
+        </summary>
+        <div style="display:flex;gap:6px;margin-top:8px">
+          <input id="def-${fac}-${i}" value="${e.defaultContent || ''}">
+          <button class="view-tab" onclick="updateContent(${i},'${fac}')">💾</button>
+        </div>
+        ${SUB_DOC_TYPES.map(st => {
+          const o = getDocObj('exam', i, st.key, fac);
+          return `<div style="margin-top:8px;padding-top:6px;border-top:1px dashed var(--line)">
+            <div style="display:flex;justify-content:space-between"><span>${st.label}</span>${badge(o)}</div>
+            <div style="margin-top:4px;display:flex;gap:6px;flex-wrap:wrap">
+              <button class="view-tab" onclick="openTM('exam',${i},'${st.key}','${fac}')">📝 TinyMCE</button>
+              <label class="view-tab">📤 Word<input type="file" accept=".docx" style="display:none" onchange="upWord('exam',${i},'${st.key}',this,'${fac}')"></label>
+              ${o.docxBase64 ? `<button class="view-tab" onclick="viewWord('exam',${i},'${st.key}','${fac}')">👁️ Xem/Sửa Word</button>` : ''}
+              ${(o.htmlData || o.docxBase64) ? `<button class="view-tab" style="color:#dc2626" onclick="delDoc('exam',${i},'${st.key}','${fac}')">🗑️ Xóa</button>` : ''}
+            </div>
+          </div>`;
+        }).join('')}
+      </details>`;
+    }).join('');
+
+    return `<details class="glass-card" style="margin-bottom:12px" open>
+      <summary style="font-weight:800;color:var(--accent);cursor:pointer;display:flex;justify-content:space-between;align-items:center;list-style:none">
+        <span>🏢 BIỂU MẪU — ${fac === 'CS1' ? 'CƠ SỞ 1' : 'CƠ SỞ 2'}</span>
+        <span class="${totalLoadedFac > 0 ? 'badge-ok' : 'badge-no'}">Tổng cộng: ${totalLoadedFac}/${totalNeededFac} phần</span>
+      </summary>
+      ${examItemsHtml}
+    </details>`;
+  }).join('');
+
+  ab.innerHTML = `${excelCard}${gCards}${fCards}`;
+}
 
   const gCards = GLOBAL_DOCS.map(gd => {
     const o = getDocObj('global', -1, gd.key);
