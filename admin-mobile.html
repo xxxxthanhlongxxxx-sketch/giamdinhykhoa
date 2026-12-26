@@ -43,6 +43,9 @@ function renderMobileAdmin(tab) {
   const box = document.getElementById('mb-body');
 
   if (tab === 'u') {
+    const parents = db.users.map((u, idx) => ({ u, idx })).filter(x => x.u.isParent);
+    const parentCard = `<details class="glass-card" style="margin-bottom:10px;" open><summary style="font-weight:700;">👑 Tài Khoản Quản Lý (${parents.length})</summary>${parents.map(({ u, idx }) => `<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)"><span><b>${u.n.replace(/\s*\(Tài khoản Cha\)\s*/gi, '')}</b> (${u.u})</span><button class="view-tab" onclick="resetPass(${idx})">🔑</button></div>`).join('')}</details>`;
+
     const childCards = ["CS1", "CS2"].map(fac => {
       const list = db.users.map((u, idx) => ({ u, idx })).filter(x => !x.u.isParent && (x.u.facility || "CS2") === fac);
       const items = list.map(({ u, idx }) => {
@@ -60,36 +63,38 @@ function renderMobileAdmin(tab) {
           </div>
         </div>`;
       }).join('');
-      return `<details class="glass-card" style="margin-bottom:10px;" open><summary style="font-weight:700;">🏢 ${fac === 'CS1' ? 'Cơ sở 1' : 'Cơ sở 2'} (${list.length})</summary>${items}</details>`;
+      return `<details class="glass-card" style="margin-bottom:10px;" open><summary style="font-weight:700;">🏢 Tài Khoản ${fac === 'CS1' ? 'Cơ Sở 1' : 'Cơ Sở 2'} (${list.length})</summary>${items}</details>`;
     }).join('');
 
     box.innerHTML = `
       <div class="glass-card" style="margin-bottom:10px;">
-        <b>🎖️ Ban Giám Đốc</b>
-        <label>Giám đốc:</label><input id="ld-gd" value="${db.leaders?.gd || 'NGÔ THANH QUANG'}">
-        <label>Phó Giám đốc:</label><input id="ld-pgd" value="${db.leaders?.pgd || 'VÕ VƯƠNG TRỊ'}">
-        <button class="btn-3d btn-primary-3d" style="margin-top:8px;" onclick="saveLeaders()">💾 Lưu Lãnh Đạo</button>
-      </div>
-      <div class="glass-card" style="margin-bottom:10px;">
-        <b id="u-form-title">➕ Thêm Tài Khoản Con</b><input type="hidden" id="u-edit-idx" value="-1">
+        <b id="u-form-title">➕ Thêm Tài Khoản Mới</b><input type="hidden" id="u-edit-idx" value="-1">
         <label>Cơ sở:</label><select id="au-fac"><option value="CS1">Cơ sở 1</option><option value="CS2" selected>Cơ sở 2</option></select>
         <label>Bộ phận:</label><select id="au-r"><option value="RECEPTION">Tiếp đón</option><option value="CREATOR">Chuẩn bị biên bản</option><option value="REVIEWER">Kiểm tra</option></select>
         <label>Họ tên:</label><input id="au-n">
         <label>Tài khoản:</label><input id="au-u">
         <label>Mật khẩu:</label><input id="au-p" value="123">
         <button class="btn-3d btn-primary-3d" style="margin-top:8px;" onclick="saveUser(()=>renderMobileAdmin('u'))">💾 Lưu Tài Khoản</button>
-      </div>${childCards}`;
+      </div>
+      <div class="glass-card" style="margin-bottom:10px;">
+        <b>🎖️ Lãnh đạo ký Danh sách khám</b>
+        <label>Giám đốc:</label><input id="ld-gd" value="${db.leaders?.gd || 'NGÔ THANH QUANG'}">
+        <label>Phó Giám đốc:</label><input id="ld-pgd" value="${db.leaders?.pgd || 'VÕ VƯƠNG TRỊ'}">
+        <button class="btn-3d btn-primary-3d" style="margin-top:8px;" onclick="saveLeaders()">💾 Lưu Lãnh Đạo</button>
+      </div>${parentCard}${childCards}`;
   } else {
     box.innerHTML = ["CS1", "CS2"].map(fac => `
       <details class="glass-card" style="margin-bottom:10px;" open>
         <summary style="font-weight:800; color:var(--accent);">🏢 Biểu mẫu ${fac === 'CS1' ? 'Cơ sở 1' : 'Cơ sở 2'}</summary>
-        ${db.examTypes.map((e, i) => `
-          <div style="padding:8px 0; border-bottom:1px solid var(--line);">
-            <b style="font-size:13.5px;">${e.name}</b>
+        ${db.examTypes.map((e, i) => {
+          const cnt = SUB_DOC_TYPES.filter(st => { const o = getDocObj('exam', i, st.key, fac); return o.htmlData || o.docxBase64; }).length;
+          return `<div style="padding:8px 0; border-bottom:1px solid var(--line);">
+            <div style="display:flex;justify-content:space-between;"><b style="font-size:13.5px;">${e.name}</b><span class="${cnt===4?'badge-ok':'badge-no'}">${cnt}/4 phần</span></div>
             <div style="margin-top:4px; display:flex; flex-wrap:wrap; gap:4px;">
               ${SUB_DOC_TYPES.map(st => { const o = getDocObj('exam', i, st.key, fac); const ok = o.htmlData || o.docxBase64; return `<span class="${ok?'badge-ok':'badge-no'}">${st.label.split('.')[1]}: ${ok?'Có':'Thiếu'}</span>`; }).join('')}
             </div>
-          </div>`).join('')}
+          </div>`;
+        }).join('')}
       </details>`).join('');
   }
 }
