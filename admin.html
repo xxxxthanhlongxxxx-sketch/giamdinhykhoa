@@ -245,7 +245,7 @@ function openTM(scope, idx, key, fac = 'CS2') {
   currentEditRef = { scope, idx, key, fac };
   const o = getDocObj(scope, idx, key, fac);
   document.getElementById('ce-modal').style.display = 'block';
-  const ps = o.pageSetup || { size: 'A4', orient: 'portrait', top: 15, bottom: 15, left: 20, right: 15 };
+  const ps = o.pageSetup || { size: 'A4', orient: 'portrait', top: 20, bottom: 20, left: 30, right: 15 };
   document.getElementById('ps-size').value = ps.size;
   document.getElementById('ps-orient').value = ps.orient;
   document.getElementById('ps-top').value = ps.top;
@@ -309,19 +309,67 @@ function upWord(scope, idx, key, inp, fac = 'CS2') {
 async function viewWord(scope, idx, key, fac = 'CS2') {
   currentEditRef = { scope, idx, key, fac };
   const o = getDocObj(scope, idx, key, fac);
-  document.getElementById('docx-view-modal').style.display = 'block';
+  const modal = document.getElementById('docx-view-modal');
   const box = document.getElementById('docx-modal-body');
-  box.innerHTML = 'Đang tải...';
-  const b = atob(o.docxBase64), a = new Uint8Array(b.length);
-  for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i);
-  box.innerHTML = '';
-  await window.docx.renderAsync(new Blob([a]), box, null, { inWrapper: false, ignoreWidth: false, experimental: true });
+  modal.style.display = 'block';
+  box.removeAttribute('contenteditable');
+
+  const ps = o.pageSetup || { size: 'A4', orient: 'portrait', top: 20, bottom: 20, left: 30, right: 15 };
+  box.innerHTML = `
+    <div class="page-setup-bar" style="margin-bottom:8px;">
+      <span>📐 Page Setup (Mặc định: Trên 2cm, Dưới 2cm, Trái 3cm, Phải 1.5cm):</span>
+      <span>Khổ: <select id="wd-ps-size" onchange="applyWordPS()"><option value="A4" ${ps.size==='A4'?'selected':''}>A4</option><option value="A5" ${ps.size==='A5'?'selected':''}>A5</option></select></span>
+      <span>Hướng: <select id="wd-ps-orient" onchange="applyWordPS()"><option value="portrait" ${ps.orient==='portrait'?'selected':''}>Dọc</option><option value="landscape" ${ps.orient==='landscape'?'selected':''}>Ngang</option></select></span>
+      <span>Trên (mm): <input type="number" id="wd-ps-top" value="${ps.top}" oninput="applyWordPS()"></span>
+      <span>Dưới (mm): <input type="number" id="wd-ps-bottom" value="${ps.bottom}" oninput="applyWordPS()"></span>
+      <span>Trái (mm): <input type="number" id="wd-ps-left" value="${ps.left}" oninput="applyWordPS()"></span>
+      <span>Phải (mm): <input type="number" id="wd-ps-right" value="${ps.right}" oninput="applyWordPS()"></span>
+    </div>
+    <div id="wd-temp-render" style="display:none;"></div>
+    <div id="wd-sheet-wrap" style="background:#fff; margin:0 auto; box-shadow:0 4px 15px rgba(0,0,0,0.15);">
+      <textarea id="wd-tinymce-area"></textarea>
+    </div>`;
+
+  // Dựng nội dung từ file Word .docx (nếu chưa có bản sửa HTML trước đó)
+  let htmlContent = o.htmlData || "";
+  if (!htmlContent && o.docxBase64) {
+    const b = atob(o.docxBase64), a = new Uint8Array(b.length);
+    for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i);
+    const tempDiv = document.getElementById('wd-temp-render');
+    await window.docx.renderAsync(new Blob([a]), tempDiv, null, { inWrapper: false, ignoreWidth: true, experimental: true, renderHeaders: false, renderFooters: false });
+    htmlContent = tempDiv.innerHTML;
+  }
+
+  if (tinymce.get('wd-tinymce-area')) tinymce.get('wd-tinymce-area').remove();
+  tinymce.init({
+    selector: '#wd-tinymce-area', height: 470,
+    menubar: 'file edit view insert format table',
+    plugins: 'lists table charmap print',
+    toolbar: 'undo redo | fontfamily fontsize | bold italic underline | alignleft aligncenter alignright alignjustify | table | print',
+    promotion: false, branding: false,
+    setup: ed => ed.on('init', () => { ed.setContent(htmlContent); applyWordPS(); })
+  });
+}
+
+function applyWordPS() {
+  const s = document.getElementById('wd-ps-size').value, o = document.getElementById('wd-ps-orient').value;
+  const wrap = document.getElementById('wd-sheet-wrap');
+  if (wrap) wrap.style.width = (s === 'A4' && o === 'landscape') ? '297mm' : (s === 'A5' && o === 'portrait') ? '148mm' : '210mm';
+  const ed = tinymce.get('wd-tinymce-area');
+  if (ed && ed.getBody()) {
+    ed.getBody().style.padding = `${document.getElementById('wd-ps-top').value}mm ${document.getElementById('wd-ps-right').value}mm ${document.getElementById('wd-ps-bottom').value}mm ${document.getElementById('wd-ps-left').value}mm`;
+  }
 }
 
 async function saveEditedWord() {
   const o = getDocObj(currentEditRef.scope, currentEditRef.idx, currentEditRef.key, currentEditRef.fac);
-  o.htmlData = document.getElementById('docx-modal-body').innerHTML;
-  if (await saveWithModal("Đang lưu nội dung Word...")) {
+  if (tinymce.get('wd-tinymce-area')) o.htmlData = tinymce.get('wd-tinymce-area').getContent();
+  o.pageSetup = {
+    size: document.getElementById('wd-ps-size').value, orient: document.getElementById('wd-ps-orient').value,
+    top: +document.getElementById('wd-ps-top').value, bottom: +document.getElementById('wd-ps-bottom').value,
+    left: +document.getElementById('wd-ps-left').value, right: +document.getElementById('wd-ps-right').value
+  };
+  if (await saveWithModal("Đang lưu định dạng & nội dung Word...")) {
     document.getElementById('docx-view-modal').style.display = 'none';
     switchAdminTab('e');
   }
