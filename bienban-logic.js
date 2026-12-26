@@ -174,3 +174,10 @@ async function saveMinuteRecordCommon(onAfterSave) {
     if (onAfterSave) onAfterSave();
   }
 }
+// Tự động ghi nhớ phần chỉnh sửa trực tiếp trên từng loại biên bản (hoichan / hoidong / giamdinh)
+function saveCurrentMinuteCustomHtml(htmlStr) {
+  if (selectedRecordIdx < 0) return;
+  const r = db.records[selectedRecordIdx];
+  if (!r.customMinutesHtml) r.customMinutesHtml = {};
+  r.customMinutesHtml[activeMinuteTab] = htmlStr;
+}
