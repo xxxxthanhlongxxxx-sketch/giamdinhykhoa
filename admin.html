@@ -232,46 +232,6 @@ function renderTemplatesTabPC(ab) {
   ab.innerHTML = `${excelCard}${gCards}${fCards}`;
 }
 
-  const gCards = GLOBAL_DOCS.map(gd => {
-    const o = getDocObj('global', -1, gd.key);
-    return `<div class="glass-card" style="margin-bottom:12px">
-      <div style="display:flex;justify-content:space-between"><b>${gd.label}</b>${badge(o)}</div>
-      <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">
-        <button class="view-tab" onclick="openTM('global',-1,'${gd.key}')">📝 TinyMCE</button>
-        <label class="view-tab">📤 Tải Word<input type="file" accept=".docx" style="display:none" onchange="upWord('global',-1,'${gd.key}',this)"></label>
-        ${o.docxBase64 ? `<button class="view-tab" onclick="viewWord('global',-1,'${gd.key}')">👁️ Xem/Sửa Word</button>` : ''}
-        ${(o.htmlData || o.docxBase64) ? `<button class="view-tab" style="color:#dc2626" onclick="delDoc('global',-1,'${gd.key}')">🗑️ Xóa</button>` : ''}
-      </div>
-    </div>`;
-  }).join('');
-
-  const fCards = ["CS1", "CS2"].map(fac => `
-    <details class="glass-card" style="margin-bottom:12px">
-      <summary style="font-weight:800;color:var(--accent);cursor:pointer">🏢 BIỂU MẪU — ${fac === 'CS1' ? 'CƠ SỞ 1' : 'CƠ SỞ 2'}</summary>
-      ${db.examTypes.map((e, i) => `
-        <details class="sub-doc-row">
-          <summary style="font-weight:700;cursor:pointer">📁 ${e.name}</summary>
-          <div style="display:flex;gap:6px;margin-top:6px">
-            <input id="def-${fac}-${i}" value="${e.defaultContent || ''}">
-            <button class="view-tab" onclick="updateContent(${i},'${fac}')">💾</button>
-          </div>
-          ${SUB_DOC_TYPES.map(st => {
-            const o = getDocObj('exam', i, st.key, fac);
-            return `<div style="margin-top:8px;padding-top:6px;border-top:1px dashed var(--line)">
-              <div style="display:flex;justify-content:space-between"><span>${st.label}</span>${badge(o)}</div>
-              <div style="margin-top:4px;display:flex;gap:6px;flex-wrap:wrap">
-                <button class="view-tab" onclick="openTM('exam',${i},'${st.key}','${fac}')">📝 TinyMCE</button>
-                <label class="view-tab">📤 Word<input type="file" accept=".docx" style="display:none" onchange="upWord('exam',${i},'${st.key}',this,'${fac}')"></label>
-                ${o.docxBase64 ? `<button class="view-tab" onclick="viewWord('exam',${i},'${st.key}','${fac}')">👁️ Xem/Sửa Word</button>` : ''}
-                ${(o.htmlData || o.docxBase64) ? `<button class="view-tab" style="color:#dc2626" onclick="delDoc('exam',${i},'${st.key}','${fac}')">🗑️ Xóa</button>` : ''}
-              </div>
-            </div>`;
-          }).join('')}
-        </details>`).join('')}
-    </details>`).join('');
-
-  ab.innerHTML = `${excelCard}${gCards}${fCards}`;
-}
 function editUserUI(i) {
   const u = db.users[i];
   document.getElementById('u-edit-idx').value = i;
