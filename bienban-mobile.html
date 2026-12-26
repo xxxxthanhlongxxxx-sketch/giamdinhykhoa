@@ -45,11 +45,35 @@
       <div><label>11. Ngày Hội chẩn:</label><input id="bb-ngayhc" placeholder="dd/mm/yyyy"></div>
       <div><label>12. Ngày Họp HĐ:</label><input id="bb-ngayhop" placeholder="dd/mm/yyyy"></div>
     </div>
-    <label>13. Nội dung giám định:</label><textarea id="bb-noidung" rows="2"></textarea>
-    <label>14. Kết quả khám hiện tại:</label><textarea id="bb-ketqua" rows="5"></textarea>
-    <div class="row2">
-      <div><label>15. Được xác định:</label><input id="bb-xacdinh"></div>
-      <div><label>16. Tỷ lệ TTCT (%):</label><input id="bb-tile" placeholder="VD: 18"></div>
+          <label>13. Nội dung cần giám định y khoa:</label>
+          <textarea id="bb-noidung" rows="2" oninput="updateMinutePreview()"></textarea>
+
+          <!-- MỤC TIỀN SỬ (Tự động hiện với BHXH 1 lần, TNLĐ, Người khuyết tật, Theo yêu cầu) -->
+          <div id="box-bb-tiensu" style="display:none;">
+            <label>13b. Tiền sử:</label>
+            <textarea id="bb-tiensu" rows="3" style="resize:vertical; overflow-y:auto;" oninput="updateMinutePreview()" placeholder="Nhập tiền sử bệnh lý, quá trình điều trị..."></textarea>
+          </div>
+
+          <label>14. Kết quả khám hiện tại (Cuộn khi dài):</label>
+          <textarea id="bb-ketqua" rows="5" style="resize:vertical; overflow-y:auto;" oninput="updateMinutePreview()" placeholder="Nhập chi tiết kết quả khám chuyên khoa, cận lâm sàng..."></textarea>
+
+          <!-- MỤC KẾT LUẬN (Tự động ẩn với Theo yêu cầu; NKT hiện Mức độ khuyết tật thay cho Tỷ lệ) -->
+          <div id="box-bb-ketluan">
+            <div class="row2">
+              <div><label>15. Được xác định:</label><input id="bb-xacdinh" oninput="updateMinutePreview()"></div>
+              <div id="box-bb-tile"><label>16. Tỷ lệ TTCT (%):</label><input id="bb-tile" oninput="updateMinutePreview()" placeholder="VD: 18"></div>
+              <div id="box-bb-mucdo" style="display:none;">
+                <label>16. Mức độ khuyết tật:</label>
+                <input id="bb-mucdo" list="list-mucdo-nkt" oninput="updateMinutePreview()" placeholder="VD: Nặng">
+                <datalist id="list-mucdo-nkt">
+                  <option value="Đặc biệt nặng">
+                  <option value="Nặng">
+                  <option value="Nhẹ">
+                </datalist>
+              </div>
+            </div>
+          </div>
+
       <label>17. Thời gian kết thúc:</label><input id="bb-tgketthuc" value="10h30">
     </div>
     <button class="btn-3d btn-primary-3d" style="margin-top:14px;" onclick="saveMinuteRecordCommon(()=>switchMobileBB('list'))">📤 Chuyển Kiểm Tra</button>
