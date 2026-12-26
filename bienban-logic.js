@@ -64,6 +64,7 @@ function getMinuteFormData(isPreview = false) {
   const endTime = splitTimeHHhMM(document.getElementById("bb-tgketthuc")?.value);
   const rawTiLe = document.getElementById("bb-tile")?.value || "";
   const formattedTiLe = rawTiLe ? numToVietnameseDigits(rawTiLe) : (isPreview ? "..." : "");
+  const mucDoNKT = ph(document.getElementById("bb-mucdo")?.value);
 
   return {
     ma_so: rec ? rec.id : "...",
@@ -80,9 +81,11 @@ function getMinuteFormData(isPreview = false) {
     noi_gioi_thieu: ph(document.getElementById("bb-giaygt")?.value),
     dia_chi_kham: info.dia_chi_kham || "Số 01 đường 21/8 phường Phan Rang, tỉnh Khánh Hòa",
     noi_dung_can_gdyk: ph(document.getElementById("bb-noidung")?.value),
+    tien_su: ph(document.getElementById("bb-tiensu")?.value),
     ket_qua_kham_hien_tai: ph(document.getElementById("bb-ketqua")?.value),
     duoc_xac_dinh: ph(document.getElementById("bb-xacdinh")?.value),
-    ti_le: formattedTiLe,
+    muc_do_khuyet_tat: mucDoNKT,
+    ti_le: (rec && rec.type.startsWith("04.")) ? mucDoNKT : formattedTiLe,
     ngayd: dHoiDong.d, thangd: dHoiDong.m, namd: dHoiDong.y,
     ngayc: dHoiChan.d, thangc: dHoiChan.m, namc: dHoiChan.y,
     gio: endTime.gio, phut: endTime.phut
@@ -147,12 +150,28 @@ function populateMinuteFormFromRecord(idx) {
   document.getElementById("bb-ngayhop").value = saved.ngay_hop || "";
   document.getElementById("bb-ngayhc").value = saved.ngay_hc || "";
   document.getElementById("bb-noidung").value = saved.noi_dung_can_gdyk || info.noi_dung || "";
+  if (document.getElementById("bb-tiensu")) document.getElementById("bb-tiensu").value = saved.tien_su || "";
   document.getElementById("bb-ketqua").value = saved.ket_qua_kham_hien_tai || "";
 
-  const defaultXacDinh = r.type.startsWith("03.") ? "Suy giảm khả năng lao động" : "";
+  // Câu mặc định theo từng loại hình giám định
+  let defaultXacDinh = "";
+  if (r.type.startsWith("01.")) defaultXacDinh = "Suy giảm khả năng lao động do tai nạn lao động";
+  else if (r.type.startsWith("03.")) defaultXacDinh = "Suy giảm khả năng lao động";
+
   document.getElementById("bb-xacdinh").value = saved.duoc_xac_dinh || defaultXacDinh;
   document.getElementById("bb-tile").value = saved.raw_ti_le || "";
+  if (document.getElementById("bb-mucdo")) document.getElementById("bb-mucdo").value = saved.muc_do_khuyet_tat || "";
   if (document.getElementById("bb-tgketthuc")) document.getElementById("bb-tgketthuc").value = saved.tg_ket_thuc || "10h30";
+
+  // Tự động ẩn/hiện các mục Tiền sử, Kết luận, Tỷ lệ, Mức độ khuyết tật theo loại hình
+  const hasTienSu = ["01.", "04.", "08.", "11."].some(p => r.type.startsWith(p));
+  const isNKT = r.type.startsWith("04.");
+  const isTheoYC = r.type.startsWith("11.");
+
+  if (document.getElementById("box-bb-tiensu")) document.getElementById("box-bb-tiensu").style.display = hasTienSu ? "block" : "none";
+  if (document.getElementById("box-bb-ketluan")) document.getElementById("box-bb-ketluan").style.display = isTheoYC ? "none" : "block";
+  if (document.getElementById("box-bb-tile")) document.getElementById("box-bb-tile").style.display = isNKT ? "none" : "block";
+  if (document.getElementById("box-bb-mucdo")) document.getElementById("box-bb-mucdo").style.display = isNKT ? "block" : "none";
 }
 
 async function saveMinuteRecordCommon(onAfterSave) {
