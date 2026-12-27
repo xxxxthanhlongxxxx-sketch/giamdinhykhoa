@@ -91,7 +91,7 @@ body { margin: 0; padding: 16px 20px; background: var(--canvas); color: var(--in
 label { display: block; font-size: 12px; font-weight: 650; margin-top: 7px; color: var(--muted); }
 input, textarea, select {
   width: 100%; padding: 8px 11px; margin-top: 3px; border: 1px solid transparent; border-radius: 10px;
-  background: var(--recessed-bg); box-shadow: var(--inset-shadow); color: var(--ink); font-size: 13.5px; outline: none;
+  background: var(--recessed-bg); box-shadow: var(--inset-shadow); color: var(--ink); font-size: 15px; outline: none;
 }
 .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .word-well { border-radius: 15px; padding: 10px; background: var(--well); box-shadow: var(--well-shadow); }
