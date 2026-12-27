@@ -163,13 +163,17 @@ function populateMinuteFormFromRecord(idx) {
   if (document.getElementById("bb-mucdo")) document.getElementById("bb-mucdo").value = saved.muc_do_khuyet_tat || "";
   if (document.getElementById("bb-tgketthuc")) document.getElementById("bb-tgketthuc").value = saved.tg_ket_thuc || "10h30";
 
-  // Tự động ẩn/hiện các mục Tiền sử, Kết luận, Tỷ lệ, Mức độ khuyết tật theo loại hình
+    // Tự động ẩn/hiện các mục Tiền sử, Kết luận, Tỷ lệ, Mức độ khuyết tật theo loại hình
   const hasTienSu = ["01.", "04.", "08.", "11."].some(p => r.type.startsWith(p));
   const isNKT = r.type.startsWith("04.");
   const isTheoYC = r.type.startsWith("11.");
 
   if (document.getElementById("box-bb-tiensu")) document.getElementById("box-bb-tiensu").style.display = hasTienSu ? "block" : "none";
-  if (document.getElementById("box-bb-ketluan")) document.getElementById("box-bb-ketluan").style.display = isTheoYC ? "none" : "block";
+  // Phần Kết luận luôn hiển thị cho tất cả các loại hình (bao gồm TNLĐ, NKT, Theo yêu cầu...)
+  if (document.getElementById("box-bb-ketluan")) document.getElementById("box-bb-ketluan").style.display = "block";
+  // Theo yêu cầu không cần ô "Được xác định", chỉ nhập Tỷ lệ TTCT
+  if (document.getElementById("box-bb-xacdinh")) document.getElementById("box-bb-xacdinh").style.display = isTheoYC ? "none" : "block";
+  // Người khuyết tật dùng Mức độ khuyết tật thay cho Tỷ lệ TTCT
   if (document.getElementById("box-bb-tile")) document.getElementById("box-bb-tile").style.display = isNKT ? "none" : "block";
   if (document.getElementById("box-bb-mucdo")) document.getElementById("box-bb-mucdo").style.display = isNKT ? "block" : "none";
 }
