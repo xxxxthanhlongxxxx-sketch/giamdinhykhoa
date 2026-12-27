@@ -274,11 +274,30 @@ async function handleSendToReview() { await saveMinuteRecordCommon(backToBBList)
 
 function downloadActiveMinuteDocx() {
   if (selectedRecordIdx < 0) return showLoadingError("Chưa chọn hồ sơ!");
-  const rec = db.records[selectedRecordIdx], tpl = getMinuteTemplateDoc(rec, activeMinuteTab);
-  if (!tpl.docxBase64) return showLoadingError("Chưa có mẫu Word (.docx) để tải!");
-  const out = buildCleanDocxMinute(tpl.docxBase64, getMinuteFormData(false)).getZip().generate({ type: "blob" });
-  const names = { hoichan: "BB_HoiChan", hoidong: "BB_HoiDong", giamdinh: "BB_GiamDinhYK" };
-  saveAs(out, `${names[activeMinuteTab]}_${rec.id}_${rec.name}.docx`);
+  const rec = db.records[selectedRecordIdx];
+  const d = getMinuteFormData(false);
+
+  const items = [
+    { key: "hoichan", prefix: "1_BB_HoiChan" },
+    { key: "hoidong", prefix: "2_BB_HoiDong" },
+    { key: "giamdinh", prefix: "3_BB_GiamDinhYK" }
+  ];
+
+  let downloadedCount = 0;
+  items.forEach((item, index) => {
+    const tpl = getMinuteTemplateDoc(rec, item.key);
+    if (tpl && tpl.docxBase64) {
+      setTimeout(() => {
+        const out = buildCleanDocxMinute(tpl.docxBase64, d).getZip().generate({ type: "blob" });
+        saveAs(out, `${item.prefix}_${rec.id}_${rec.name}.docx`);
+      }, index * 350);
+      downloadedCount++;
+    }
+  });
+
+  if (downloadedCount === 0) {
+    showLoadingError(`Admin chưa tải lên mẫu Word (.docx) nào cho loại hình này ở ${currentFacility === 'CS1' ? 'Cơ sở 1' : 'Cơ sở 2'}!`);
+  }
 }
 
 let bbCurrentFontSize = parseInt(localStorage.getItem("gdyk_bb_fontsize") || "16", 10);
