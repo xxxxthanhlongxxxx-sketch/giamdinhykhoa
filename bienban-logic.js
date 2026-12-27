@@ -99,7 +99,8 @@ function getVisibleRecordsForCreator() {
     const sameFac = (r.facility || "CS2") === currentFacility;
     const notWithdrawn = r.kyNopKetQua !== "Rút hồ sơ";
     const availableForMe = !r.claimedBy || r.claimedBy === myUsername;
-    return sameFac && notWithdrawn && availableForMe;
+    const isLockedInReview = r.status === "Chờ kiểm tra"; // Khóa khi đang ở bộ phận Kiểm tra
+    return sameFac && notWithdrawn && availableForMe && !isLockedInReview;
   });
 }
 
