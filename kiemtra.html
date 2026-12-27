@@ -145,3 +145,213 @@
     </div>
   </div>
 </div>
+<script src="db.js"></script>
+<script src="user-bar.js"></script>
+<script src="loading-modal.js"></script>
+<script src="kiemtra-logic.js"></script>
+<script>
+const user = checkAuth("REVIEWER");
+let activeKTGroupIdx = -1;
+let isKTPreviewMode = false;
+
+window.onload = async () => {
+  initUserBar("user-bar-box", "REVIEWER", () => {
+    ktSelectedIdx = -1;
+    activeKTGroupIdx = -1;
+    backToKTList();
+  });
+  renderKTSidebar();
+  applyKTFontSize();
+  await syncData();
+};
+
+async function syncData() {
+  await loadFromGitHub();
+  renderKTListPC();
+}
+
+function renderKTSidebar() {
+  let html = `<div class="dock-lobe" id="kt-dock-lobe"></div>`;
+  html += `<button class="dock-btn ${activeKTGroupIdx === -1 ? 'active' : ''}" title="Tất cả hồ sơ chờ kiểm tra" onmouseenter="peekKTLobe(this)" onmouseleave="snapKTLobe()" onclick="selectKTGroup(-1)"><span style="font-size:19px;">📂</span></button>`;
+  html += KT_EXAM_GROUPS.map((g, i) => `
+    <button class="dock-btn ${activeKTGroupIdx === i ? 'active' : ''}" title="${g.label}" onmouseenter="peekKTLobe(this)" onmouseleave="snapKTLobe()" onclick="selectKTGroup(${i})">
+      ${g.iconHtml}
+    </button>`).join('');
+  html += `<div class="dock-sep"></div><button class="dock-btn" title="Sáng / Tối" onclick="document.documentElement.setAttribute('data-theme', document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark')"><span style="font-size:18px;">☀️</span></button>`;
+  document.getElementById("kt-sidebar-cats").innerHTML = html;
+  setTimeout(snapKTLobe, 20);
+}
+
+function peekKTLobe(btn) { const l = document.getElementById("kt-dock-lobe"); if (l && btn) { l.style.top = (btn.offsetTop - 6) + "px"; l.style.transform = btn.classList.contains("active") ? "translateX(0)" : "translateX(-14px)"; } }
+function snapKTLobe() { const l = document.getElementById("kt-dock-lobe"), a = document.querySelector("#kt-sidebar-cats .dock-btn.active"); if (l && a) { l.style.top = (a.offsetTop - 6) + "px"; l.style.transform = "translateX(0)"; } }
+
+function selectKTGroup(gIdx) { activeKTGroupIdx = gIdx; renderKTSidebar(); backToKTList(); }
+
+function backToKTList() {
+  isKTPreviewMode = false;
+  document.getElementById("kt-slide-stage").classList.remove("is-preview");
+  document.getElementById("kt-toggle-preview-btn").innerHTML = "👁️ Xem trước file";
+  document.getElementById("kt-list-view").style.display = "block";
+  document.getElementById("kt-detail-view").style.display = "none";
+  const grpLabel = activeKTGroupIdx >= 0 ? KT_EXAM_GROUPS[activeKTGroupIdx].label : "Tất cả loại hình";
+  document.getElementById("folder-title-text").innerText = `Hồ sơ chờ kiểm tra — ${grpLabel}`;
+  renderKTListPC();
+}
+
+function renderKTListPC() {
+  const box = document.getElementById("kt-records-container");
+  let list = getReviewRecordsList();
+  if (activeKTGroupIdx >= 0) {
+    const matches = KT_EXAM_GROUPS[activeKTGroupIdx].matches;
+    list = list.filter(({ r }) => matches.some(m => r.type.startsWith(m)));
+  }
+  if (!list.length) return box.innerHTML = "<small>Hiện không có hồ sơ nào chờ kiểm tra ở cơ sở này.</small>";
+
+  box.innerHTML = list.slice().reverse().map(({ r, idx }) => `
+    <div class="glass-card" style="margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; border-left:4px solid #d97706;">
+      <div>
+        <strong style="font-size:15px;">[Mã: ${r.id}] ${r.name}</strong>
+        <div style="font-size:12.5px; color:var(--muted); margin-top:3px;">${r.type} • Người lập BB: <b>${r.minuteUpdatedBy || r.claimedByName || ''}</b></div>
+      </div>
+      <button class="btn-3d btn-primary-3d" style="width:auto; flex-direction:row; padding:7px 14px;" onclick="openKTDetail(${idx})">🔍 Kiểm tra hồ sơ</button>
+    </div>`).join('');
+}
+function openKTDetail(idx) {
+  ktSelectedIdx = idx;
+  const r = db.records[idx];
+  const m = r.minutesData || {};
+  const info = r.info || {};
+
+  const matchedGrpIdx = KT_EXAM_GROUPS.findIndex(g => g.matches.some(p => r.type.startsWith(p)));
+  if (matchedGrpIdx >= 0) { activeKTGroupIdx = matchedGrpIdx; renderKTSidebar(); }
+
+  document.getElementById("kt-list-view").style.display = "none";
+  document.getElementById("kt-detail-view").style.display = "block";
+  document.getElementById("folder-title-text").innerText = `Kiểm tra: [Mã ${r.id}] ${r.name}`;
+  document.getElementById("kt-active-patient").innerText = `[Mã ${r.id}] ${r.name} — ${r.type.replace(/^\d+\.\s*/, "")}`;
+
+  document.getElementById("kt-hoten").value = m.ho_ten || r.name || "";
+  document.getElementById("kt-ngaysinh").value = m.ngay_sinh || r.ngaySinh || "";
+  document.getElementById("kt-diachitr").value = m.dia_chi_tr || r.diaChi || "";
+  document.getElementById("kt-diachi").value = m.dia_chi || r.diaChi || "";
+  document.getElementById("kt-cccd").value = m.cccd || "";
+  document.getElementById("kt-ngaycap").value = m.ngay_cap || "";
+  document.getElementById("kt-noicap").value = m.noi_cap || "";
+  document.getElementById("kt-bhxh").value = m.so_bhxh || "Nếu có";
+  document.getElementById("kt-denghi").value = m.de_nghi || "";
+  document.getElementById("kt-giaygt").value = m.giay_gioi_thieu || "";
+  document.getElementById("kt-ngayhc").value = m.ngay_hc || "";
+  document.getElementById("kt-ngayhop").value = m.ngay_hop || "";
+  document.getElementById("kt-noidung").value = m.noi_dung_can_gdyk || info.noi_dung || "";
+  document.getElementById("kt-tiensu").value = m.tien_su || "";
+  document.getElementById("kt-ketqua").value = m.ket_qua_kham_hien_tai || "";
+  document.getElementById("kt-ketluannho").value = m.ket_luan || "";
+  document.getElementById("kt-xacdinh").value = m.duoc_xac_dinh || "";
+  document.getElementById("kt-tile").value = m.raw_ti_le || "";
+  document.getElementById("kt-mucdo").value = m.muc_do_khuyet_tat || "";
+  document.getElementById("kt-tgketthuc").value = m.tg_ket_thuc || "10h30";
+  document.getElementById("kt-note").value = r.reviewNote || "";
+
+  const hasTS = ["01.", "04.", "08.", "11."].some(p => r.type.startsWith(p));
+  const hasKLN = ["01.", "04."].some(p => r.type.startsWith(p));
+  const isNKT = r.type.startsWith("04.");
+  const isTYC = r.type.startsWith("11.");
+
+  document.getElementById("box-kt-tiensu").style.display = hasTS ? "block" : "none";
+  document.getElementById("box-kt-ketluannho").style.display = hasKLN ? "block" : "none";
+  document.getElementById("box-kt-xacdinh").style.display = isTYC ? "none" : "block";
+  document.getElementById("box-kt-tile").style.display = isNKT ? "none" : "block";
+  document.getElementById("box-kt-mucdo").style.display = isNKT ? "block" : "none";
+}
+
+function toggleKTPreviewSlide() {
+  const stage = document.getElementById("kt-slide-stage");
+  const btn = document.getElementById("kt-toggle-preview-btn");
+  isKTPreviewMode = !isKTPreviewMode;
+
+  if (isKTPreviewMode) {
+    stage.classList.add("is-preview");
+    btn.innerHTML = "⬅️ Quay lại";
+    loadKTPreviewContent();
+  } else {
+    if (ktSelectedIdx >= 0 && tinymce.get("kt-tinymce-area")) {
+      const r = db.records[ktSelectedIdx];
+      if (!r.customMinutesHtml) r.customMinutesHtml = {};
+      r.customMinutesHtml[ktActiveDocTab] = tinymce.get("kt-tinymce-area").getContent();
+    }
+    stage.classList.remove("is-preview");
+    btn.innerHTML = "👁️ Xem trước file";
+  }
+}
+
+function switchKTDocTab(tabKey) {
+  if (ktSelectedIdx >= 0 && tinymce.get("kt-tinymce-area")) {
+    const r = db.records[ktSelectedIdx];
+    if (!r.customMinutesHtml) r.customMinutesHtml = {};
+    r.customMinutesHtml[ktActiveDocTab] = tinymce.get("kt-tinymce-area").getContent();
+  }
+  ktActiveDocTab = tabKey;
+  ["hoichan", "hoidong", "giamdinh"].forEach(k => document.getElementById("kt-tab-" + k).classList.toggle("active", k === tabKey));
+  loadKTPreviewContent();
+}
+
+async function loadKTPreviewContent() {
+  if (ktSelectedIdx < 0) return;
+  const r = db.records[ktSelectedIdx];
+  const tpl = getKTTemplateDoc(r, ktActiveDocTab);
+  const d = getKTFormData();
+  let html = "";
+
+  if (r.customMinutesHtml && r.customMinutesHtml[ktActiveDocTab]) {
+    html = r.customMinutesHtml[ktActiveDocTab];
+  } else if (tpl.htmlData) {
+    html = tpl.htmlData.replace(/\{([a-zA-Z0-9_]+)\}/g, (m, k) => d[k] !== undefined ? d[k] : m);
+  } else if (tpl.docxBase64) {
+    const tempDiv = document.getElementById("kt-temp-docx");
+    const blob = buildCleanDocxKT(tpl.docxBase64, d).getZip().generate({ type: "blob" });
+    await window.docx.renderAsync(blob, tempDiv, null, { inWrapper: false, ignoreWidth: true, experimental: true, renderHeaders: false, renderFooters: false });
+    html = tempDiv.innerHTML;
+  } else {
+    html = "<p style='color:red; padding:20px;'>⚠️ Chưa có mẫu văn bản cho mục này.</p>";
+  }
+
+  const ps = tpl.pageSetup || { top: 20, bottom: 20, left: 30, right: 15 };
+  if (tinymce.get("kt-tinymce-area")) {
+    const ed = tinymce.get("kt-tinymce-area");
+    ed.setContent(html);
+    if (ed.getBody()) ed.getBody().style.padding = `${ps.top}mm ${ps.right}mm ${ps.bottom}mm ${ps.left}mm`;
+  } else {
+    tinymce.init({
+      selector: '#kt-tinymce-area', height: 460,
+      menubar: 'file edit view insert format table',
+      plugins: 'lists table charmap print',
+      toolbar: 'undo redo | fontfamily fontsize | bold italic underline | alignleft aligncenter alignright alignjustify | table | print',
+      promotion: false, branding: false,
+      setup: ed => ed.on('init', () => {
+        ed.setContent(html);
+        if (ed.getBody()) ed.getBody().style.padding = `${ps.top}mm ${ps.right}mm ${ps.bottom}mm ${ps.left}mm`;
+      })
+    });
+  }
+}
+
+function downloadKTWord() {
+  if (ktSelectedIdx < 0) return showLoadingError("Chưa chọn hồ sơ!");
+  const r = db.records[ktSelectedIdx];
+  const tpl = getKTTemplateDoc(r, ktActiveDocTab);
+  if (!tpl.docxBase64) return showLoadingError("Admin chưa tải lên file Word (.docx) cho mẫu này!");
+  const out = buildCleanDocxKT(tpl.docxBase64, getKTFormData()).getZip().generate({ type: "blob" });
+  const names = { hoichan: "BB_HoiChan", hoidong: "BB_HoiDong", giamdinh: "BB_GiamDinhYK" };
+  saveAs(out, `${names[ktActiveDocTab]}_${r.id}_${r.name}.docx`);
+}
+
+let ktFontSize = parseInt(localStorage.getItem("gdyk_bb_fontsize") || "16", 10);
+function applyKTFontSize() {
+  let st = document.getElementById("kt-dyn-font") || Object.assign(document.createElement("style"), { id: "kt-dyn-font" });
+  st.innerHTML = `#kt-pane-form input, #kt-pane-form textarea { font-size: ${ktFontSize}px !important; } #kt-pane-form label { font-size: ${Math.max(12, ktFontSize - 2)}px !important; }`;
+  document.head.appendChild(st);
+}
+function changeKTFontSize(delta) { ktFontSize = Math.min(22, Math.max(13, ktFontSize + delta)); localStorage.setItem("gdyk_bb_fontsize", ktFontSize); applyKTFontSize(); }
+</script>
+</body>
+</html>
