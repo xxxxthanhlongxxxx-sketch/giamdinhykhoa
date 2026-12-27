@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <title>Kiểm Tra Hồ Sơ (Mobile) - Giám Định Y Khoa</title>
+  <link rel="stylesheet" href="theme.css">
+  <style>
+    body { padding: 10px; }
+    .mb-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px; }
+  </style>
+</head>
+<body>
+  <div class="mb-header">
+    <strong style="font-size:16px; color:var(--accent);">🔍 Kiểm Tra (Mobile)</strong>
+    <div id="user-bar-box"></div>
+  </div>
+
+  <div id="mb-kt-list"></div>
+
+  <div id="mb-kt-form" class="glass-card" style="display:none;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+      <strong id="mb-kt-title" style="color:var(--accent);">Kiểm tra hồ sơ</strong>
+      <button class="view-tab" onclick="backMobileKT()">⬅️ Danh sách</button>
+    </div>
+    <div class="row2">
+      <div><label>1. Họ tên:</label><input id="kt-hoten"></div>
+      <div><label>2. Ngày sinh:</label><input id="kt-ngaysinh"></div>
+    </div>
+    <label>3. Nơi thường trú:</label><input id="kt-diachitr">
+    <label>4. Chỗ ở hiện tại:</label><input id="kt-diachi">
+    <div class="row2">
+      <div><label>5. Số CCCD:</label><input id="kt-cccd"></div>
+      <div><label>6. Ngày cấp:</label><input id="kt-ngaycap"></div>
+    </div>
+    <div class="row2">
+      <div><label>7. Nơi cấp:</label><input id="kt-noicap"></div>
+      <div><label>8. Số sổ BHXH:</label><input id="kt-bhxh"></div>
+    </div>
+    <label>9. Đề nghị của:</label><input id="kt-denghi">
+    <label>10. Giấy giới thiệu:</label><input id="kt-giaygt">
+    <div class="row2">
+      <div><label>11. Ngày Hội chẩn:</label><input id="kt-ngayhc"></div>
+      <div><label>12. Ngày họp HĐ:</label><input id="kt-ngayhop"></div>
+    </div>
+    <label>13. Nội dung giám định:</label><textarea id="kt-noidung" rows="2"></textarea>
+    <label>13b. Tiền sử:</label><textarea id="kt-tiensu" rows="3"></textarea>
+    <label>14. Kết quả khám hiện tại:</label><textarea id="kt-ketqua" rows="5"></textarea>
+    <label>14b. Kết luận chuyên khoa:</label><textarea id="kt-ketluannho" rows="2"></textarea>
+    <div class="row2">
+      <div><label>15. Được xác định:</label><input id="kt-xacdinh"></div>
+      <div><label>16. Tỷ lệ / Mức độ:</label><input id="kt-tile"></div>
+    </div>
+    <label>17. Thời gian kết thúc:</label><input id="kt-tgketthuc">
+    <label>📝 Ghi chú kiểm tra:</label><input id="kt-note">
+    <button class="btn-3d btn-primary-3d" style="margin-top:14px;" onclick="finishReviewAndReturn(backMobileKT)">✅ Đã Xong (Trả lại Biên bản)</button>
+  </div>
+
+<script src="db.js"></script>
+<script src="user-bar.js"></script>
+<script src="loading-modal.js"></script>
+<script src="kiemtra-logic.js"></script>
+<script>
+const user = checkAuth("REVIEWER");
+window.onload = async () => { initUserBar("user-bar-box", "REVIEWER", backMobileKT); await loadFromGitHub(); renderMobileKTList(); };
+
+function backMobileKT() { document.getElementById("mb-kt-list").style.display = "block"; document.getElementById("mb-kt-form").style.display = "none"; renderMobileKTList(); }
+
+function renderMobileKTList() {
+  const box = document.getElementById("mb-kt-list"), list = getReviewRecordsList();
+  if (!list.length) return box.innerHTML = "<small>Không có hồ sơ chờ kiểm tra.</small>";
+  box.innerHTML = list.slice().reverse().map(({ r, idx }) => `
+    <div class="glass-card" style="margin-bottom:10px;">
+      <strong>[Mã ${r.id}] ${r.name}</strong>
+      <div style="font-size:12.5px; color:var(--muted); margin:4px 0;">${r.type} • Người lập: ${r.minuteUpdatedBy || ''}</div>
+      <button class="btn-3d btn-primary-3d" style="flex-direction:row; margin-top:6px;" onclick="openMobileKT(${idx})">🔍 Kiểm tra</button>
+    </div>`).join('');
+}
+
+function openMobileKT(idx) {
+  ktSelectedIdx = idx; const r = db.records[idx], m = r.minutesData || {};
+  document.getElementById("mb-kt-list").style.display = "none"; document.getElementById("mb-kt-form").style.display = "block";
+  document.getElementById("mb-kt-title").innerText = `[Mã ${r.id}] ${r.name}`;
+  ["hoten","ngaysinh","diachitr","diachi","cccd","ngaycap","noicap","bhxh","denghi","giaygt","ngayhc","ngayhop","noidung","tiensu","ketqua","ketluannho","xacdinh","tile","tgketthuc","note"].forEach(k => {
+    const map = { hoten: m.ho_ten||r.name, ngaysinh: m.ngay_sinh||r.ngaySinh, diachitr: m.dia_chi_tr||r.diaChi, diachi: m.dia_chi||r.diaChi, cccd: m.cccd, ngaycap: m.ngay_cap, noicap: m.noi_cap, bhxh: m.so_bhxh||"Nếu có", denghi: m.de_nghi, giaygt: m.giay_gioi_thieu, ngayhc: m.ngay_hc, ngayhop: m.ngay_hop, noidung: m.noi_dung_can_gdyk, tiensu: m.tien_su, ketqua: m.ket_qua_kham_hien_tai, ketluannho: m.ket_luan, xacdinh: m.duoc_xac_dinh, tile: m.raw_ti_le||m.muc_do_khuyet_tat, tgketthuc: m.tg_ket_thuc||"10h30", note: r.reviewNote };
+    if (document.getElementById("kt-" + k)) document.getElementById("kt-" + k).value = map[k] || "";
+  });
+}
+</script>
+</body>
+</html>
