@@ -4,17 +4,36 @@
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Chuẩn Bị Biên Bản (PC) - Giám Định Y Khoa</title>
   <link rel="stylesheet" href="theme.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tinymce/6.8.3/tinymce.min.js" referrerpolicy="origin"></script>
   <script src="https://cdn.jsdelivr.net/npm/pizzip@3.1.6/dist/pizzip.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/docxtemplater@3.47.1/build/docxtemplater.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/file-saver@2.0.5/dist/FileSaver.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/docx-preview@0.1.20/dist/docx-preview.min.js"></script>
   <style>
-    .three-col-layout { display: grid; grid-template-columns: 1.05fr 126px 1.2fr; gap: 14px; align-items: start; }
-    .middle-actions { display: flex; flex-direction: column; gap: 12px; padding-top: 24px; }
-    #bb-word-render { zoom: 0.83; outline: none; }
-    #bb-word-render table td { word-break: normal !important; overflow-wrap: break-word !important; }
-    .bottom-min-tabs { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 10px; flex-shrink: 0; }
+    .slide-stage { position: relative; width: 100%; height: 70vh; overflow: hidden; }
+    .slide-pane {
+      position: absolute; inset: 0; overflow-y: auto; padding-right: 4px;
+      transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
+    }
+    #bb-pane-form { transform: translateX(0%); opacity: 1; z-index: 2; }
+    #bb-pane-preview { transform: translateX(105%); opacity: 0; z-index: 1; pointer-events: none; }
+
+    .slide-stage.is-preview #bb-pane-form { transform: translateX(-105%); opacity: 0; pointer-events: none; }
+    .slide-stage.is-preview #bb-pane-preview { transform: translateX(0%); opacity: 1; pointer-events: auto; }
+
+    .bb-bottom-bar {
+      display: flex; justify-content: center; align-items: center; gap: 10px;
+      margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); flex-wrap: wrap;
+    }
+    .bb-small-btn {
+      padding: 7px 16px; border-radius: 11px; border: 1px solid transparent;
+      background: var(--raised-bg); box-shadow: var(--button-shadow);
+      color: var(--ink); font-weight: 700; font-size: 13px; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px; transition: 0.15s;
+    }
+    .bb-small-btn:active { background: var(--recessed-bg); box-shadow: var(--inset-shadow); }
+    .bb-small-btn.primary { background: linear-gradient(148deg, var(--accent), var(--accent-hover)); color: #fff; }
   </style>
 </head>
 <body>
@@ -29,114 +48,113 @@
       <!-- KHU VỰC 1: DANH SÁCH HỒ SƠ CHỜ LẬP BIÊN BẢN -->
       <div id="bb-list-view" class="glass-card" style="max-height:78vh; overflow-y:auto;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-          <h3 id="bb-list-heading" style="margin:0; font-size:17px;">📋 Tất cả hồ sơ chờ chuẩn bị biên bản</h3>
+          <h3 id="bb-list-heading" style="margin:0; font-size:17px;">📋 Hồ sơ chờ chuẩn bị biên bản</h3>
           <button class="view-tab" onclick="syncData()">🔄 Làm mới</button>
         </div>
         <div id="bb-records-container"></div>
       </div>
 
-      <!-- KHU VỰC 2: SOẠN THẢO 3 LOẠI BIÊN BẢN -->
-      <div id="bb-form-view" class="three-col-layout" style="display:none;">
-                <div id="bb-left-panel" class="glass-card no-print" style="max-height:78vh; overflow-y:auto;">
-          <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom:8px; border-bottom:1px solid var(--line); gap:6px; flex-wrap:wrap;">
-            <strong id="bb-active-patient" style="color:var(--accent); font-size:15px;">Chưa chọn hồ sơ</strong>
-            <div style="display:flex; gap:5px; align-items:center;">
-              <button class="view-tab" style="padding:4px 8px;" onclick="changeBBFontSize(-1)" title="Giảm cỡ chữ">A-</button>
-              <button class="view-tab" style="padding:4px 8px;" onclick="changeBBFontSize(1)" title="Tăng cỡ chữ">A+</button>
-              <button class="view-tab" style="padding:4px 8px;" onclick="backToBBList()">⬅️ Danh sách</button>
-            </div>
+      <!-- KHU VỰC 2: SOẠN THẢO TOÀN TRANG + HIỆU ỨNG TRƯỢT XEM TRƯỚC WORD / TINYMCE -->
+      <div id="bb-detail-view" class="glass-card" style="display:none;">
+        <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom:8px; border-bottom:1px solid var(--line); margin-bottom:8px; flex-wrap:wrap; gap:8px;">
+          <strong id="bb-active-patient" style="color:var(--accent); font-size:15.5px;">Chưa chọn hồ sơ</strong>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <button class="view-tab" style="padding:4px 8px;" onclick="changeBBFontSize(-1)" title="Giảm cỡ chữ">A-</button>
+            <button class="view-tab" style="padding:4px 8px;" onclick="changeBBFontSize(1)" title="Tăng cỡ chữ">A+</button>
+            <button class="view-tab" style="padding:4px 10px;" onclick="backToBBList()">⬅️ Danh sách</button>
           </div>
-
-          <!-- THẺ GỘP MỤC 1 ĐẾN MỤC 12: PHẦN HÀNH CHÍNH (Nhấp tiêu đề để thu gọn/mở rộng) -->
-          <details class="glass-card" style="margin-top:10px; padding:10px 12px; background:var(--well);" open>
-            <summary style="cursor:pointer; font-weight:700; color:var(--accent); font-size:14.5px; list-style:none;">
-              📋 Phần hành chính (Mục 1 – 12) ▾
-            </summary>
-            <div style="margin-top:8px; padding-top:6px; border-top:1px solid var(--line);">
-              <div class="row2">
-                <div><label>1. Họ và tên:</label><input id="bb-hoten" oninput="updateMinutePreview()"></div>
-                <div><label>2. Ngày tháng năm sinh:</label><input id="bb-ngaysinh" oninput="updateMinutePreview()" placeholder="dd/mm/yyyy"></div>
-              </div>
-              <label>3. Nơi thường trú:</label><input id="bb-diachitr" oninput="updateMinutePreview()">
-              <label>4. Chỗ ở hiện tại:</label><input id="bb-diachi" oninput="updateMinutePreview()">
-
-              <div class="row2">
-                <div><label>5. Số CCCD:</label><input id="bb-cccd" oninput="updateMinutePreview()"></div>
-                <div><label>6. Ngày cấp CCCD:</label><input id="bb-ngaycap" oninput="updateMinutePreview()"></div>
-              </div>
-              <div class="row2">
-                <div><label>7. Nơi cấp CCCD:</label><input id="bb-noicap" oninput="updateMinutePreview()"></div>
-                <div><label>8. Số sổ BHXH:</label><input id="bb-bhxh" value="Nếu có" oninput="updateMinutePreview()"></div>
-              </div>
-
-              <label>9. Đề nghị của:</label><input id="bb-denghi" oninput="updateMinutePreview()">
-              <label>10. Giấy giới thiệu:</label><input id="bb-giaygt" value="ngày ... tháng ... năm ..." oninput="updateMinutePreview()">
-
-              <div class="row2">
-                <div><label>11. Ngày Hội chẩn (dd/mm/yyyy):</label><input id="bb-ngayhc" oninput="updateMinutePreview()" placeholder="VD: 24/12/2026"></div>
-                <div><label>12. Ngày họp HĐ (dd/mm/yyyy):</label><input id="bb-ngayhop" oninput="updateMinutePreview()" placeholder="VD: 25/12/2026"></div>
-              </div>
-            </div>
-          </details>
-
-          <!-- CÁC MỤC CHUYÊN MÔN & KẾT LUẬN (NẰM RIÊNG Ở NGOÀI) -->
-          <label>13. Nội dung cần giám định y khoa:</label>
-          <textarea id="bb-noidung" rows="2" oninput="updateMinutePreview()"></textarea>
-
-          <div id="box-bb-tiensu" style="display:none;">
-            <label>13b. Tiền sử:</label>
-            <textarea id="bb-tiensu" rows="3" style="resize:vertical; overflow-y:auto;" oninput="updateMinutePreview()" placeholder="Nhập tiền sử bệnh lý, quá trình điều trị..."></textarea>
-          </div>
-
-          <label>14. Kết quả khám hiện tại (Cuộn khi dài):</label>
-          <textarea id="bb-ketqua" rows="5" style="resize:vertical; overflow-y:auto;" oninput="updateMinutePreview()" placeholder="Nhập chi tiết kết quả khám chuyên khoa, cận lâm sàng..."></textarea>
-
-          <div id="box-bb-ketluannho" style="display:none;">
-            <label>14b. Kết luận (Điền vào {ket_luan}):</label>
-            <textarea id="bb-ketluannho" rows="3" style="resize:vertical; overflow-y:auto;" oninput="updateMinutePreview()" placeholder="Nhập kết luận chuyên khoa..."></textarea>
-          </div>
-
-          <div id="box-bb-ketluan">
-            <div class="row2">
-              <div id="box-bb-xacdinh"><label>15. Được xác định:</label><input id="bb-xacdinh" oninput="updateMinutePreview()"></div>
-              <div id="box-bb-tile"><label>16. Tỷ lệ TTCT (%):</label><input id="bb-tile" oninput="updateMinutePreview()" placeholder="VD: 18"></div>
-              <div id="box-bb-mucdo" style="display:none;">
-                <label>16. Mức độ khuyết tật:</label>
-                <input id="bb-mucdo" list="list-mucdo-nkt" oninput="updateMinutePreview()" placeholder="VD: Nặng">
-                <datalist id="list-mucdo-nkt">
-                  <option value="Đặc biệt nặng">
-                  <option value="Nặng">
-                  <option value="Nhẹ">
-                </datalist>
-              </div>
-            </div>
-          </div>
-
-          <label>17. Thời gian kết thúc (VD: 10h30):</label>
-          <input id="bb-tgketthuc" value="10h30" oninput="updateMinutePreview()" placeholder="VD: 10h30">
         </div>
 
-        <div class="middle-actions no-print">
-          <button class="btn-3d btn-primary-3d" onclick="saveMinuteRecordCommon(backToBBList)"><span style="font-size:18px;">📤</span><span>Chuyển kiểm tra</span></button>
-          <button class="btn-3d" onclick="downloadActiveMinuteDocx()"><span style="font-size:18px;">📥</span><span>Tải file Word</span></button>
-          <button class="btn-3d" onclick="printActiveMinute()"><span style="font-size:18px;">🖨️</span><span>In biên bản</span></button>
-        </div>
+        <div id="bb-slide-stage" class="slide-stage">
+          <!-- KHUNG TRÁI: TOÀN TRANG NỘI DUNG NHẬP LIỆU -->
+          <div id="bb-pane-form" class="slide-pane">
+            <div id="bb-review-note-box" style="display:none; background:#fef3c7; color:#92400e; padding:8px 12px; border-radius:10px; margin-bottom:10px; font-weight:600; font-size:13.5px;"></div>
 
-        <div class="glass-card" style="height:78vh; display:flex; flex-direction:column; overflow:hidden;">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; flex-shrink:0;">
-            <strong id="bb-doc-label" style="font-size:13.5px; color:var(--accent);">📘 Mẫu Word: Biên bản Hội chẩn</strong>
-            <span style="font-size:11.5px; color:var(--muted);">Nhấp vào chữ để sửa trực tiếp</span>
+            <details class="glass-card" style="padding:10px 14px; background:var(--well); margin-bottom:10px;" open>
+              <summary style="cursor:pointer; font-weight:700; color:var(--accent); list-style:none;">📋 Phần hành chính (Mục 1 – 12) ▾</summary>
+              <div style="margin-top:8px; padding-top:6px; border-top:1px solid var(--line);">
+                <div class="row2">
+                  <div><label>1. Họ và tên:</label><input id="bb-hoten"></div>
+                  <div><label>2. Ngày tháng năm sinh:</label><input id="bb-ngaysinh" placeholder="dd/mm/yyyy"></div>
+                </div>
+                <div class="row2">
+                  <div><label>3. Nơi thường trú:</label><input id="bb-diachitr"></div>
+                  <div><label>4. Chỗ ở hiện tại:</label><input id="bb-diachi"></div>
+                </div>
+                <div class="row2">
+                  <div><label>5. Số CCCD:</label><input id="bb-cccd"></div>
+                  <div><label>6. Ngày cấp CCCD:</label><input id="bb-ngaycap"></div>
+                </div>
+                <div class="row2">
+                  <div><label>7. Nơi cấp CCCD:</label><input id="bb-noicap"></div>
+                  <div><label>8. Số sổ BHXH:</label><input id="bb-bhxh" value="Nếu có"></div>
+                </div>
+                <div class="row2">
+                  <div><label>9. Đề nghị của:</label><input id="bb-denghi"></div>
+                  <div><label>10. Giấy giới thiệu:</label><input id="bb-giaygt" value="ngày ... tháng ... năm ..."></div>
+                </div>
+                <div class="row2">
+                  <div><label>11. Ngày Hội chẩn (dd/mm/yyyy):</label><input id="bb-ngayhc" placeholder="VD: 24/12/2026"></div>
+                  <div><label>12. Ngày họp HĐ (dd/mm/yyyy):</label><input id="bb-ngayhop" placeholder="VD: 25/12/2026"></div>
+                </div>
+              </div>
+            </details>
+
+            <label>13. Nội dung cần giám định y khoa:</label>
+            <textarea id="bb-noidung" rows="2"></textarea>
+
+            <div id="box-bb-tiensu" style="display:none;">
+              <label>13b. Tiền sử:</label>
+              <textarea id="bb-tiensu" rows="3" style="resize:vertical; overflow-y:auto;" placeholder="Nhập tiền sử bệnh lý, quá trình điều trị..."></textarea>
+            </div>
+
+            <label>14. Kết quả khám hiện tại (Cuộn khi dài):</label>
+            <textarea id="bb-ketqua" rows="5" style="resize:vertical; overflow-y:auto;" placeholder="Nhập chi tiết kết quả khám chuyên khoa, cận lâm sàng..."></textarea>
+
+            <div id="box-bb-ketluannho" style="display:none;">
+              <label>14b. Kết luận (Điền vào {ket_luan}):</label>
+              <textarea id="bb-ketluannho" rows="2" style="resize:vertical; overflow-y:auto;" placeholder="Nhập kết luận chuyên khoa..."></textarea>
+            </div>
+
+            <div id="box-bb-ketluan">
+              <div class="row2">
+                <div id="box-bb-xacdinh"><label>15. Được xác định:</label><input id="bb-xacdinh"></div>
+                <div id="box-bb-tile"><label>16. Tỷ lệ TTCT (%):</label><input id="bb-tile" placeholder="VD: 18"></div>
+                <div id="box-bb-mucdo" style="display:none;">
+                  <label>16. Mức độ khuyết tật:</label>
+                  <input id="bb-mucdo" list="list-mucdo-nkt" placeholder="VD: Nặng">
+                  <datalist id="list-mucdo-nkt"><option value="Đặc biệt nặng"><option value="Nặng"><option value="Nhẹ"></datalist>
+                </div>
+              </div>
+            </div>
+
+            <label>17. Thời gian kết thúc (VD: 10h30):</label>
+            <input id="bb-tgketthuc" value="10h30" placeholder="VD: 10h30">
           </div>
-          <div class="word-well" style="flex:1; overflow:auto; min-height:0;">
-            <div style="background:#fff; border-radius:10px; min-height:100%;">
-              <div id="bb-word-render" contenteditable="true" spellcheck="false" oninput="saveCurrentMinuteCustomHtml(this.innerHTML)" style="padding:10px; min-height:60vh;">Đang tải mẫu biên bản...</div>
+
+          <!-- KHUNG PHẢI: TRANG WORD + CHỈNH SỬA TINYMCE (TRƯỢT TỪ PHẢI QUA TRÁI) -->
+          <div id="bb-pane-preview" class="slide-pane">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:6px;">
+              <div style="display:flex; gap:6px;">
+                <button id="btn-min-hoichan" class="view-tab active" onclick="switchMinuteType('hoichan')">🩺 BB Hội chẩn</button>
+                <button id="btn-min-hoidong" class="view-tab" onclick="switchMinuteType('hoidong')">🏛️ BB Hội đồng</button>
+                <button id="btn-min-giamdinh" class="view-tab" onclick="switchMinuteType('giamdinh')">📋 BB Giám định Y khoa</button>
+              </div>
+              <span style="font-size:12px; color:var(--muted);">Trình soạn thảo TinyMCE • Khổ A4 (2cm / 2cm / 3cm / 1.5cm)</span>
+            </div>
+            <div id="bb-temp-docx" style="display:none;"></div>
+            <div class="word-well" style="display:flex; justify-content:center;">
+              <div style="width:210mm; background:#fff; box-shadow:0 4px 15px rgba(0,0,0,0.15);">
+                <textarea id="bb-tinymce-area"></textarea>
+              </div>
             </div>
           </div>
-          <div class="bottom-min-tabs no-print">
-            <button id="btn-min-hoichan" class="view-tab active" onclick="switchMinuteType('hoichan')">🩺 Hội chẩn</button>
-            <button id="btn-min-hoidong" class="view-tab" onclick="switchMinuteType('hoidong')">🏛️ Hội đồng</button>
-            <button id="btn-min-giamdinh" class="view-tab" onclick="switchMinuteType('giamdinh')">📋 Giám định Y khoa</button>
-          </div>
+        </div>
+        <!-- THANH 3 NÚT NHỎ Ở DƯỚI CÙNG -->
+        <div class="bb-bottom-bar no-print">
+          <button class="bb-small-btn primary" onclick="handleSendToReview()">📤 Chuyển kiểm tra</button>
+          <button class="bb-small-btn" onclick="downloadActiveMinuteDocx()">📥 Tải file Word</button>
+          <button id="bb-toggle-preview-btn" class="bb-small-btn" style="color:var(--accent);" onclick="toggleBBPreviewSlide()">👁️ Xem trước file</button>
         </div>
       </div>
     </div>
@@ -145,10 +163,11 @@
 <script src="db.js"></script>
 <script src="user-bar.js"></script>
 <script src="loading-modal.js"></script>
-<script src="bienban-logic.js?v=2"></script>
+<script src="bienban-logic.js?v=3"></script>
 <script>
 const user = checkAuth("CREATOR");
-let activeBBGroupIdx = -1; // -1: Tất cả, 0..5: Nhóm loại hình cụ thể
+let activeBBGroupIdx = -1;
+let isBBPreviewMode = false;
 
 window.onload = async () => {
   initUserBar("user-bar-box", "CREATOR", () => {
@@ -157,6 +176,7 @@ window.onload = async () => {
     backToBBList();
   });
   renderBBSidebar();
+  applyBBFontSize();
   await syncData();
 };
 
@@ -167,13 +187,12 @@ async function syncData() {
 
 function renderBBSidebar() {
   let html = `<div class="dock-lobe" id="bb-dock-lobe"></div>`;
-  html += `<button class="dock-btn ${activeBBGroupIdx === -1 ? 'active' : ''}" title="Tất cả hồ sơ chờ biên bản" onmouseenter="peekBBLobe(this)" onmouseleave="snapBBLobe()" onclick="selectBBGroup(-1)"><span style="font-size:19px;">📂</span></button>`;
+  html += `<button class="dock-btn ${activeBBGroupIdx === -1 ? 'active' : ''}" title="Tất cả hồ sơ" onmouseenter="peekBBLobe(this)" onmouseleave="snapBBLobe()" onclick="selectBBGroup(-1)"><span style="font-size:19px;">📂</span></button>`;
   html += BB_EXAM_GROUPS.map((g, i) => `
     <button class="dock-btn ${activeBBGroupIdx === i ? 'active' : ''}" title="${g.label}" onmouseenter="peekBBLobe(this)" onmouseleave="snapBBLobe()" onclick="selectBBGroup(${i})">
       ${g.iconHtml}
     </button>`).join('');
-  html += `<div class="dock-sep"></div>
-    <button class="dock-btn" title="Sáng / Tối" onclick="document.documentElement.setAttribute('data-theme', document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark')"><span style="font-size:18px;">☀️</span></button>`;
+  html += `<div class="dock-sep"></div><button class="dock-btn" title="Sáng / Tối" onclick="document.documentElement.setAttribute('data-theme', document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark')"><span style="font-size:18px;">☀️</span></button>`;
   document.getElementById("bb-sidebar-cats").innerHTML = html;
   setTimeout(snapBBLobe, 20);
 }
@@ -188,8 +207,11 @@ function selectBBGroup(gIdx) {
 }
 
 function backToBBList() {
+  isBBPreviewMode = false;
+  document.getElementById("bb-slide-stage").classList.remove("is-preview");
+  document.getElementById("bb-toggle-preview-btn").innerHTML = "👁️ Xem trước file";
   document.getElementById("bb-list-view").style.display = "block";
-  document.getElementById("bb-form-view").style.display = "none";
+  document.getElementById("bb-detail-view").style.display = "none";
   const grpLabel = activeBBGroupIdx >= 0 ? BB_EXAM_GROUPS[activeBBGroupIdx].label : "Tất cả loại hình";
   document.getElementById("folder-title-text").innerText = `Hồ sơ biên bản — ${grpLabel}`;
   document.getElementById("bb-list-heading").innerText = `📋 Hồ sơ chờ lập biên bản (${grpLabel})`;
@@ -203,19 +225,21 @@ function renderCreatorListPC() {
     const matches = BB_EXAM_GROUPS[activeBBGroupIdx].matches;
     list = list.filter(({ r }) => matches.some(m => r.type.startsWith(m)));
   }
-  if (!list.length) return box.innerHTML = "<small>Hiện không có hồ sơ nào chờ lập biên bản trong mục này.</small>";
+  if (!list.length) return box.innerHTML = "<small>Hiện không có hồ sơ nào khả dụng trong mục này.</small>";
 
   box.innerHTML = list.slice().reverse().map(({ r, idx }) => {
     const isMine = !!r.claimedBy;
+    const isReviewed = r.status === "Đã kiểm tra xong";
     return `
-      <div class="glass-card" style="margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; border-left:4px solid ${isMine ? '#15803d' : 'var(--accent)'};">
+      <div class="glass-card" style="margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; border-left:4px solid ${isReviewed ? '#0284c7' : isMine ? '#15803d' : 'var(--accent)'};">
         <div>
           <strong style="font-size:15px;">[Mã: ${r.id}] ${r.name}</strong>
-          <div style="font-size:12.5px; color:var(--muted); margin-top:3px;">${r.type} • Ngày khám: <b>${r.date || 'Chưa hẹn'}</b> • Trạng thái: <b>${r.status}</b></div>
+          <div style="font-size:12.5px; color:var(--muted); margin-top:3px;">${r.type} • Khám: <b>${r.date || 'Chưa hẹn'}</b> • Trạng thái: <b style="color:${isReviewed ? '#15803d' : 'inherit'};">${r.status}</b></div>
+          ${r.reviewNote ? `<div style="font-size:12px; color:#b45309; margin-top:2px;">📝 Ghi chú kiểm tra: ${r.reviewNote}</div>` : ''}
         </div>
         <div style="display:flex; gap:8px;">
           ${isMine
-            ? `<button class="btn-3d btn-primary-3d" style="width:auto; flex-direction:row; padding:7px 14px;" onclick="openMinuteEditorPC(${idx})">✍️ Tiếp tục làm biên bản</button>
+            ? `<button class="btn-3d btn-primary-3d" style="width:auto; flex-direction:row; padding:7px 14px;" onclick="openMinuteEditorPC(${idx})">${isReviewed ? '✅ Mở biên bản đã duyệt' : '✍️ Tiếp tục làm biên bản'}</button>
                <button class="view-tab" style="color:#dc2626;" onclick="releaseRecordClaim(${idx}, renderCreatorListPC)">↩️ Trả lại DS</button>`
             : `<button class="btn-3d btn-primary-3d" style="width:auto; flex-direction:row; padding:7px 14px;" onclick="claimRecordForMe(${idx}, openMinuteEditorPC)">✅ Chọn hồ sơ</button>`
           }
@@ -227,128 +251,114 @@ function renderCreatorListPC() {
 function openMinuteEditorPC(idx) {
   populateMinuteFormFromRecord(idx);
   const r = db.records[idx];
-  // Tự động nhảy thanh Dock bên trái sang đúng icon nhóm của hồ sơ vừa chọn
   const matchedGrpIdx = BB_EXAM_GROUPS.findIndex(g => g.matches.some(m => r.type.startsWith(m)));
-  if (matchedGrpIdx >= 0) {
-    activeBBGroupIdx = matchedGrpIdx;
-    renderBBSidebar();
+  if (matchedGrpIdx >= 0) { activeBBGroupIdx = matchedGrpIdx; renderBBSidebar(); }
+
+  const noteBox = document.getElementById("bb-review-note-box");
+  if (r.reviewNote) {
+    noteBox.style.display = "block";
+    noteBox.innerText = `📝 Ghi chú từ bộ phận Kiểm tra (${r.reviewedBy || ""}): ${r.reviewNote}`;
+  } else {
+    noteBox.style.display = "none";
   }
+
   document.getElementById("bb-list-view").style.display = "none";
-  document.getElementById("bb-form-view").style.display = "grid";
+  document.getElementById("bb-detail-view").style.display = "block";
   document.getElementById("folder-title-text").innerText = `${r.type.replace(/^\d+\.\s*/, "")} — [Mã ${r.id}] ${r.name}`;
   document.getElementById("bb-active-patient").innerText = `[Mã ${r.id}] ${r.name}`;
-  updateMinutePreview();
+}
+function toggleBBPreviewSlide() {
+  const stage = document.getElementById("bb-slide-stage");
+  const btn = document.getElementById("bb-toggle-preview-btn");
+  isBBPreviewMode = !isBBPreviewMode;
+
+  if (isBBPreviewMode) {
+    stage.classList.add("is-preview");
+    btn.innerHTML = "⬅️ Quay lại";
+    loadBBPreviewContent();
+  } else {
+    if (selectedRecordIdx >= 0 && tinymce.get("bb-tinymce-area")) {
+      saveCurrentMinuteCustomHtml(tinymce.get("bb-tinymce-area").getContent());
+    }
+    stage.classList.remove("is-preview");
+    btn.innerHTML = "👁️ Xem trước file";
+  }
 }
 
 function switchMinuteType(typeKey) {
+  if (selectedRecordIdx >= 0 && tinymce.get("bb-tinymce-area")) {
+    saveCurrentMinuteCustomHtml(tinymce.get("bb-tinymce-area").getContent());
+  }
   activeMinuteTab = typeKey;
   ["hoichan", "hoidong", "giamdinh"].forEach(k => document.getElementById("btn-min-" + k).classList.toggle("active", k === typeKey));
-  const titles = { hoichan: "📘 Mẫu Word: Biên bản Hội chẩn chuyên môn", hoidong: "📘 Mẫu Word: Biên bản Họp hội đồng", giamdinh: "📘 Mẫu Word: Biên bản Giám định y khoa" };
-  document.getElementById("bb-doc-label").innerText = titles[typeKey];
-  updateMinutePreview();
+  loadBBPreviewContent();
 }
 
-async function updateMinutePreview(forceReset = false) {
-  const box = document.getElementById("bb-word-render");
-  if (selectedRecordIdx < 0) return box.innerHTML = "<p style='padding:30px; text-align:center;'>Vui lòng chọn một hồ sơ từ danh sách.</p>";
-  const rec = db.records[selectedRecordIdx];
-  const tpl = getMinuteTemplateDoc(rec, activeMinuteTab);
-  const ps = tpl.pageSetup || { size: "A4", orient: "portrait", top: 20, bottom: 20, left: 30, right: 15 };
-  box.style.padding = `${ps.top}mm ${ps.right}mm ${ps.bottom}mm ${ps.left}mm`;
-
-  // Nếu biên bản này đã được cán bộ chỉnh sửa riêng trước đó và không bấm Reset -> giữ nguyên bản đã sửa
-  if (!forceReset && rec.customMinutesHtml && rec.customMinutesHtml[activeMinuteTab]) {
-    box.innerHTML = rec.customMinutesHtml[activeMinuteTab];
-    return;
-  }
-
+async function loadBBPreviewContent() {
+  if (selectedRecordIdx < 0) return;
+  const r = db.records[selectedRecordIdx];
+  const tpl = getMinuteTemplateDoc(r, activeMinuteTab);
   const d = getMinuteFormData(true);
-  if (tpl.htmlData) {
-    box.innerHTML = tpl.htmlData.replace(/\{([a-zA-Z0-9_]+)\}/g, (m, k) => d[k] !== undefined ? d[k] : m);
+  let html = "";
+
+  if (r.customMinutesHtml && r.customMinutesHtml[activeMinuteTab]) {
+    html = r.customMinutesHtml[activeMinuteTab];
+  } else if (tpl.htmlData) {
+    html = tpl.htmlData.replace(/\{([a-zA-Z0-9_]+)\}/g, (m, k) => d[k] !== undefined ? d[k] : m);
   } else if (tpl.docxBase64) {
-    try {
-      const blob = buildCleanDocxMinute(tpl.docxBase64, d).getZip().generate({ type: "blob" });
-      await window.docx.renderAsync(blob, box, null, { inWrapper: false, ignoreWidth: false, experimental: true, renderHeaders: false, renderFooters: false });
-    } catch (err) {
-      box.innerHTML = `<p style="color:red; padding:15px;">⚠️ Lỗi dựng mẫu Word: ${err.message}</p>`;
-    }
+    const tempDiv = document.getElementById("bb-temp-docx");
+    const blob = buildCleanDocxMinute(tpl.docxBase64, d).getZip().generate({ type: "blob" });
+    await window.docx.renderAsync(blob, tempDiv, null, { inWrapper: false, ignoreWidth: true, experimental: true, renderHeaders: false, renderFooters: false });
+    html = tempDiv.innerHTML;
   } else {
-    box.innerHTML = `<p style='padding:30px; text-align:center; color:#dc2626;'>⚠️ Admin chưa tải lên mẫu cho biên bản này ở ${currentFacility === 'CS1' ? 'Cơ sở 1' : 'Cơ sở 2'}.</p>`;
+    html = `<p style='color:red; padding:20px;'>⚠️ Admin chưa tải lên mẫu cho biên bản này ở ${currentFacility === 'CS1' ? 'Cơ sở 1' : 'Cơ sở 2'}.</p>`;
   }
+
+  const ps = tpl.pageSetup || { top: 20, bottom: 20, left: 30, right: 15 };
+  if (tinymce.get("bb-tinymce-area")) {
+    const ed = tinymce.get("bb-tinymce-area");
+    ed.setContent(html);
+    if (ed.getBody()) ed.getBody().style.padding = `${ps.top}mm ${ps.right}mm ${ps.bottom}mm ${ps.left}mm`;
+  } else {
+    tinymce.init({
+      selector: '#bb-tinymce-area', height: 460,
+      menubar: 'file edit view insert format table',
+      plugins: 'lists table charmap print',
+      toolbar: 'undo redo | fontfamily fontsize | bold italic underline | alignleft aligncenter alignright alignjustify | table | print',
+      promotion: false, branding: false,
+      setup: ed => ed.on('init', () => {
+        ed.setContent(html);
+        if (ed.getBody()) ed.getBody().style.padding = `${ps.top}mm ${ps.right}mm ${ps.bottom}mm ${ps.left}mm`;
+      })
+    });
+  }
+}
+
+async function handleSendToReview() {
+  if (selectedRecordIdx >= 0 && tinymce.get("bb-tinymce-area")) {
+    saveCurrentMinuteCustomHtml(tinymce.get("bb-tinymce-area").getContent());
+  }
+  await saveMinuteRecordCommon(backToBBList);
 }
 
 function downloadActiveMinuteDocx() {
   if (selectedRecordIdx < 0) return showLoadingError("Chưa chọn hồ sơ!");
   const rec = db.records[selectedRecordIdx];
   const tpl = getMinuteTemplateDoc(rec, activeMinuteTab);
-  if (!tpl.docxBase64) return showLoadingError("Chưa có mẫu Word để tải!");
+  if (!tpl.docxBase64) return showLoadingError("Chưa có mẫu Word (.docx) để tải!");
   const d = getMinuteFormData(false);
   const out = buildCleanDocxMinute(tpl.docxBase64, d).getZip().generate({ type: "blob" });
   const names = { hoichan: "BB_HoiChan", hoidong: "BB_HoiDong", giamdinh: "BB_GiamDinhYK" };
   saveAs(out, `${names[activeMinuteTab]}_${rec.id}_${rec.name}.docx`);
 }
 
-function printActiveMinute() {
-  const rec = selectedRecordIdx >= 0 ? db.records[selectedRecordIdx] : null;
-  const tpl = getMinuteTemplateDoc(rec, activeMinuteTab);
-  const ps = tpl.pageSetup || { size: "A4", orient: "portrait", top: 20, bottom: 20, left: 30, right: 15 };
-  const html = document.getElementById("bb-word-render").innerHTML;
-
-  const w = window.open('', '_blank', 'width=900,height=700');
-  w.document.write(`
-    <!DOCTYPE html>
-    <html>
-    <head>
-      <title>In Biên Bản</title>
-      <style>
-        @page {
-          size: ${ps.size} ${ps.orient};
-          margin: ${ps.top}mm ${ps.right}mm ${ps.bottom}mm ${ps.left}mm !important;
-        }
-        * { box-sizing: border-box; }
-        html, body {
-          margin: 0 !important;
-          padding: 0 !important;
-          font-family: "Times New Roman", Times, serif;
-          font-size: 13pt;
-          line-height: 1.25;
-          color: #000;
-        }
-        .print-page { width: 100%; padding: 0 !important; }
-        .print-page p { margin: 2pt 0; }
-        .print-page table { border-collapse: collapse; width: 100% !important; table-layout: auto !important; }
-        .print-page td, .print-page th { word-break: normal !important; white-space: normal !important; }
-      </style>
-    </head>
-    <body><div class="print-page">${html}</div></body>
-    </html>
-  `);
-  w.document.close();
-  w.focus();
-  setTimeout(() => { w.print(); w.close(); }, 300);
+let bbCurrentFontSize = parseInt(localStorage.getItem("gdyk_bb_fontsize") || "16", 10);
+function applyBBFontSize() {
+  let st = document.getElementById("bb-dynamic-font-style") || Object.assign(document.createElement("style"), { id: "bb-dynamic-font-style" });
+  st.innerHTML = `#bb-pane-form input, #bb-pane-form textarea { font-size: ${bbCurrentFontSize}px !important; } #bb-pane-form label { font-size: ${Math.max(12, bbCurrentFontSize - 2)}px !important; }`;
+  document.head.appendChild(st);
 }
-  let bbCurrentFontSize = parseInt(localStorage.getItem("gdyk_bb_fontsize") || "16", 10);
-
-  function applyBBFontSize() {
-    let st = document.getElementById("bb-dynamic-font-style");
-    if (!st) {
-      st = document.createElement("style");
-      st.id = "bb-dynamic-font-style";
-      document.head.appendChild(st);
-    }
-    st.innerHTML = `
-      #bb-left-panel input, #bb-left-panel textarea, #bb-left-panel select { font-size: ${bbCurrentFontSize}px !important; }
-      #bb-left-panel label { font-size: ${Math.max(12, bbCurrentFontSize - 2)}px !important; }
-    `;
-  }
-
-  function changeBBFontSize(delta) {
-    bbCurrentFontSize = Math.min(22, Math.max(13, bbCurrentFontSize + delta));
-    localStorage.setItem("gdyk_bb_fontsize", bbCurrentFontSize);
-    applyBBFontSize();
-  }
-
-  applyBBFontSize();
+function changeBBFontSize(delta) { bbCurrentFontSize = Math.min(22, Math.max(13, bbCurrentFontSize + delta)); localStorage.setItem("gdyk_bb_fontsize", bbCurrentFontSize); applyBBFontSize(); }
 </script>
 </body>
 </html>
