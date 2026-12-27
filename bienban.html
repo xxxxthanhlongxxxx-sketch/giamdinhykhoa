@@ -4,7 +4,6 @@
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Chuẩn Bị Biên Bản (PC) - Giám Định Y Khoa</title>
   <link rel="stylesheet" href="theme.css">
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/tinymce/6.8.3/tinymce.min.js" referrerpolicy="origin"></script>
   <script src="https://cdn.jsdelivr.net/npm/pizzip@3.1.6/dist/pizzip.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/docxtemplater@3.47.1/build/docxtemplater.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/file-saver@2.0.5/dist/FileSaver.min.js"></script>
@@ -132,7 +131,7 @@
             <input id="bb-tgketthuc" value="10h30" placeholder="VD: 10h30">
           </div>
 
-          <!-- KHUNG PHẢI: TRANG WORD + CHỈNH SỬA TINYMCE (TRƯỢT TỪ PHẢI QUA TRÁI) -->
+          <!-- KHUNG PHẢI: XEM TRỰC TIẾP FILE WORD (TRƯỢT TỪ PHẢI QUA TRÁI) -->
           <div id="bb-pane-preview" class="slide-pane">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:6px;">
               <div style="display:flex; gap:6px;">
@@ -140,16 +139,15 @@
                 <button id="btn-min-hoidong" class="view-tab" onclick="switchMinuteType('hoidong')">🏛️ BB Hội đồng</button>
                 <button id="btn-min-giamdinh" class="view-tab" onclick="switchMinuteType('giamdinh')">📋 BB Giám định Y khoa</button>
               </div>
-              <span style="font-size:12px; color:var(--muted);">Trình soạn thảo TinyMCE • Khổ A4 (2cm / 2cm / 3cm / 1.5cm)</span>
+              <span style="font-size:12px; color:var(--muted);">Xem trực tiếp bản Word (.docx)</span>
             </div>
-            <div id="bb-temp-docx" style="display:none;"></div>
-            <div class="word-well" style="display:flex; justify-content:center;">
-              <div style="width:210mm; background:#fff; box-shadow:0 4px 15px rgba(0,0,0,0.15);">
-                <textarea id="bb-tinymce-area"></textarea>
+            <div class="word-well" style="display:flex; justify-content:center; min-height:60vh;">
+              <div id="bb-word-render" style="width:210mm; background:#fff; box-shadow:0 4px 15px rgba(0,0,0,0.15); min-height:297mm;">
+                Đang tải bản xem trước Word...
               </div>
             </div>
           </div>
-        </div>
+
         <!-- THANH 3 NÚT NHỎ Ở DƯỚI CÙNG -->
         <div class="bb-bottom-bar no-print">
           <button class="bb-small-btn primary" onclick="handleSendToReview()">📤 Chuyển kiểm tra</button>
@@ -277,67 +275,44 @@ function toggleBBPreviewSlide() {
     btn.innerHTML = "⬅️ Quay lại";
     loadBBPreviewContent();
   } else {
-    if (selectedRecordIdx >= 0 && tinymce.get("bb-tinymce-area")) {
-      saveCurrentMinuteCustomHtml(tinymce.get("bb-tinymce-area").getContent());
-    }
     stage.classList.remove("is-preview");
     btn.innerHTML = "👁️ Xem trước file";
   }
 }
 
 function switchMinuteType(typeKey) {
-  if (selectedRecordIdx >= 0 && tinymce.get("bb-tinymce-area")) {
-    saveCurrentMinuteCustomHtml(tinymce.get("bb-tinymce-area").getContent());
-  }
   activeMinuteTab = typeKey;
   ["hoichan", "hoidong", "giamdinh"].forEach(k => document.getElementById("btn-min-" + k).classList.toggle("active", k === typeKey));
   loadBBPreviewContent();
 }
 
 async function loadBBPreviewContent() {
-  if (selectedRecordIdx < 0) return;
+  const box = document.getElementById("bb-word-render");
+  if (selectedRecordIdx < 0) return box.innerHTML = "<p style='padding:30px; text-align:center;'>Vui lòng chọn một hồ sơ.</p>";
   const r = db.records[selectedRecordIdx];
   const tpl = getMinuteTemplateDoc(r, activeMinuteTab);
   const d = getMinuteFormData(true);
-  let html = "";
 
-  if (r.customMinutesHtml && r.customMinutesHtml[activeMinuteTab]) {
-    html = r.customMinutesHtml[activeMinuteTab];
+  if (tpl.docxBase64) {
+    try {
+      box.style.padding = "0";
+      const blob = buildCleanDocxMinute(tpl.docxBase64, d).getZip().generate({ type: "blob" });
+      await window.docx.renderAsync(blob, box, null, {
+        inWrapper: false, ignoreWidth: false, experimental: true, renderHeaders: false, renderFooters: false
+      });
+    } catch (err) {
+      box.innerHTML = `<p style="color:red; padding:20px;">⚠️ Lỗi đọc file Word: ${err.message}</p>`;
+    }
   } else if (tpl.htmlData) {
-    html = tpl.htmlData.replace(/\{([a-zA-Z0-9_]+)\}/g, (m, k) => d[k] !== undefined ? d[k] : m);
-  } else if (tpl.docxBase64) {
-    const tempDiv = document.getElementById("bb-temp-docx");
-    const blob = buildCleanDocxMinute(tpl.docxBase64, d).getZip().generate({ type: "blob" });
-    await window.docx.renderAsync(blob, tempDiv, null, { inWrapper: false, ignoreWidth: true, experimental: true, renderHeaders: false, renderFooters: false });
-    html = tempDiv.innerHTML;
+    const ps = tpl.pageSetup || { top: 20, bottom: 20, left: 30, right: 15 };
+    box.style.padding = `${ps.top}mm ${ps.right}mm ${ps.bottom}mm ${ps.left}mm`;
+    box.innerHTML = tpl.htmlData.replace(/\{([a-zA-Z0-9_]+)\}/g, (m, k) => d[k] !== undefined ? d[k] : m);
   } else {
-    html = `<p style='color:red; padding:20px;'>⚠️ Admin chưa tải lên mẫu cho biên bản này ở ${currentFacility === 'CS1' ? 'Cơ sở 1' : 'Cơ sở 2'}.</p>`;
-  }
-
-  const ps = tpl.pageSetup || { top: 20, bottom: 20, left: 30, right: 15 };
-  if (tinymce.get("bb-tinymce-area")) {
-    const ed = tinymce.get("bb-tinymce-area");
-    ed.setContent(html);
-    if (ed.getBody()) ed.getBody().style.padding = `${ps.top}mm ${ps.right}mm ${ps.bottom}mm ${ps.left}mm`;
-  } else {
-    tinymce.init({
-      selector: '#bb-tinymce-area', height: 460,
-      menubar: 'file edit view insert format table',
-      plugins: 'lists table charmap print',
-      toolbar: 'undo redo | fontfamily fontsize | bold italic underline | alignleft aligncenter alignright alignjustify | table | print',
-      promotion: false, branding: false,
-      setup: ed => ed.on('init', () => {
-        ed.setContent(html);
-        if (ed.getBody()) ed.getBody().style.padding = `${ps.top}mm ${ps.right}mm ${ps.bottom}mm ${ps.left}mm`;
-      })
-    });
+    box.innerHTML = `<p style='color:red; padding:30px; text-align:center;'>⚠️ Admin chưa tải lên mẫu Word (.docx) cho biên bản này ở ${currentFacility === 'CS1' ? 'Cơ sở 1' : 'Cơ sở 2'}.</p>`;
   }
 }
 
 async function handleSendToReview() {
-  if (selectedRecordIdx >= 0 && tinymce.get("bb-tinymce-area")) {
-    saveCurrentMinuteCustomHtml(tinymce.get("bb-tinymce-area").getContent());
-  }
   await saveMinuteRecordCommon(backToBBList);
 }
 
