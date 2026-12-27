@@ -83,6 +83,7 @@ function getMinuteFormData(isPreview = false) {
     noi_dung_can_gdyk: ph(document.getElementById("bb-noidung")?.value),
     tien_su: ph(document.getElementById("bb-tiensu")?.value),
     ket_qua_kham_hien_tai: ph(document.getElementById("bb-ketqua")?.value),
+    ket_luan: ph(document.getElementById("bb-ketluannho")?.value),
     duoc_xac_dinh: ph(document.getElementById("bb-xacdinh")?.value),
     muc_do_khuyet_tat: mucDoNKT,
     ti_le: (rec && rec.type.startsWith("04.")) ? mucDoNKT : formattedTiLe,
@@ -152,6 +153,7 @@ function populateMinuteFormFromRecord(idx) {
   document.getElementById("bb-noidung").value = saved.noi_dung_can_gdyk || info.noi_dung || "";
   if (document.getElementById("bb-tiensu")) document.getElementById("bb-tiensu").value = saved.tien_su || "";
   document.getElementById("bb-ketqua").value = saved.ket_qua_kham_hien_tai || "";
+  if (document.getElementById("bb-ketluannho")) document.getElementById("bb-ketluannho").value = saved.ket_luan || "";
 
   // Câu mặc định theo từng loại hình giám định
   let defaultXacDinh = "";
@@ -176,6 +178,8 @@ function populateMinuteFormFromRecord(idx) {
   // Người khuyết tật dùng Mức độ khuyết tật thay cho Tỷ lệ TTCT
   if (document.getElementById("box-bb-tile")) document.getElementById("box-bb-tile").style.display = isNKT ? "none" : "block";
   if (document.getElementById("box-bb-mucdo")) document.getElementById("box-bb-mucdo").style.display = isNKT ? "block" : "none";
+  const hasKetLuanNho = ["01.", "04."].some(p => r.type.startsWith(p));
+  if (document.getElementById("box-bb-ketluannho")) document.getElementById("box-bb-ketluannho").style.display = hasKetLuanNho ? "block" : "none";
 }
 
 async function saveMinuteRecordCommon(onAfterSave) {
