@@ -1,65 +1,147 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="vi" data-theme="light">
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Kiểm Tra & Duyệt</title>
+  <title>Kiểm Tra Hồ Sơ (PC) - Giám Định Y Khoa</title>
+  <link rel="stylesheet" href="theme.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tinymce/6.8.3/tinymce.min.js" referrerpolicy="origin"></script>
+  <script src="https://cdn.jsdelivr.net/npm/pizzip@3.1.6/dist/pizzip.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/docxtemplater@3.47.1/build/docxtemplater.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/file-saver@2.0.5/dist/FileSaver.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/docx-preview@0.1.20/dist/docx-preview.min.js"></script>
   <style>
-    * { box-sizing: border-box; font-family: "Segoe UI", sans-serif; }
-    body { margin: 0; padding: 12px; background: #f4f6f9; }
-    .container { width: 100%; max-width: 100%; margin: 0; }
-    .card { background: #fff; padding: 15px; border-radius: 8px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
-    input, select { width: 100%; padding: 10px; margin-top: 6px; border: 1px solid #ccc; border-radius: 6px; font-size: 16px; }
-    button { width: 100%; padding: 12px; margin-top: 10px; border: none; border-radius: 6px; color: #fff; font-weight: bold; cursor: pointer; }
+    /* Hiệu ứng trượt mượt mà giữa Trang Nhập Liệu (Trái) và Trang Word TinyMCE (Phải) */
+    .slide-stage { position: relative; width: 100%; height: 70vh; overflow: hidden; }
+    .slide-pane {
+      position: absolute; inset: 0; overflow-y: auto; padding-right: 4px;
+      transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
+    }
+    #kt-pane-form { transform: translateX(0%); opacity: 1; z-index: 2; }
+    #kt-pane-preview { transform: translateX(105%); opacity: 0; z-index: 1; pointer-events: none; }
+
+    .slide-stage.is-preview #kt-pane-form { transform: translateX(-105%); opacity: 0; pointer-events: none; }
+    .slide-stage.is-preview #kt-pane-preview { transform: translateX(0%); opacity: 1; pointer-events: auto; }
+
+    .kt-bottom-bar {
+      display: flex; justify-content: center; align-items: center; gap: 10px;
+      margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); flex-wrap: wrap;
+    }
+    .kt-small-btn {
+      padding: 7px 16px; border-radius: 11px; border: 1px solid transparent;
+      background: var(--raised-bg); box-shadow: var(--button-shadow);
+      color: var(--ink); font-weight: 700; font-size: 13px; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px; transition: 0.15s;
+    }
+    .kt-small-btn:active { background: var(--recessed-bg); box-shadow: var(--inset-shadow); }
+    .kt-small-btn.primary { background: linear-gradient(148deg, var(--accent), var(--accent-hover)); color: #fff; }
   </style>
 </head>
 <body>
-<div class="container">
-  <div class="card" style="display:flex; justify-content:space-between; align-items:center;">
-    <strong id="uname"></strong>
-    <div>
-      <button style="width:auto; padding:6px 12px; margin:0; background:#0d6efd;" onclick="syncData()">🔄 Đồng bộ</button>
-      <button style="width:auto; padding:6px 12px; margin:0; background:#6c757d;" onclick="logout()">Thoát</button>
+<div class="dashboard-shell">
+  <div class="dock-pill no-print" id="kt-sidebar-cats"></div>
+
+  <div class="folder-wrapper">
+    <div class="folder-tab-ear no-print"><span style="color:var(--accent);">🔍</span><span id="folder-title-text">Danh sách hồ sơ chờ kiểm tra</span></div>
+    <div class="folder-body">
+      <div class="folder-top-row no-print"><div id="user-bar-box"></div></div>
+
+      <!-- KHU VỰC 1: DANH SÁCH HỒ SƠ CHỜ KIỂM TRA -->
+      <div id="kt-list-view" class="glass-card" style="max-height:78vh; overflow-y:auto;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+          <h3 id="kt-list-heading" style="margin:0; font-size:17px;">📋 Hồ sơ từ bộ phận Biên bản chuyển sang</h3>
+          <button class="view-tab" onclick="syncData()">🔄 Làm mới</button>
+        </div>
+        <div id="kt-records-container"></div>
+      </div>
+
+      <!-- KHU VỰC 2: KIỂM TRA TOÀN TRANG + HIỆU ỨNG TRƯỢT XEM TRƯỚC WORD / TINYMCE -->
+      <div id="kt-detail-view" class="glass-card" style="display:none;">
+        <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom:8px; border-bottom:1px solid var(--line); margin-bottom:8px; flex-wrap:wrap; gap:8px;">
+          <strong id="kt-active-patient" style="color:var(--accent); font-size:15.5px;">Hồ sơ đang kiểm tra</strong>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <button class="view-tab" style="padding:4px 8px;" onclick="changeKTFontSize(-1)">A-</button>
+            <button class="view-tab" style="padding:4px 8px;" onclick="changeKTFontSize(1)">A+</button>
+            <button class="view-tab" style="padding:4px 10px;" onclick="backToKTList()">⬅️ Danh sách</button>
+          </div>
+        </div>
+
+        <div id="kt-slide-stage" class="slide-stage">
+          <!-- KHUNG TRÁI: TOÀN TRANG NỘI DUNG NHẬP LIỆU ĐỂ KIỂM TRA -->
+          <div id="kt-pane-form" class="slide-pane">
+            <details class="glass-card" style="padding:10px 14px; background:var(--well); margin-bottom:10px;" open>
+              <summary style="cursor:pointer; font-weight:700; color:var(--accent); list-style:none;">📋 Phần hành chính (Mục 1 – 12) ▾</summary>
+              <div style="margin-top:8px; padding-top:6px; border-top:1px solid var(--line);">
+                <div class="row2">
+                  <div><label>1. Họ và tên:</label><input id="kt-hoten"></div>
+                  <div><label>2. Ngày tháng năm sinh:</label><input id="kt-ngaysinh"></div>
+                </div>
+                <div class="row2">
+                  <div><label>3. Nơi thường trú:</label><input id="kt-diachitr"></div>
+                  <div><label>4. Chỗ ở hiện tại:</label><input id="kt-diachi"></div>
+                </div>
+                <div class="row2">
+                  <div><label>5. Số CCCD:</label><input id="kt-cccd"></div>
+                  <div><label>6. Ngày cấp CCCD:</label><input id="kt-ngaycap"></div>
+                </div>
+                <div class="row2">
+                  <div><label>7. Nơi cấp CCCD:</label><input id="kt-noicap"></div>
+                  <div><label>8. Số sổ BHXH:</label><input id="kt-bhxh"></div>
+                </div>
+                <div class="row2">
+                  <div><label>9. Đề nghị của:</label><input id="kt-denghi"></div>
+                  <div><label>10. Giấy giới thiệu:</label><input id="kt-giaygt"></div>
+                </div>
+                <div class="row2">
+                  <div><label>11. Ngày Hội chẩn (dd/mm/yyyy):</label><input id="kt-ngayhc"></div>
+                  <div><label>12. Ngày họp HĐ (dd/mm/yyyy):</label><input id="kt-ngayhop"></div>
+                </div>
+              </div>
+            </details>
+
+            <label>13. Nội dung cần giám định y khoa:</label><textarea id="kt-noidung" rows="2"></textarea>
+            <div id="box-kt-tiensu"><label>13b. Tiền sử:</label><textarea id="kt-tiensu" rows="3"></textarea></div>
+            <label>14. Kết quả khám hiện tại:</label><textarea id="kt-ketqua" rows="5"></textarea>
+            <div id="box-kt-ketluannho"><label>14b. Kết luận chuyên khoa ({ket_luan}):</label><textarea id="kt-ketluannho" rows="2"></textarea></div>
+
+            <div class="row2">
+              <div id="box-kt-xacdinh"><label>15. Được xác định:</label><input id="kt-xacdinh"></div>
+              <div id="box-kt-tile"><label>16. Tỷ lệ TTCT (%):</label><input id="kt-tile"></div>
+              <div id="box-kt-mucdo" style="display:none;"><label>16. Mức độ khuyết tật:</label><input id="kt-mucdo"></div>
+            </div>
+
+            <div class="row2">
+              <div><label>17. Thời gian kết thúc:</label><input id="kt-tgketthuc"></div>
+              <div><label>📝 Ghi chú kiểm tra (nếu cần sửa):</label><input id="kt-note" placeholder="Ghi chú gửi lại bộ phận biên bản..."></div>
+            </div>
+          </div>
+
+          <!-- KHUNG PHẢI: TRANG WORD + CHỈNH SỬA TINYMCE (TRƯỢT TỪ PHẢI QUA TRÁI) -->
+          <div id="kt-pane-preview" class="slide-pane">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:6px;">
+              <div style="display:flex; gap:6px;">
+                <button id="kt-tab-hoichan" class="view-tab active" onclick="switchKTDocTab('hoichan')">🩺 BB Hội chẩn</button>
+                <button id="kt-tab-hoidong" class="view-tab" onclick="switchKTDocTab('hoidong')">🏛️ BB Hội đồng</button>
+                <button id="kt-tab-giamdinh" class="view-tab" onclick="switchKTDocTab('giamdinh')">📋 BB Giám định Y khoa</button>
+              </div>
+              <span style="font-size:12px; color:var(--muted);">Trình soạn thảo TinyMCE • Khổ A4 (2cm / 2cm / 3cm / 1.5cm)</span>
+            </div>
+            <div id="kt-temp-docx" style="display:none;"></div>
+            <div class="word-well" style="display:flex; justify-content:center;">
+              <div style="width:210mm; background:#fff; box-shadow:0 4px 15px rgba(0,0,0,0.15);">
+                <textarea id="kt-tinymce-area"></textarea>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- THANH 3 NÚT NHỎ Ở DƯỚI CÙNG -->
+        <div class="kt-bottom-bar no-print">
+          <button class="kt-small-btn primary" onclick="finishReviewAndReturn(backToKTList)">✅ Đã xong</button>
+          <button class="kt-small-btn" onclick="downloadKTWord()">📥 Tải file Word</button>
+          <button id="kt-toggle-preview-btn" class="kt-small-btn" style="color:var(--accent);" onclick="toggleKTPreviewSlide()">👁️ Xem trước file</button>
+        </div>
+      </div>
     </div>
   </div>
-  <div id="rev-area"></div>
 </div>
-<script src="db.js"></script>
-<script>
-const user = checkAuth("REVIEWER");
-if (user) document.getElementById("uname").innerText = "🔍 " + user.n;
-window.onload = syncData;
-
-async function syncData() {
-  await loadFromGitHub();
-  const rev = db.records.filter(r => r.status === "Chờ kiểm tra");
-  const area = document.getElementById("rev-area");
-  if (!rev.length) return area.innerHTML = `<div class="card">Không có hồ sơ nào đang chờ kiểm tra.</div>`;
-  
-  area.innerHTML = `
-    <div class="card">
-      <h3>🔍 Kiểm Tra & Phê Duyệt</h3>
-      <select id="rv-rec" onchange="loadDetails()">${rev.map(r => `<option value="${r.id}">${r.id} - ${r.name}</option>`).join('')}</select>
-      <div id="rv-details" style="margin-top:12px;"></div>
-      <input id="rv-note" placeholder="Ghi chú trả lại (nếu có sai sót)...">
-      <button style="background:#ffc107; color:#000;" onclick="reviewAction(false)">↩️ Trả lại Tạo biên bản</button>
-      <button style="background:#198754;" onclick="reviewAction(true)">✅ Phê duyệt hoàn tất</button>
-    </div>`;
-  loadDetails();
-}
-
-function loadDetails() {
-  const rec = db.records.find(r => r.id === document.getElementById('rv-rec').value);
-  let html = `<p><b>Đối tượng:</b> ${rec.name} (${rec.type})</p>`;
-  for (let k in rec.minutes) html += `<div style="background:#f8f9fa; padding:10px; border-radius:6px; margin-bottom:8px; white-space:pre-wrap;"><b>📄 ${k}:</b>\n${rec.minutes[k]}</div>`;
-  document.getElementById('rv-details').innerHTML = html;
-}
-
-async function reviewAction(approve) {
-  const rec = db.records.find(r => r.id === document.getElementById('rv-rec').value);
-  if (approve) { rec.status = "Hoàn tất"; alert("Đã phê duyệt hồ sơ!"); }
-  else { rec.status = "Trả lại sửa"; rec.reviewNote = document.getElementById('rv-note').value || "Cần rà soát lại."; alert("Đã trả lại Tạo biên bản!"); }
-  await saveDB(); syncData();
-}
-</script>
-</body>
-</html>
