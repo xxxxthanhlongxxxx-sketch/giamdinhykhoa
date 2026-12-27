@@ -9,6 +9,7 @@
   <script src="https://cdn.jsdelivr.net/npm/file-saver@2.0.5/dist/FileSaver.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/docx-preview@0.1.20/dist/docx-preview.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
   <style>
     .slide-stage { position: relative; width: 100%; height: 70vh; overflow: hidden; }
     .slide-pane {
@@ -44,10 +45,14 @@
     <div class="folder-body">
       <div class="folder-top-row no-print"><div id="user-bar-box"></div></div>
 
-      <div id="bb-list-view" class="glass-card" style="max-height:78vh; overflow-y:auto;">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-          <h3 id="bb-list-heading" style="margin:0; font-size:17px;">📋 Hồ sơ chờ chuẩn bị biên bản</h3>
-          <button class="view-tab" onclick="syncData()">🔄 Làm mới</button>
+         <div id="bb-list-view" class="glass-card" style="max-height:78vh; overflow-y:auto;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
+          <h3 id="bb-list-heading" style="margin:0; font-size:17px;">📋 Hồ sơ theo từng đợt khám</h3>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn-3d btn-primary-3d" style="width:auto; flex-direction:row; padding:7px 13px;" onclick="openBBMeetingModal('HOICHAN')">📋 Lập danh sách hội chẩn</button>
+            <button class="btn-3d btn-primary-3d" style="width:auto; flex-direction:row; padding:7px 13px;" onclick="openBBMeetingModal('HOIDONG')">🏛️ Lập danh sách hội đồng</button>
+            <button class="view-tab" onclick="syncData()">🔄 Làm mới</button>
+          </div>
         </div>
         <div id="bb-records-container"></div>
       </div>
@@ -159,6 +164,7 @@
 <script src="db.js"></script>
 <script src="user-bar.js"></script>
 <script src="loading-modal.js"></script>
+<script src="bb-meeting-list.js"></script>
 <script src="bienban-logic.js?v=4"></script>
 <script>
 const user = checkAuth("CREATOR");
@@ -201,24 +207,48 @@ function backToBBList() {
 function renderCreatorListPC() {
   const box = document.getElementById("bb-records-container");
   let list = getVisibleRecordsForCreator();
-  if (activeBBGroupIdx >= 0) list = list.filter(({ r }) => BB_EXAM_GROUPS[activeBBGroupIdx].matches.some(m => r.type.startsWith(m)));
+  if (activeBBGroupIdx >= 0) {
+    list = list.filter(({ r }) => BB_EXAM_GROUPS[activeBBGroupIdx].matches.some(m => r.type.startsWith(m)));
+  }
   if (!list.length) return box.innerHTML = "<small>Hiện không có hồ sơ nào khả dụng trong mục này.</small>";
 
-  box.innerHTML = list.slice().reverse().map(({ r, idx }) => {
-    const isMine = !!r.claimedBy, isReviewed = r.status === "Đã kiểm tra xong";
-    return `<div class="glass-card" style="margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; border-left:4px solid ${isReviewed ? '#0284c7' : isMine ? '#15803d' : 'var(--accent)'};">
-      <div>
-        <strong style="font-size:15px;">[Mã: ${r.id}] ${r.name}</strong>
-        <div style="font-size:12.5px; color:var(--muted); margin-top:3px;">${r.type} • Khám: <b>${r.date || 'Chưa hẹn'}</b> • Trạng thái: <b style="color:${isReviewed ? '#15803d' : 'inherit'};">${r.status}</b></div>
-        ${r.reviewNote ? `<div style="font-size:12px; color:#b45309; margin-top:2px;">📝 Ghi chú kiểm tra: ${r.reviewNote}</div>` : ''}
-      </div>
-      <div style="display:flex; gap:8px;">
-        ${isMine
-          ? `<button class="btn-3d btn-primary-3d" style="width:auto; flex-direction:row; padding:7px 14px;" onclick="openMinuteEditorPC(${idx})">${isReviewed ? '✅ Mở biên bản đã duyệt' : '✍️ Tiếp tục làm biên bản'}</button>
-             <button class="view-tab" style="color:#dc2626;" onclick="releaseRecordClaim(${idx}, renderCreatorListPC)">↩️ Trả lại DS</button>`
-          : `<button class="btn-3d btn-primary-3d" style="width:auto; flex-direction:row; padding:7px 14px;" onclick="claimRecordForMe(${idx}, openMinuteEditorPC)">✅ Chọn hồ sơ</button>`}
-      </div>
-    </div>`;
+  // Gom nhóm hồ sơ theo Đợt khám
+  const batches = {};
+  list.forEach(({ r, idx }) => {
+    const batchDate = bbmExtractDate(r.date);
+    if (!batches[batchDate]) batches[batchDate] = { dateLabel: batchDate, items: [] };
+    batches[batchDate].items.push({ r, idx });
+  });
+
+  const sortedBatches = Object.values(batches).sort((a, b) => {
+    const pD = s => { const p = s.split('/'); return p.length === 3 ? new Date(p[2], p[1] - 1, p[0]).getTime() : 0; };
+    return pD(b.dateLabel) - pD(a.dateLabel);
+  });
+
+  box.innerHTML = sortedBatches.map((b, bIdx) => {
+    const rowsHtml = b.items.slice().reverse().map(({ r, idx }) => {
+      const isMine = !!r.claimedBy, isReviewed = r.status === "Đã kiểm tra xong";
+      return `<div class="glass-card" style="margin-bottom:8px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; border-left:4px solid ${isReviewed ? '#0284c7' : isMine ? '#15803d' : 'var(--accent)'};">
+        <div>
+          <strong style="font-size:15px;">[Mã: ${r.id}] ${r.name}</strong>
+          <div style="font-size:12.5px; color:var(--muted); margin-top:3px;">${r.type} • Giờ khám: <b>${r.date || 'Chưa hẹn'}</b> • Trạng thái: <b style="color:${isReviewed ? '#15803d' : 'inherit'};">${r.status}</b></div>
+          ${r.reviewNote ? `<div style="font-size:12px; color:#b45309; margin-top:2px;">📝 Ghi chú kiểm tra: ${r.reviewNote}</div>` : ''}
+        </div>
+        <div style="display:flex; gap:8px;">
+          ${isMine
+            ? `<button class="btn-3d btn-primary-3d" style="width:auto; flex-direction:row; padding:7px 14px;" onclick="openMinuteEditorPC(${idx})">${isReviewed ? '✅ Mở biên bản đã duyệt' : '✍️ Tiếp tục làm biên bản'}</button>
+               <button class="view-tab" style="color:#dc2626;" onclick="releaseRecordClaim(${idx}, renderCreatorListPC)">↩️ Trả lại DS</button>`
+            : `<button class="btn-3d btn-primary-3d" style="width:auto; flex-direction:row; padding:7px 14px;" onclick="claimRecordForMe(${idx}, openMinuteEditorPC)">✅ Chọn hồ sơ</button>`}
+        </div>
+      </div>`;
+    }).join('');
+
+    return `<details class="glass-card" style="margin-bottom:12px; padding:12px 16px;" ${bIdx === 0 ? 'open' : ''}>
+      <summary style="cursor:pointer; font-weight:700; font-size:15px; color:var(--accent); display:flex; justify-content:space-between; align-items:center; list-style:none;">
+        <span>🩺 Đợt khám: ${b.dateLabel} <small style="color:var(--muted); font-weight:500;">(${b.items.length} hồ sơ)</small></span>
+      </summary>
+      <div style="margin-top:10px; padding-top:8px; border-top:1px solid var(--line);">${rowsHtml}</div>
+    </details>`;
   }).join('');
 }
 
