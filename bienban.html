@@ -337,6 +337,61 @@ function applyBBFontSize() {
   document.head.appendChild(st);
 }
 function changeBBFontSize(delta) { bbCurrentFontSize = Math.min(22, Math.max(13, bbCurrentFontSize + delta)); localStorage.setItem("gdyk_bb_fontsize", bbCurrentFontSize); applyBBFontSize(); }
+// --- ĐỒNG BỘ 2 CHIỀU VỚI ĐIỆN THOẠI THEO VỊ TRÍ CON TRỎ ---
+const SYNC_FIELD_LABELS = {
+  "bb-hoten": "1. Họ và tên", "bb-ngaysinh": "2. Ngày sinh", "bb-diachitr": "3. Nơi thường trú",
+  "bb-diachi": "4. Chỗ ở hiện tại", "bb-cccd": "5. Số CCCD", "bb-ngaycap": "6. Ngày cấp CCCD",
+  "bb-noicap": "7. Nơi cấp CCCD", "bb-bhxh": "8. Số sổ BHXH", "bb-denghi": "9. Đề nghị của",
+  "bb-giaygt": "10. Giấy giới thiệu", "bb-ngayhc": "11. Ngày Hội chẩn", "bb-ngayhop": "12. Ngày họp HĐ",
+  "bb-noidung": "13. Nội dung cần GĐYK", "bb-tiensu": "13b. Tiền sử",
+  "bb-ketqua": "14. Kết quả khám hiện tại", "bb-ketluannho": "14b. Kết luận chuyên khoa",
+  "bb-xacdinh": "15. Được xác định", "bb-tile": "16. Tỷ lệ TTCT (%)",
+  "bb-mucdo": "16. Mức độ khuyết tật", "bb-tgketthuc": "17. Thời gian kết thúc"
+};
+
+let lastPushedCursorKey = "";
+
+document.addEventListener("focusin", async (e) => {
+  const el = e.target;
+  if (!el || !el.id || !SYNC_FIELD_LABELS[el.id] || selectedRecordIdx < 0) return;
+
+  const r = db.records[selectedRecordIdx];
+  const myUser = JSON.parse(sessionStorage.getItem("gdyk_user") || "{}").u;
+  const cursorKey = `${myUser}_${r.id}_${el.id}_${el.value}`;
+  if (cursorKey === lastPushedCursorKey) return;
+  lastPushedCursorKey = cursorKey;
+
+  if (!db.liveCursors) db.liveCursors = {};
+  db.liveCursors[myUser] = {
+    recId: r.id,
+    recName: r.name,
+    facility: currentFacility,
+    fieldId: el.id,
+    fieldLabel: SYNC_FIELD_LABELS[el.id],
+    text: el.value,
+    updatedAt: Date.now()
+  };
+  await saveDB(); // Lưu ngầm vị trí con trỏ lên GitHub
+});
+
+// Tự động kiểm tra mỗi 3.5 giây xem Điện thoại có đẩy nội dung mới về ô con trỏ không
+setInterval(async () => {
+  if (selectedRecordIdx < 0 || document.getElementById("bb-detail-view").style.display === "none") return;
+  const myUser = JSON.parse(sessionStorage.getItem("gdyk_user") || "{}").u;
+  const oldSyncTime = (db.liveCursors && db.liveCursors[myUser]) ? db.liveCursors[myUser].mobilePushedAt : 0;
+
+  await loadFromGitHub();
+  const cur = db.liveCursors && db.liveCursors[myUser];
+  if (cur && cur.mobilePushedAt && cur.mobilePushedAt > (oldSyncTime || 0)) {
+    const targetEl = document.getElementById(cur.fieldId);
+    if (targetEl && db.records[selectedRecordIdx].id === cur.recId) {
+      targetEl.value = cur.text;
+      targetEl.style.transition = "background 0.4s";
+      targetEl.style.background = "#dcfce7";
+      setTimeout(() => { targetEl.style.background = ""; }, 1200);
+    }
+  }
+}, 3500);
 </script>
 </body>
 </html>
