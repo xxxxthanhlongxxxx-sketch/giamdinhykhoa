@@ -37,40 +37,52 @@
 
       <!-- KHU VỰC 2: SOẠN THẢO 3 LOẠI BIÊN BẢN -->
       <div id="bb-form-view" class="three-col-layout" style="display:none;">
-        <div class="glass-card no-print" style="max-height:78vh; overflow-y:auto;">
-          <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom:8px; border-bottom:1px solid var(--line);">
-            <strong id="bb-active-patient" style="color:var(--accent); font-size:14px;">Chưa chọn hồ sơ</strong>
-            <button class="view-tab" style="padding:4px 8px;" onclick="backToBBList()">⬅️ Danh sách</button>
+                <div id="bb-left-panel" class="glass-card no-print" style="max-height:78vh; overflow-y:auto;">
+          <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom:8px; border-bottom:1px solid var(--line); gap:6px; flex-wrap:wrap;">
+            <strong id="bb-active-patient" style="color:var(--accent); font-size:15px;">Chưa chọn hồ sơ</strong>
+            <div style="display:flex; gap:5px; align-items:center;">
+              <button class="view-tab" style="padding:4px 8px;" onclick="changeBBFontSize(-1)" title="Giảm cỡ chữ">A-</button>
+              <button class="view-tab" style="padding:4px 8px;" onclick="changeBBFontSize(1)" title="Tăng cỡ chữ">A+</button>
+              <button class="view-tab" style="padding:4px 8px;" onclick="backToBBList()">⬅️ Danh sách</button>
+            </div>
           </div>
 
-          <div class="row2">
-            <div><label>1. Họ và tên:</label><input id="bb-hoten" oninput="updateMinutePreview()"></div>
-            <div><label>2. Ngày tháng năm sinh:</label><input id="bb-ngaysinh" oninput="updateMinutePreview()" placeholder="dd/mm/yyyy"></div>
-          </div>
-          <label>3. Nơi thường trú:</label><input id="bb-diachitr" oninput="updateMinutePreview()">
-          <label>4. Chỗ ở hiện tại:</label><input id="bb-diachi" oninput="updateMinutePreview()">
+          <!-- THẺ GỘP MỤC 1 ĐẾN MỤC 12: PHẦN HÀNH CHÍNH (Nhấp tiêu đề để thu gọn/mở rộng) -->
+          <details class="glass-card" style="margin-top:10px; padding:10px 12px; background:var(--well);" open>
+            <summary style="cursor:pointer; font-weight:700; color:var(--accent); font-size:14.5px; list-style:none;">
+              📋 Phần hành chính (Mục 1 – 12) ▾
+            </summary>
+            <div style="margin-top:8px; padding-top:6px; border-top:1px solid var(--line);">
+              <div class="row2">
+                <div><label>1. Họ và tên:</label><input id="bb-hoten" oninput="updateMinutePreview()"></div>
+                <div><label>2. Ngày tháng năm sinh:</label><input id="bb-ngaysinh" oninput="updateMinutePreview()" placeholder="dd/mm/yyyy"></div>
+              </div>
+              <label>3. Nơi thường trú:</label><input id="bb-diachitr" oninput="updateMinutePreview()">
+              <label>4. Chỗ ở hiện tại:</label><input id="bb-diachi" oninput="updateMinutePreview()">
 
-          <div class="row2">
-            <div><label>5. Số CCCD:</label><input id="bb-cccd" oninput="updateMinutePreview()"></div>
-            <div><label>6. Ngày cấp CCCD:</label><input id="bb-ngaycap" oninput="updateMinutePreview()"></div>
-          </div>
-          <div class="row2">
-            <div><label>7. Nơi cấp CCCD:</label><input id="bb-noicap" oninput="updateMinutePreview()"></div>
-            <div><label>8. Số sổ BHXH:</label><input id="bb-bhxh" value="Nếu có" oninput="updateMinutePreview()"></div>
-          </div>
+              <div class="row2">
+                <div><label>5. Số CCCD:</label><input id="bb-cccd" oninput="updateMinutePreview()"></div>
+                <div><label>6. Ngày cấp CCCD:</label><input id="bb-ngaycap" oninput="updateMinutePreview()"></div>
+              </div>
+              <div class="row2">
+                <div><label>7. Nơi cấp CCCD:</label><input id="bb-noicap" oninput="updateMinutePreview()"></div>
+                <div><label>8. Số sổ BHXH:</label><input id="bb-bhxh" value="Nếu có" oninput="updateMinutePreview()"></div>
+              </div>
 
-          <label>9. Đề nghị của:</label><input id="bb-denghi" oninput="updateMinutePreview()">
-          <label>10. Giấy giới thiệu:</label><input id="bb-giaygt" value="ngày ... tháng ... năm ..." oninput="updateMinutePreview()">
+              <label>9. Đề nghị của:</label><input id="bb-denghi" oninput="updateMinutePreview()">
+              <label>10. Giấy giới thiệu:</label><input id="bb-giaygt" value="ngày ... tháng ... năm ..." oninput="updateMinutePreview()">
 
-          <div class="row2">
-            <div><label>11. Ngày Hội chẩn (dd/mm/yyyy):</label><input id="bb-ngayhc" oninput="updateMinutePreview()" placeholder="VD: 24/12/2026"></div>
-            <div><label>12. Ngày họp HĐ (dd/mm/yyyy):</label><input id="bb-ngayhop" oninput="updateMinutePreview()" placeholder="VD: 25/12/2026"></div>
-          </div>
+              <div class="row2">
+                <div><label>11. Ngày Hội chẩn (dd/mm/yyyy):</label><input id="bb-ngayhc" oninput="updateMinutePreview()" placeholder="VD: 24/12/2026"></div>
+                <div><label>12. Ngày họp HĐ (dd/mm/yyyy):</label><input id="bb-ngayhop" oninput="updateMinutePreview()" placeholder="VD: 25/12/2026"></div>
+              </div>
+            </div>
+          </details>
 
-                    <label>13. Nội dung cần giám định y khoa:</label>
+          <!-- CÁC MỤC CHUYÊN MÔN & KẾT LUẬN (NẰM RIÊNG Ở NGOÀI) -->
+          <label>13. Nội dung cần giám định y khoa:</label>
           <textarea id="bb-noidung" rows="2" oninput="updateMinutePreview()"></textarea>
 
-          <!-- MỤC TIỀN SỬ (Tự động hiện với BHXH 1 lần, TNLĐ, Người khuyết tật, Theo yêu cầu) -->
           <div id="box-bb-tiensu" style="display:none;">
             <label>13b. Tiền sử:</label>
             <textarea id="bb-tiensu" rows="3" style="resize:vertical; overflow-y:auto;" oninput="updateMinutePreview()" placeholder="Nhập tiền sử bệnh lý, quá trình điều trị..."></textarea>
@@ -78,13 +90,12 @@
 
           <label>14. Kết quả khám hiện tại (Cuộn khi dài):</label>
           <textarea id="bb-ketqua" rows="5" style="resize:vertical; overflow-y:auto;" oninput="updateMinutePreview()" placeholder="Nhập chi tiết kết quả khám chuyên khoa, cận lâm sàng..."></textarea>
-         <!-- MỤC 14b: KẾT LUẬN NHỎ ({ket_luan}) - Tự động hiện với Tai nạn lao động & Người khuyết tật -->
+
           <div id="box-bb-ketluannho" style="display:none;">
-            <label>14b. Kết luận:</label>
-            <textarea id="bb-ketluannho" rows="3" style="resize:vertical; overflow-y:auto;" oninput="updateMinutePreview()" placeholder="Nhập kết luận sau khi khám hiện tại..."></textarea>
+            <label>14b. Kết luận (Điền vào {ket_luan}):</label>
+            <textarea id="bb-ketluannho" rows="3" style="resize:vertical; overflow-y:auto;" oninput="updateMinutePreview()" placeholder="Nhập kết luận chuyên khoa..."></textarea>
           </div>
 
-          <!-- MỤC KẾT LUẬN -->
           <div id="box-bb-ketluan">
             <div class="row2">
               <div id="box-bb-xacdinh"><label>15. Được xác định:</label><input id="bb-xacdinh" oninput="updateMinutePreview()"></div>
@@ -316,6 +327,28 @@ function printActiveMinute() {
   w.focus();
   setTimeout(() => { w.print(); w.close(); }, 300);
 }
+  let bbCurrentFontSize = parseInt(localStorage.getItem("gdyk_bb_fontsize") || "16", 10);
+
+  function applyBBFontSize() {
+    let st = document.getElementById("bb-dynamic-font-style");
+    if (!st) {
+      st = document.createElement("style");
+      st.id = "bb-dynamic-font-style";
+      document.head.appendChild(st);
+    }
+    st.innerHTML = `
+      #bb-left-panel input, #bb-left-panel textarea, #bb-left-panel select { font-size: ${bbCurrentFontSize}px !important; }
+      #bb-left-panel label { font-size: ${Math.max(12, bbCurrentFontSize - 2)}px !important; }
+    `;
+  }
+
+  function changeBBFontSize(delta) {
+    bbCurrentFontSize = Math.min(22, Math.max(13, bbCurrentFontSize + delta));
+    localStorage.setItem("gdyk_bb_fontsize", bbCurrentFontSize);
+    applyBBFontSize();
+  }
+
+  applyBBFontSize();
 </script>
 </body>
 </html>
