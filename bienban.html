@@ -44,7 +44,6 @@
     <div class="folder-body">
       <div class="folder-top-row no-print"><div id="user-bar-box"></div></div>
 
-      <!-- KHU VỰC 1: DANH SÁCH HỒ SƠ CHỜ LẬP BIÊN BẢN -->
       <div id="bb-list-view" class="glass-card" style="max-height:78vh; overflow-y:auto;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
           <h3 id="bb-list-heading" style="margin:0; font-size:17px;">📋 Hồ sơ chờ chuẩn bị biên bản</h3>
@@ -53,17 +52,15 @@
         <div id="bb-records-container"></div>
       </div>
 
-      <!-- KHU VỰC 2: SOẠN THẢO TOÀN TRANG + HIỆU ỨNG TRƯỢT XEM TRƯỚC WORD / TINYMCE -->
       <div id="bb-detail-view" class="glass-card" style="display:none;">
         <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom:8px; border-bottom:1px solid var(--line); margin-bottom:8px; flex-wrap:wrap; gap:8px;">
           <strong id="bb-active-patient" style="color:var(--accent); font-size:15.5px;">Chưa chọn hồ sơ</strong>
           <div style="display:flex; gap:6px; align-items:center;">
-            <button class="view-tab" style="padding:4px 8px;" onclick="changeBBFontSize(-1)" title="Giảm cỡ chữ">A-</button>
-            <button class="view-tab" style="padding:4px 8px;" onclick="changeBBFontSize(1)" title="Tăng cỡ chữ">A+</button>
+            <button class="view-tab" style="padding:4px 8px;" onclick="changeBBFontSize(-1)">A-</button>
+            <button class="view-tab" style="padding:4px 8px;" onclick="changeBBFontSize(1)">A+</button>
             <button class="view-tab" style="padding:4px 10px;" onclick="backToBBList()">⬅️ Danh sách</button>
           </div>
         </div>
-
         <div id="bb-slide-stage" class="slide-stage">
           <!-- KHUNG TRÁI: TOÀN TRANG NỘI DUNG NHẬP LIỆU -->
           <div id="bb-pane-form" class="slide-pane">
@@ -131,7 +128,7 @@
             <input id="bb-tgketthuc" value="10h30" placeholder="VD: 10h30">
           </div>
 
-          <!-- KHUNG PHẢI: XEM TRỰC TIẾP FILE WORD (TRƯỢT TỪ PHẢI QUA TRÁI) -->
+          <!-- KHUNG PHẢI: XEM TRỰC TIẾP FILE WORD THUẦN TÚY (TRƯỢT TỪ PHẢI QUA TRÁI) -->
           <div id="bb-pane-preview" class="slide-pane">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:6px;">
               <div style="display:flex; gap:6px;">
@@ -147,6 +144,7 @@
               </div>
             </div>
           </div>
+        </div>
 
         <!-- THANH 3 NÚT NHỎ Ở DƯỚI CÙNG -->
         <div class="bb-bottom-bar no-print">
@@ -161,48 +159,32 @@
 <script src="db.js"></script>
 <script src="user-bar.js"></script>
 <script src="loading-modal.js"></script>
-<script src="bienban-logic.js?v=3"></script>
+<script src="bienban-logic.js?v=4"></script>
 <script>
 const user = checkAuth("CREATOR");
 let activeBBGroupIdx = -1;
 let isBBPreviewMode = false;
 
 window.onload = async () => {
-  initUserBar("user-bar-box", "CREATOR", () => {
-    selectedRecordIdx = -1;
-    activeBBGroupIdx = -1;
-    backToBBList();
-  });
+  initUserBar("user-bar-box", "CREATOR", () => { selectedRecordIdx = -1; activeBBGroupIdx = -1; backToBBList(); });
   renderBBSidebar();
   applyBBFontSize();
   await syncData();
 };
 
-async function syncData() {
-  await loadFromGitHub();
-  renderCreatorListPC();
-}
+async function syncData() { await loadFromGitHub(); renderCreatorListPC(); }
 
 function renderBBSidebar() {
   let html = `<div class="dock-lobe" id="bb-dock-lobe"></div>`;
   html += `<button class="dock-btn ${activeBBGroupIdx === -1 ? 'active' : ''}" title="Tất cả hồ sơ" onmouseenter="peekBBLobe(this)" onmouseleave="snapBBLobe()" onclick="selectBBGroup(-1)"><span style="font-size:19px;">📂</span></button>`;
-  html += BB_EXAM_GROUPS.map((g, i) => `
-    <button class="dock-btn ${activeBBGroupIdx === i ? 'active' : ''}" title="${g.label}" onmouseenter="peekBBLobe(this)" onmouseleave="snapBBLobe()" onclick="selectBBGroup(${i})">
-      ${g.iconHtml}
-    </button>`).join('');
+  html += BB_EXAM_GROUPS.map((g, i) => `<button class="dock-btn ${activeBBGroupIdx === i ? 'active' : ''}" title="${g.label}" onmouseenter="peekBBLobe(this)" onmouseleave="snapBBLobe()" onclick="selectBBGroup(${i})">${g.iconHtml}</button>`).join('');
   html += `<div class="dock-sep"></div><button class="dock-btn" title="Sáng / Tối" onclick="document.documentElement.setAttribute('data-theme', document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark')"><span style="font-size:18px;">☀️</span></button>`;
   document.getElementById("bb-sidebar-cats").innerHTML = html;
   setTimeout(snapBBLobe, 20);
 }
-
 function peekBBLobe(btn) { const l = document.getElementById("bb-dock-lobe"); if (l && btn) { l.style.top = (btn.offsetTop - 6) + "px"; l.style.transform = btn.classList.contains("active") ? "translateX(0)" : "translateX(-14px)"; } }
 function snapBBLobe() { const l = document.getElementById("bb-dock-lobe"), a = document.querySelector("#bb-sidebar-cats .dock-btn.active"); if (l && a) { l.style.top = (a.offsetTop - 6) + "px"; l.style.transform = "translateX(0)"; } }
-
-function selectBBGroup(gIdx) {
-  activeBBGroupIdx = gIdx;
-  renderBBSidebar();
-  backToBBList();
-}
+function selectBBGroup(gIdx) { activeBBGroupIdx = gIdx; renderBBSidebar(); backToBBList(); }
 
 function backToBBList() {
   isBBPreviewMode = false;
@@ -219,30 +201,24 @@ function backToBBList() {
 function renderCreatorListPC() {
   const box = document.getElementById("bb-records-container");
   let list = getVisibleRecordsForCreator();
-  if (activeBBGroupIdx >= 0) {
-    const matches = BB_EXAM_GROUPS[activeBBGroupIdx].matches;
-    list = list.filter(({ r }) => matches.some(m => r.type.startsWith(m)));
-  }
+  if (activeBBGroupIdx >= 0) list = list.filter(({ r }) => BB_EXAM_GROUPS[activeBBGroupIdx].matches.some(m => r.type.startsWith(m)));
   if (!list.length) return box.innerHTML = "<small>Hiện không có hồ sơ nào khả dụng trong mục này.</small>";
 
   box.innerHTML = list.slice().reverse().map(({ r, idx }) => {
-    const isMine = !!r.claimedBy;
-    const isReviewed = r.status === "Đã kiểm tra xong";
-    return `
-      <div class="glass-card" style="margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; border-left:4px solid ${isReviewed ? '#0284c7' : isMine ? '#15803d' : 'var(--accent)'};">
-        <div>
-          <strong style="font-size:15px;">[Mã: ${r.id}] ${r.name}</strong>
-          <div style="font-size:12.5px; color:var(--muted); margin-top:3px;">${r.type} • Khám: <b>${r.date || 'Chưa hẹn'}</b> • Trạng thái: <b style="color:${isReviewed ? '#15803d' : 'inherit'};">${r.status}</b></div>
-          ${r.reviewNote ? `<div style="font-size:12px; color:#b45309; margin-top:2px;">📝 Ghi chú kiểm tra: ${r.reviewNote}</div>` : ''}
-        </div>
-        <div style="display:flex; gap:8px;">
-          ${isMine
-            ? `<button class="btn-3d btn-primary-3d" style="width:auto; flex-direction:row; padding:7px 14px;" onclick="openMinuteEditorPC(${idx})">${isReviewed ? '✅ Mở biên bản đã duyệt' : '✍️ Tiếp tục làm biên bản'}</button>
-               <button class="view-tab" style="color:#dc2626;" onclick="releaseRecordClaim(${idx}, renderCreatorListPC)">↩️ Trả lại DS</button>`
-            : `<button class="btn-3d btn-primary-3d" style="width:auto; flex-direction:row; padding:7px 14px;" onclick="claimRecordForMe(${idx}, openMinuteEditorPC)">✅ Chọn hồ sơ</button>`
-          }
-        </div>
-      </div>`;
+    const isMine = !!r.claimedBy, isReviewed = r.status === "Đã kiểm tra xong";
+    return `<div class="glass-card" style="margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; border-left:4px solid ${isReviewed ? '#0284c7' : isMine ? '#15803d' : 'var(--accent)'};">
+      <div>
+        <strong style="font-size:15px;">[Mã: ${r.id}] ${r.name}</strong>
+        <div style="font-size:12.5px; color:var(--muted); margin-top:3px;">${r.type} • Khám: <b>${r.date || 'Chưa hẹn'}</b> • Trạng thái: <b style="color:${isReviewed ? '#15803d' : 'inherit'};">${r.status}</b></div>
+        ${r.reviewNote ? `<div style="font-size:12px; color:#b45309; margin-top:2px;">📝 Ghi chú kiểm tra: ${r.reviewNote}</div>` : ''}
+      </div>
+      <div style="display:flex; gap:8px;">
+        ${isMine
+          ? `<button class="btn-3d btn-primary-3d" style="width:auto; flex-direction:row; padding:7px 14px;" onclick="openMinuteEditorPC(${idx})">${isReviewed ? '✅ Mở biên bản đã duyệt' : '✍️ Tiếp tục làm biên bản'}</button>
+             <button class="view-tab" style="color:#dc2626;" onclick="releaseRecordClaim(${idx}, renderCreatorListPC)">↩️ Trả lại DS</button>`
+          : `<button class="btn-3d btn-primary-3d" style="width:auto; flex-direction:row; padding:7px 14px;" onclick="claimRecordForMe(${idx}, openMinuteEditorPC)">✅ Chọn hồ sơ</button>`}
+      </div>
+    </div>`;
   }).join('');
 }
 
@@ -251,33 +227,21 @@ function openMinuteEditorPC(idx) {
   const r = db.records[idx];
   const matchedGrpIdx = BB_EXAM_GROUPS.findIndex(g => g.matches.some(m => r.type.startsWith(m)));
   if (matchedGrpIdx >= 0) { activeBBGroupIdx = matchedGrpIdx; renderBBSidebar(); }
-
   const noteBox = document.getElementById("bb-review-note-box");
-  if (r.reviewNote) {
-    noteBox.style.display = "block";
-    noteBox.innerText = `📝 Ghi chú từ bộ phận Kiểm tra (${r.reviewedBy || ""}): ${r.reviewNote}`;
-  } else {
-    noteBox.style.display = "none";
-  }
+  if (r.reviewNote) { noteBox.style.display = "block"; noteBox.innerText = `📝 Ghi chú từ bộ phận Kiểm tra (${r.reviewedBy || ""}): ${r.reviewNote}`; }
+  else noteBox.style.display = "none";
 
   document.getElementById("bb-list-view").style.display = "none";
   document.getElementById("bb-detail-view").style.display = "block";
   document.getElementById("folder-title-text").innerText = `${r.type.replace(/^\d+\.\s*/, "")} — [Mã ${r.id}] ${r.name}`;
   document.getElementById("bb-active-patient").innerText = `[Mã ${r.id}] ${r.name}`;
 }
-function toggleBBPreviewSlide() {
-  const stage = document.getElementById("bb-slide-stage");
-  const btn = document.getElementById("bb-toggle-preview-btn");
-  isBBPreviewMode = !isBBPreviewMode;
 
-  if (isBBPreviewMode) {
-    stage.classList.add("is-preview");
-    btn.innerHTML = "⬅️ Quay lại";
-    loadBBPreviewContent();
-  } else {
-    stage.classList.remove("is-preview");
-    btn.innerHTML = "👁️ Xem trước file";
-  }
+function toggleBBPreviewSlide() {
+  const stage = document.getElementById("bb-slide-stage"), btn = document.getElementById("bb-toggle-preview-btn");
+  isBBPreviewMode = !isBBPreviewMode;
+  if (isBBPreviewMode) { stage.classList.add("is-preview"); btn.innerHTML = "⬅️ Quay lại"; loadBBPreviewContent(); }
+  else { stage.classList.remove("is-preview"); btn.innerHTML = "👁️ Xem trước file"; }
 }
 
 function switchMinuteType(typeKey) {
@@ -289,20 +253,14 @@ function switchMinuteType(typeKey) {
 async function loadBBPreviewContent() {
   const box = document.getElementById("bb-word-render");
   if (selectedRecordIdx < 0) return box.innerHTML = "<p style='padding:30px; text-align:center;'>Vui lòng chọn một hồ sơ.</p>";
-  const r = db.records[selectedRecordIdx];
-  const tpl = getMinuteTemplateDoc(r, activeMinuteTab);
-  const d = getMinuteFormData(true);
+  const r = db.records[selectedRecordIdx], tpl = getMinuteTemplateDoc(r, activeMinuteTab), d = getMinuteFormData(true);
 
   if (tpl.docxBase64) {
     try {
       box.style.padding = "0";
       const blob = buildCleanDocxMinute(tpl.docxBase64, d).getZip().generate({ type: "blob" });
-      await window.docx.renderAsync(blob, box, null, {
-        inWrapper: false, ignoreWidth: false, experimental: true, renderHeaders: false, renderFooters: false
-      });
-    } catch (err) {
-      box.innerHTML = `<p style="color:red; padding:20px;">⚠️ Lỗi đọc file Word: ${err.message}</p>`;
-    }
+      await window.docx.renderAsync(blob, box, null, { inWrapper: false, ignoreWidth: false, experimental: true, renderHeaders: false, renderFooters: false });
+    } catch (err) { box.innerHTML = `<p style="color:red; padding:20px;">⚠️ Lỗi đọc file Word: ${err.message}</p>`; }
   } else if (tpl.htmlData) {
     const ps = tpl.pageSetup || { top: 20, bottom: 20, left: 30, right: 15 };
     box.style.padding = `${ps.top}mm ${ps.right}mm ${ps.bottom}mm ${ps.left}mm`;
@@ -312,17 +270,13 @@ async function loadBBPreviewContent() {
   }
 }
 
-async function handleSendToReview() {
-  await saveMinuteRecordCommon(backToBBList);
-}
+async function handleSendToReview() { await saveMinuteRecordCommon(backToBBList); }
 
 function downloadActiveMinuteDocx() {
   if (selectedRecordIdx < 0) return showLoadingError("Chưa chọn hồ sơ!");
-  const rec = db.records[selectedRecordIdx];
-  const tpl = getMinuteTemplateDoc(rec, activeMinuteTab);
+  const rec = db.records[selectedRecordIdx], tpl = getMinuteTemplateDoc(rec, activeMinuteTab);
   if (!tpl.docxBase64) return showLoadingError("Chưa có mẫu Word (.docx) để tải!");
-  const d = getMinuteFormData(false);
-  const out = buildCleanDocxMinute(tpl.docxBase64, d).getZip().generate({ type: "blob" });
+  const out = buildCleanDocxMinute(tpl.docxBase64, getMinuteFormData(false)).getZip().generate({ type: "blob" });
   const names = { hoichan: "BB_HoiChan", hoidong: "BB_HoiDong", giamdinh: "BB_GiamDinhYK" };
   saveAs(out, `${names[activeMinuteTab]}_${rec.id}_${rec.name}.docx`);
 }
