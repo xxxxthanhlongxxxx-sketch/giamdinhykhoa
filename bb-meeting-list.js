@@ -146,12 +146,13 @@ function moveBBMGroup(idx, dir) {
   renderBBMOrderUI();
 }
 function parseBBMPerson(r) {
-  let gender = r.gender || ((r.danhXung === "Bà" || (r.info && r.info.danh_xung === "Bà")) ? "Nữ" : "Nam");
   const m = r.minutesData || {};
   const info = r.info || {};
-  let rawName = (m.ho_ten || r.name || "").trim(), gender = "Nam";
-  if (/^bà\b/i.test(rawName)) { gender = "Nữ"; rawName = rawName.replace(/^bà\b\s*/i, ""); }
-  else if (/^ông\b/i.test(rawName)) { gender = "Nam"; rawName = rawName.replace(/^ông\b\s*/i, ""); }
+  const dx = r.danhXung || info.danh_xung || "";
+  let gender = r.gender || (dx.startsWith("Bà") ? "Nữ" : "Nam");
+  let rawName = (m.ho_ten || r.name || "").trim();
+  if (/^bà\b/i.test(rawName)) { gender = "Nữ"; rawName = rawName.replace(/^bà\b\s*:?\s*/i, ""); }
+  else if (/^ông\b/i.test(rawName)) { gender = "Nam"; rawName = rawName.replace(/^ông\b\s*:?\s*/i, ""); }
 
   const parts = rawName.split(/\s+/);
   const firstName = parts.length ? parts[parts.length - 1] : "";
@@ -180,7 +181,6 @@ function parseBBMPerson(r) {
     chinhThuc: ""
   };
 }
-
 async function exportBBMeetingList(outputType) {
   const dateStr = document.getElementById("bbm-meeting-date").value.trim();
   const signerType = document.getElementById("bbm-signer").value;
