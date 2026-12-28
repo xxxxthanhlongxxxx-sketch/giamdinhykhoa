@@ -146,6 +146,7 @@ function moveBBMGroup(idx, dir) {
   renderBBMOrderUI();
 }
 function parseBBMPerson(r) {
+  let gender = r.gender || ((r.danhXung === "Bà" || (r.info && r.info.danh_xung === "Bà")) ? "Nữ" : "Nam");
   const m = r.minutesData || {};
   const info = r.info || {};
   let rawName = (m.ho_ten || r.name || "").trim(), gender = "Nam";
