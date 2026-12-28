@@ -5,6 +5,7 @@
   <title>Chuẩn Bị Biên Bản (PC) - Giám Định Y Khoa</title>
   <link rel="stylesheet" href="theme.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/superdoc@latest/dist/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/superdoc@latest/dist/superdoc.umd.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/pizzip@3.1.6/dist/pizzip.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/docxtemplater@3.47.1/build/docxtemplater.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/file-saver@2.0.5/dist/FileSaver.min.js"></script>
@@ -350,13 +351,8 @@ document.addEventListener("focusin", e => {
   if (e.target && e.target.id && SYNC_FIELD_LABELS[e.target.id]) { activeFocusFieldId = e.target.id; sendCursorStateToMobile(); }
 });
 </script>
-<script type="module">
-  let SuperDocClass = null;
+<script>
   let bbSDInstance = null;
-
-  import('https://esm.sh/superdoc@latest')
-    .then(mod => { SuperDocClass = mod.SuperDoc || mod.default; })
-    .catch(err => console.warn("SuperDoc CDN fallback:", err));
 
   window.loadBBPreviewSuperDoc = async function() {
     if (selectedRecordIdx < 0) return;
@@ -372,7 +368,7 @@ document.addEventListener("focusin", e => {
     }
 
     toolbarEl.innerHTML = "";
-    editorEl.innerHTML = "<p style='padding:30px; text-align:center; color:#475569;'>⏳ Đang dựng trang Word...</p>";
+    editorEl.innerHTML = "<p style='padding:30px; text-align:center; color:#475569;'>⏳ Đang dựng trang Word SuperDoc...</p>";
 
     try {
       const filledBlob = buildCleanDocxMinute(tpl.docxBase64, getMinuteFormData(true)).getZip().generate({
@@ -380,12 +376,13 @@ document.addEventListener("focusin", e => {
         mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
       });
 
-      if (SuperDocClass) {
+      const SD = window.SuperDoc?.SuperDoc || window.SuperDoc;
+      if (SD) {
         if (bbSDInstance && typeof bbSDInstance.destroy === "function") {
           try { bbSDInstance.destroy(); } catch (e) {}
         }
         editorEl.innerHTML = "";
-        bbSDInstance = new SuperDocClass({
+        bbSDInstance = new SD({
           selector: '#bb-sd-editor',
           document: filledBlob,
           documentMode: 'editing',
