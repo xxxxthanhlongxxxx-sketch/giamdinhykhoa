@@ -33,7 +33,15 @@
             <div><label>1. Mã số:</label><input id="in-maso" oninput="schedulePreviewUpdate()"></div>
             <div><label>2. Ngày tháng năm:</label><input id="in-ngaylap" oninput="schedulePreviewUpdate()"></div>
           </div>
-          <label>3. Tiếp nhận hồ sơ của (Ông / Bà + Họ tên):</label><input id="in-hoten" oninput="schedulePreviewUpdate()" placeholder="VD: Ông NGUYỄN VĂN A">
+          <label>3. Tiếp nhận hồ sơ của:</label>
+          <div style="display:grid; grid-template-columns: 96px 1fr; gap:8px;">
+            <select id="in-danhxung" onchange="schedulePreviewUpdate()">
+              <option value="Ông:">Ông</option>
+              <option value="Bà:">Bà</option>
+            </select>
+            <input id="in-hoten" oninput="schedulePreviewUpdate()" placeholder="VD: NGUYỄN VĂN A">
+          </div>
+
           <div class="row2">
             <div><label>3b. Ngày tháng năm sinh:</label><input id="in-ngaysinh" oninput="schedulePreviewUpdate()" placeholder="VD: 15/08/1980"></div>
             <div><label>3c. Nơi giới thiệu:</label><input id="in-noigioithieu" oninput="schedulePreviewUpdate()"></div>
@@ -185,6 +193,7 @@ function reloadRecordPC(idx) {
   ["maso","ngaylap","hoten","ngaysinh","noigioithieu","diachi","sdt","noidung","tgnhan","tgkham","tgtra","dckham","nguoinop","nguoinhan"].forEach(k => {
     const mapKey = { maso:"ma_so", ngaylap:"ngay_lap", hoten:"ho_ten", ngaysinh:"ngay_sinh", noigioithieu:"noi_gioi_thieu", diachi:"dia_chi", noidung:"noi_dung", tgnhan:"tg_nhan", tgkham:"tg_kham", tgtra:"tg_tra", dckham:"dia_chi_kham", nguoinop:"nguoi_nop", nguoinhan:"nguoi_nhan" }[k] || k;
     if (document.getElementById("in-" + k)) document.getElementById("in-" + k).value = d[mapKey] || "";
+    if (document.getElementById("in-danhxung")) document.getElementById("in-danhxung").value = d.danh_xung || r.danhXung || "Ông";
   });
   updatePreview();
 }
