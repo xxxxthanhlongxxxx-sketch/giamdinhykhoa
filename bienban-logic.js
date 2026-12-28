@@ -68,6 +68,7 @@ function getMinuteFormData(isPreview = false) {
 
   return {
     ma_so: rec ? rec.id : "...",
+    danh_xung: rec ? (rec.danhXung || info.danh_xung || "Ông:") : "Ông:",
     ho_ten: ph(document.getElementById("bb-hoten")?.value),
     ngay_sinh: ph(document.getElementById("bb-ngaysinh")?.value),
     dia_chi_tr: ph(document.getElementById("bb-diachitr")?.value),
