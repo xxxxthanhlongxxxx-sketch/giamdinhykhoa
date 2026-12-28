@@ -4,16 +4,14 @@
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Quản Trị Hệ Thống (PC) - Giám Định Y Khoa</title>
   <link rel="stylesheet" href="theme.css">
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/tinymce/6.8.3/tinymce.min.js" referrerpolicy="origin"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/superdoc@latest/dist/style.css">
   <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/docx-preview@0.1.20/dist/docx-preview.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/file-saver@2.0.5/dist/FileSaver.min.js"></script>
   <style>
     .badge-ok { background:#dcfce7; color:#166534; padding:3px 9px; border-radius:8px; font-size:11.5px; font-weight:700; }
     .badge-no { background:#fee2e2; color:#991b1b; padding:3px 9px; border-radius:8px; font-size:11.5px; font-weight:700; }
     .sub-doc-row { padding:10px 12px; margin-top:8px; border-radius:12px; background:rgba(255,255,255,0.65); border:1px solid var(--line); }
-    .page-setup-bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:8px 12px; margin-bottom:8px; border-radius:10px; background:var(--well); font-size:12.5px; font-weight:700; }
-    .page-setup-bar select, .page-setup-bar input { width:auto; margin:0; padding:4px 8px; }
-    .page-setup-bar input { width:54px; text-align:center; }
   </style>
 </head>
 <body>
@@ -34,42 +32,19 @@
   </div>
 </div>
 
-<!-- HỘP THOẠI TINYMCE + PAGE SETUP -->
-<div id="ce-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.65); z-index:1000; padding:12px; overflow:auto;">
-  <div class="glass-card" style="max-width:1020px; margin:0 auto; background:var(--surface);">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-      <strong id="ce-modal-title" style="color:var(--accent);">📝 Soạn thảo TinyMCE</strong>
+<!-- HỘP THOẠI SOẠN THẢO & SỬA WORD TRỰC TIẾP BẰNG SUPERDOC -->
+<div id="sd-admin-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.68); z-index:1100; padding:12px;">
+  <div class="glass-card" style="max-width:1060px; height:94vh; margin:0 auto; background:var(--surface); display:flex; flex-direction:column;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:8px; flex-shrink:0;">
+      <strong id="sd-admin-title" style="color:var(--accent); font-size:15.5px;">📘 Soạn thảo & Sửa Word (SuperDoc)</strong>
       <div style="display:flex; gap:8px;">
-        <button class="view-tab" style="color:#15803d;" onclick="saveTinyMCETemplate()">💾 Lưu mẫu & Page Setup</button>
-        <button class="view-tab" style="color:#dc2626;" onclick="document.getElementById('ce-modal').style.display='none'">✖️ Đóng</button>
+        <button class="view-tab" style="color:#0284c7;" onclick="downloadAdminSuperDoc()">📥 Tải về máy (.docx)</button>
+        <button class="view-tab" style="color:#15803d; font-weight:700;" onclick="saveAdminSuperDoc()">💾 Lưu thành mẫu Word</button>
+        <button class="view-tab" style="color:#dc2626;" onclick="document.getElementById('sd-admin-modal').style.display='none'">✖️ Đóng</button>
       </div>
     </div>
-    <div class="page-setup-bar">
-      <span>📐 Page Setup:</span>
-      <span>Khổ: <select id="ps-size" onchange="applyPS()"><option value="A4">A4</option><option value="A5">A5</option></select></span>
-      <span>Hướng: <select id="ps-orient" onchange="applyPS()"><option value="portrait">Dọc</option><option value="landscape">Ngang</option></select></span>
-      <span>Trên: <input type="number" id="ps-top" value="15" oninput="applyPS()"></span>
-      <span>Dưới: <input type="number" id="ps-bottom" value="15" oninput="applyPS()"></span>
-      <span>Trái: <input type="number" id="ps-left" value="20" oninput="applyPS()"></span>
-      <span>Phải: <input type="number" id="ps-right" value="15" oninput="applyPS()"></span>
-    </div>
-    <div class="word-well" style="max-height:66vh; overflow:auto; display:flex; justify-content:center;">
-      <div id="paper-sheet-box" style="background:#fff;"><textarea id="tinymce-area"></textarea></div>
-    </div>
-  </div>
-</div>
-
-<!-- HỘP THOẠI XEM & SỬA WORD -->
-<div id="docx-view-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.65); z-index:1100; padding:12px; overflow:auto;">
-  <div class="glass-card" style="max-width:880px; margin:0 auto; background:var(--surface);">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-      <strong id="docx-modal-title" style="color:var(--accent);">📄 Xem & Sửa trực tiếp Word</strong>
-      <div style="display:flex; gap:8px;">
-        <button class="view-tab" style="color:#15803d;" onclick="saveEditedWord()">💾 Lưu nội dung vừa sửa</button>
-        <button class="view-tab" style="color:#dc2626;" onclick="document.getElementById('docx-view-modal').style.display='none'">✖️ Đóng</button>
-      </div>
-    </div>
-    <div id="docx-modal-body" contenteditable="true" style="background:#fff; color:#000; padding:16px; border-radius:12px; max-height:74vh; overflow:auto; outline:none;"></div>
+    <div id="sd-admin-toolbar" style="background:#fff; border-radius:10px 10px 0 0; border-bottom:1px solid #cbd5e1; flex-shrink:0;"></div>
+    <div id="sd-admin-editor" style="flex:1; overflow:auto; background:#dfe4ea; border-radius:0 0 10px 10px;"></div>
   </div>
 </div>
 <script src="db.js"></script>
@@ -85,7 +60,8 @@ window.onload = async () => {
   await loadFromGitHub();
   switchAdminTab('u', document.querySelector('.dock-btn'));
 };
-  function switchAdminTab(type, btn) {
+
+function switchAdminTab(type, btn) {
   document.querySelectorAll('.dock-pill .dock-btn').forEach(b => b.classList.remove('active'));
   if (btn) btn.classList.add('active');
   const ab = document.getElementById('body');
@@ -152,10 +128,9 @@ function renderUsersTabPC(ab) {
       ${parents.map(({ u, idx }) => `<div class="sub-doc-row" style="display:flex;justify-content:space-between;align-items:center"><span><b>${u.n.replace(/\s*\(Tài khoản Cha\)\s*/gi, '')}</b> (${u.u})</span><div><button class="view-tab" onclick="editUserUI(${idx})">✏️</button> <button class="view-tab" onclick="resetPass(${idx})">🔑</button></div></div>`).join('')}
     </details>${childHtml}`;
 }
-
 function renderTemplatesTabPC(ab) {
   document.getElementById('folder-title-text').innerText = "Quản lý Biểu mẫu (2 Cơ sở)";
-  const badge = (o) => (o.htmlData && o.docxBase64) ? '<span class="badge-ok">✅ Đã lưu (TinyMCE, Word)</span>' : o.htmlData ? '<span class="badge-ok">✅ Đã lưu (TinyMCE)</span>' : o.docxBase64 ? '<span class="badge-ok">✅ Đã lưu (Word)</span>' : '<span class="badge-no">⚠️ Chưa có mẫu</span>';
+  const badge = (o) => o.docxBase64 ? '<span class="badge-ok">✅ Đã lưu mẫu Word (.docx)</span>' : o.htmlData ? '<span class="badge-ok">✅ Đã lưu mẫu cũ</span>' : '<span class="badge-no">⚠️ Chưa có mẫu</span>';
 
   const excelCard = `
     <div class="glass-card" style="margin-bottom:12px">
@@ -171,9 +146,8 @@ function renderTemplatesTabPC(ab) {
     return `<div class="glass-card" style="margin-bottom:12px">
       <div style="display:flex;justify-content:space-between"><b>${gd.label}</b>${badge(o)}</div>
       <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">
-        <button class="view-tab" onclick="openTM('global',-1,'${gd.key}')">📝 TinyMCE</button>
-        <label class="view-tab">📤 Tải Word<input type="file" accept=".docx" style="display:none" onchange="upWord('global',-1,'${gd.key}',this)"></label>
-        ${o.docxBase64 ? `<button class="view-tab" onclick="viewWord('global',-1,'${gd.key}')">👁️ Xem/Sửa Word</button>` : ''}
+        <button class="view-tab" onclick="openAdminSuperDoc('global',-1,'${gd.key}')">📘 Soạn / Sửa SuperDoc</button>
+        <label class="view-tab">📤 Tải Word (.docx)<input type="file" accept=".docx" style="display:none" onchange="upWord('global',-1,'${gd.key}',this)"></label>
         ${(o.htmlData || o.docxBase64) ? `<button class="view-tab" style="color:#dc2626" onclick="delDoc('global',-1,'${gd.key}')">🗑️ Xóa</button>` : ''}
       </div>
     </div>`;
@@ -210,9 +184,8 @@ function renderTemplatesTabPC(ab) {
           return `<div style="margin-top:8px;padding-top:6px;border-top:1px dashed var(--line)">
             <div style="display:flex;justify-content:space-between"><span>${st.label}</span>${badge(o)}</div>
             <div style="margin-top:4px;display:flex;gap:6px;flex-wrap:wrap">
-              <button class="view-tab" onclick="openTM('exam',${i},'${st.key}','${fac}')">📝 TinyMCE</button>
-              <label class="view-tab">📤 Word<input type="file" accept=".docx" style="display:none" onchange="upWord('exam',${i},'${st.key}',this,'${fac}')"></label>
-              ${o.docxBase64 ? `<button class="view-tab" onclick="viewWord('exam',${i},'${st.key}','${fac}')">👁️ Xem/Sửa Word</button>` : ''}
+              <button class="view-tab" onclick="openAdminSuperDoc('exam',${i},'${st.key}','${fac}')">📘 Soạn / Sửa SuperDoc</button>
+              <label class="view-tab">📤 Tải Word (.docx)<input type="file" accept=".docx" style="display:none" onchange="upWord('exam',${i},'${st.key}',this,'${fac}')"></label>
               ${(o.htmlData || o.docxBase64) ? `<button class="view-tab" style="color:#dc2626" onclick="delDoc('exam',${i},'${st.key}','${fac}')">🗑️ Xóa</button>` : ''}
             </div>
           </div>`;
@@ -232,172 +205,98 @@ function renderTemplatesTabPC(ab) {
   ab.innerHTML = `${excelCard}${gCards}${fCards}`;
 }
 
-function editUserUI(i) {
-  const u = db.users[i];
-  document.getElementById('u-edit-idx').value = i;
-  document.getElementById('au-n').value = u.n;
-  document.getElementById('au-u').value = u.u;
-  document.getElementById('au-p').value = u.p;
-  if (document.getElementById('au-fac')) document.getElementById('au-fac').value = u.facility || 'CS2';
-}
+function editUserUI(i) { const u = db.users[i]; document.getElementById('u-edit-idx').value = i; document.getElementById('au-n').value = u.n; document.getElementById('au-u').value = u.u; document.getElementById('au-p').value = u.p; if (document.getElementById('au-fac')) document.getElementById('au-fac').value = u.facility || 'CS2'; }
+function upWord(scope, idx, key, inp, fac = 'CS2') { const f = inp.files[0]; if (!f) return; const r = new FileReader(); r.onload = async e => { const o = getDocObj(scope, idx, key, fac); delete o.docxBase64; delete o.htmlData; o.docxBase64 = e.target.result.split(',')[1]; if (await saveWithModal("Đang tải file Word lên...")) { inp.value = ''; switchAdminTab('e'); } }; r.readAsDataURL(f); }
+async function delDoc(scope, idx, key, fac = 'CS2') { if (!confirm("Xóa mẫu này?")) return; const o = getDocObj(scope, idx, key, fac); delete o.htmlData; delete o.docxBase64; delete o.pageSetup; if (await saveWithModal("Đang xóa mẫu...")) switchAdminTab('e'); }
+function uploadExcelTpl(inp) { const f = inp.files[0]; if (!f) return; const r = new FileReader(); r.onload = async e => { delete db.examListExcelBase64; db.examListExcelBase64 = e.target.result.split(',')[1]; if (await saveWithModal("Đang tải Excel mẫu...")) switchAdminTab('e'); }; r.readAsDataURL(f); }
+async function delExcelTpl() { if (!confirm("Xóa Excel mẫu?")) return; delete db.examListExcelBase64; if (await saveWithModal("Đang xóa Excel mẫu...")) switchAdminTab('e'); }
+</script>
+<script type="module">
+  let SuperDocClass = null;
+  let adminSDInstance = null;
 
-function openTM(scope, idx, key, fac = 'CS2') {
-  currentEditRef = { scope, idx, key, fac };
-  const o = getDocObj(scope, idx, key, fac);
-  document.getElementById('ce-modal').style.display = 'block';
-  const ps = o.pageSetup || { size: 'A4', orient: 'portrait', top: 20, bottom: 20, left: 30, right: 15 };
-  document.getElementById('ps-size').value = ps.size;
-  document.getElementById('ps-orient').value = ps.orient;
-  document.getElementById('ps-top').value = ps.top;
-  document.getElementById('ps-bottom').value = ps.bottom;
-  document.getElementById('ps-left').value = ps.left;
-  document.getElementById('ps-right').value = ps.right;
+  import('https://esm.sh/superdoc@latest')
+    .then(mod => { SuperDocClass = mod.SuperDoc || mod.default; })
+    .catch(err => console.warn("SuperDoc CDN fallback:", err));
 
-  if (tinymce.get('tinymce-area')) {
-    tinymce.get('tinymce-area').setContent(o.htmlData || '');
-    applyPS();
-  } else {
-    tinymce.init({
-      selector: '#tinymce-area', height: 480,
-      menubar: 'file edit view insert format table',
-      plugins: 'lists table charmap print',
-      toolbar: 'undo redo|fontfamily fontsize|bold italic underline|alignleft aligncenter alignright alignjustify|table|print',
-      promotion: false, branding: false,
-      setup: ed => ed.on('init', () => { ed.setContent(o.htmlData || ''); applyPS(); })
-    });
-  }
-}
-
-function applyPS() {
-  const s = document.getElementById('ps-size').value, o = document.getElementById('ps-orient').value;
-  document.getElementById('paper-sheet-box').style.width = (s === 'A4' && o === 'landscape') ? '297mm' : (s === 'A5' && o === 'portrait') ? '148mm' : '210mm';
-  const ed = tinymce.get('tinymce-area');
-  if (ed && ed.getBody()) {
-    ed.getBody().style.padding = `${document.getElementById('ps-top').value}mm ${document.getElementById('ps-right').value}mm ${document.getElementById('ps-bottom').value}mm ${document.getElementById('ps-left').value}mm`;
-  }
-}
-
-async function saveTinyMCETemplate() {
-  const o = getDocObj(currentEditRef.scope, currentEditRef.idx, currentEditRef.key, currentEditRef.fac);
-  o.htmlData = tinymce.get('tinymce-area').getContent();
-  o.pageSetup = {
-    size: document.getElementById('ps-size').value, orient: document.getElementById('ps-orient').value,
-    top: +document.getElementById('ps-top').value, bottom: +document.getElementById('ps-bottom').value,
-    left: +document.getElementById('ps-left').value, right: +document.getElementById('ps-right').value
-  };
-  if (await saveWithModal("Đang lưu mẫu TinyMCE...")) {
-    document.getElementById('ce-modal').style.display = 'none';
-    switchAdminTab('e');
-  }
-}
-
-function upWord(scope, idx, key, inp, fac = 'CS2') {
-  const f = inp.files[0]; if (!f) return;
-  const r = new FileReader();
-  r.onload = async e => {
+  window.openAdminSuperDoc = async function(scope, idx, key, fac = 'CS2') {
+    currentEditRef = { scope, idx, key, fac };
     const o = getDocObj(scope, idx, key, fac);
-    delete o.docxBase64;
-    o.docxBase64 = e.target.result.split(',')[1];
-    if (await saveWithModal("Đang tải file Word lên...")) {
-      inp.value = '';
+    const modal = document.getElementById('sd-admin-modal');
+    const toolbarEl = document.getElementById('sd-admin-toolbar');
+    const editorEl = document.getElementById('sd-admin-editor');
+
+    const titlePrefix = scope === 'global' ? key.toUpperCase() : `${fac} — ${db.examTypes[idx].name} (${key})`;
+    document.getElementById('sd-admin-title').innerText = "📘 Soạn / Sửa Word: " + titlePrefix;
+    modal.style.display = 'block';
+    toolbarEl.innerHTML = "";
+    editorEl.innerHTML = "<p style='padding:30px; text-align:center;'>⏳ Đang mở trình soạn thảo SuperDoc...</p>";
+
+    let docInput = undefined;
+    if (o.docxBase64) {
+      const b = atob(o.docxBase64), a = new Uint8Array(b.length);
+      for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i);
+      docInput = new Blob([a], { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
+    }
+
+    if (SuperDocClass) {
+      if (adminSDInstance && typeof adminSDInstance.destroy === "function") {
+        try { adminSDInstance.destroy(); } catch (e) {}
+      }
+      editorEl.innerHTML = "";
+      adminSDInstance = new SuperDocClass({
+        selector: '#sd-admin-editor',
+        document: docInput,
+        documentMode: 'editing',
+        ui: { toolbar: { container: '#sd-admin-toolbar' } }
+      });
+    } else if (docInput) {
+      editorEl.innerHTML = `<div id="sd-admin-fallback" contenteditable="true" style="width:210mm; min-height:297mm; margin:12px auto; background:#fff; padding:20mm 15mm 20mm 30mm;"></div>`;
+      await window.docx.renderAsync(docInput, document.getElementById('sd-admin-fallback'), null, { inWrapper: false, ignoreWidth: false, experimental: true });
+    } else {
+      editorEl.innerHTML = `<div id="sd-admin-fallback" contenteditable="true" style="width:210mm; min-height:297mm; margin:12px auto; background:#fff; padding:20mm 15mm 20mm 30mm; font-family:'Times New Roman'; font-size:14pt;">Soạn thảo mẫu tại đây...</div>`;
+    }
+  };
+
+  window.saveAdminSuperDoc = async function() {
+    if (!currentEditRef) return;
+    const o = getDocObj(currentEditRef.scope, currentEditRef.idx, currentEditRef.key, currentEditRef.fac);
+
+    if (adminSDInstance && typeof adminSDInstance.export === "function") {
+      try {
+        const exportedBlob = await adminSDInstance.export({ exportType: ['docx'], triggerDownload: false });
+        if (exportedBlob instanceof Blob) {
+          const reader = new FileReader();
+          reader.onload = async (e) => {
+            delete o.docxBase64;
+            delete o.htmlData;
+            o.docxBase64 = e.target.result.split(',')[1];
+            if (await saveWithModal("Đang lưu mẫu Word từ SuperDoc...")) {
+              document.getElementById('sd-admin-modal').style.display = 'none';
+              switchAdminTab('e');
+            }
+          };
+          reader.readAsDataURL(exportedBlob);
+          return;
+        }
+      } catch (err) {
+        console.warn("Export blob error:", err);
+      }
+    }
+
+    const fb = document.getElementById('sd-admin-fallback');
+    if (fb) o.htmlData = fb.innerHTML;
+    if (await saveWithModal("Đang lưu mẫu...")) {
+      document.getElementById('sd-admin-modal').style.display = 'none';
       switchAdminTab('e');
     }
   };
-  r.readAsDataURL(f);
-}
 
-async function viewWord(scope, idx, key, fac = 'CS2') {
-  currentEditRef = { scope, idx, key, fac };
-  const o = getDocObj(scope, idx, key, fac);
-  const modal = document.getElementById('docx-view-modal');
-  const box = document.getElementById('docx-modal-body');
-  modal.style.display = 'block';
-  box.removeAttribute('contenteditable');
-
-  const ps = o.pageSetup || { size: 'A4', orient: 'portrait', top: 20, bottom: 20, left: 30, right: 15 };
-  box.innerHTML = `
-    <div class="page-setup-bar" style="margin-bottom:8px;">
-      <span>📐 Page Setup (Mặc định: Trên 2cm, Dưới 2cm, Trái 3cm, Phải 1.5cm):</span>
-      <span>Khổ: <select id="wd-ps-size" onchange="applyWordPS()"><option value="A4" ${ps.size==='A4'?'selected':''}>A4</option><option value="A5" ${ps.size==='A5'?'selected':''}>A5</option></select></span>
-      <span>Hướng: <select id="wd-ps-orient" onchange="applyWordPS()"><option value="portrait" ${ps.orient==='portrait'?'selected':''}>Dọc</option><option value="landscape" ${ps.orient==='landscape'?'selected':''}>Ngang</option></select></span>
-      <span>Trên (mm): <input type="number" id="wd-ps-top" value="${ps.top}" oninput="applyWordPS()"></span>
-      <span>Dưới (mm): <input type="number" id="wd-ps-bottom" value="${ps.bottom}" oninput="applyWordPS()"></span>
-      <span>Trái (mm): <input type="number" id="wd-ps-left" value="${ps.left}" oninput="applyWordPS()"></span>
-      <span>Phải (mm): <input type="number" id="wd-ps-right" value="${ps.right}" oninput="applyWordPS()"></span>
-    </div>
-    <div id="wd-temp-render" style="display:none;"></div>
-    <div id="wd-sheet-wrap" style="background:#fff; margin:0 auto; box-shadow:0 4px 15px rgba(0,0,0,0.15);">
-      <textarea id="wd-tinymce-area"></textarea>
-    </div>`;
-
-  // Dựng nội dung từ file Word .docx (nếu chưa có bản sửa HTML trước đó)
-  let htmlContent = o.htmlData || "";
-  if (!htmlContent && o.docxBase64) {
-    const b = atob(o.docxBase64), a = new Uint8Array(b.length);
-    for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i);
-    const tempDiv = document.getElementById('wd-temp-render');
-    await window.docx.renderAsync(new Blob([a]), tempDiv, null, { inWrapper: false, ignoreWidth: true, experimental: true, renderHeaders: false, renderFooters: false });
-    htmlContent = tempDiv.innerHTML;
-  }
-
-  if (tinymce.get('wd-tinymce-area')) tinymce.get('wd-tinymce-area').remove();
-  tinymce.init({
-    selector: '#wd-tinymce-area', height: 470,
-    menubar: 'file edit view insert format table',
-    plugins: 'lists table charmap print',
-    toolbar: 'undo redo | fontfamily fontsize | bold italic underline | alignleft aligncenter alignright alignjustify | table | print',
-    promotion: false, branding: false,
-    setup: ed => ed.on('init', () => { ed.setContent(htmlContent); applyWordPS(); })
-  });
-}
-
-function applyWordPS() {
-  const s = document.getElementById('wd-ps-size').value, o = document.getElementById('wd-ps-orient').value;
-  const wrap = document.getElementById('wd-sheet-wrap');
-  if (wrap) wrap.style.width = (s === 'A4' && o === 'landscape') ? '297mm' : (s === 'A5' && o === 'portrait') ? '148mm' : '210mm';
-  const ed = tinymce.get('wd-tinymce-area');
-  if (ed && ed.getBody()) {
-    ed.getBody().style.padding = `${document.getElementById('wd-ps-top').value}mm ${document.getElementById('wd-ps-right').value}mm ${document.getElementById('wd-ps-bottom').value}mm ${document.getElementById('wd-ps-left').value}mm`;
-  }
-}
-
-async function saveEditedWord() {
-  const o = getDocObj(currentEditRef.scope, currentEditRef.idx, currentEditRef.key, currentEditRef.fac);
-  if (tinymce.get('wd-tinymce-area')) o.htmlData = tinymce.get('wd-tinymce-area').getContent();
-  o.pageSetup = {
-    size: document.getElementById('wd-ps-size').value, orient: document.getElementById('wd-ps-orient').value,
-    top: +document.getElementById('wd-ps-top').value, bottom: +document.getElementById('wd-ps-bottom').value,
-    left: +document.getElementById('wd-ps-left').value, right: +document.getElementById('wd-ps-right').value
+  window.downloadAdminSuperDoc = async function() {
+    if (adminSDInstance && typeof adminSDInstance.export === "function") {
+      await adminSDInstance.export({ exportType: ['docx'], exportedName: `Mau_${currentEditRef?.key || 'GDYK'}` });
+    }
   };
-  if (await saveWithModal("Đang lưu định dạng & nội dung Word...")) {
-    document.getElementById('docx-view-modal').style.display = 'none';
-    switchAdminTab('e');
-  }
-}
-
-async function delDoc(scope, idx, key, fac = 'CS2') {
-  if (!confirm("Xóa mẫu này?")) return;
-  const o = getDocObj(scope, idx, key, fac);
-  delete o.htmlData; delete o.docxBase64; delete o.pageSetup;
-  if (await saveWithModal("Đang xóa mẫu...")) switchAdminTab('e');
-}
-
-function uploadExcelTpl(inp) {
-  const f = inp.files[0]; if (!f) return;
-  const r = new FileReader();
-  r.onload = async e => {
-    delete db.examListExcelBase64;
-    db.examListExcelBase64 = e.target.result.split(',')[1];
-    if (await saveWithModal("Đang tải Excel mẫu...")) switchAdminTab('e');
-  };
-  r.readAsDataURL(f);
-}
-
-async function delExcelTpl() {
-  if (!confirm("Xóa Excel mẫu?")) return;
-  delete db.examListExcelBase64;
-  if (await saveWithModal("Đang xóa Excel mẫu...")) switchAdminTab('e');
-}
 </script>
 </body>
 </html>
