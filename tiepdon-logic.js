@@ -107,7 +107,7 @@ async function saveRecordCommon(onAfterSave) {
     id: currentMaSo,
     year: currentYear,
     danhXung: d.danh_xung,
-    gender: d.danh_xung === "Bà" ? "Nữ" : "Nam",
+    gender: String(d.danh_xung || "").startsWith("Bà") ? "Nữ" : "Nam",
     name: d.ho_ten,
     ngaySinh: d.ngay_sinh,
     noiGioiThieu: d.noi_gioi_thieu,
