@@ -81,6 +81,7 @@ function moveExamGroup(idx, dir) {
   renderOrderListUI();
 }
 function parsePersonDetails(r) {
+  let gender = r.gender || ((r.danhXung === "Bà" || (r.info && r.info.danh_xung === "Bà")) ? "Nữ" : "Nam");
   let rawName = (r.name || "").trim(), gender = "Nam";
   if (/^bà\b/i.test(rawName)) { gender = "Nữ"; rawName = rawName.replace(/^bà\b\s*/i, ""); }
   else if (/^ông\b/i.test(rawName)) { gender = "Nam"; rawName = rawName.replace(/^ông\b\s*/i, ""); }
