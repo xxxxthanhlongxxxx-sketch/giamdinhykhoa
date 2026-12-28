@@ -58,17 +58,30 @@ function getFormData(isPreview = false) {
   const ngayLapStr = document.getElementById("in-ngaylap")?.value || "";
   const match = ngayLapStr.match(/ngày\s*(\d+)\s*tháng\s*(\d+)\s*năm\s*(\d+)/i);
   const ph = (val) => isPreview ? (val || "...") : val;
+
+  const danhXung = document.getElementById("in-danhxung")?.value || "Ông";
+  // Tự động loại bỏ chữ "Ông " hoặc "Bà " nếu cán bộ lỡ gõ trùng vào ô Họ tên
+  const rawHoTen = (document.getElementById("in-hoten")?.value || "").replace(/^(ông|bà)\b\s*/i, "").trim();
+
   return {
-    ma_so: ph(document.getElementById("in-maso")?.value || ""), ngay_lap: ngayLapStr,
-    ngay: match ? match[1] : "", thang: match ? match[2] : "", nam: match ? match[3] : "",
-    ho_ten: ph(document.getElementById("in-hoten")?.value || ""),
+    ma_so: ph(document.getElementById("in-maso")?.value || ""),
+    ngay_lap: ngayLapStr,
+    ngay: match ? match[1] : "",
+    thang: match ? match[2] : "",
+    nam: match ? match[3] : "",
+    danh_xung: danhXung,
+    ho_ten: ph(rawHoTen),
     ngay_sinh: ph(document.getElementById("in-ngaysinh")?.value || ""),
     noi_gioi_thieu: ph(document.getElementById("in-noigioithieu")?.value || ""),
     dia_chi: ph(document.getElementById("in-diachi")?.value || ""),
-    sdt: ph(document.getElementById("in-sdt")?.value || ""), noi_dung: ph(document.getElementById("in-noidung")?.value || ""),
-    tg_nhan: ph(document.getElementById("in-tgnhan")?.value || ""), tg_kham: ph(document.getElementById("in-tgkham")?.value || ""),
-    tg_tra: ph(document.getElementById("in-tgtra")?.value || ""), dia_chi_kham: ph(document.getElementById("in-dckham")?.value || ""),
-    nguoi_nop: ph(document.getElementById("in-nguoinop")?.value || ""), nguoi_nhan: ph(document.getElementById("in-nguoinhan")?.value || "")
+    sdt: ph(document.getElementById("in-sdt")?.value || ""),
+    noi_dung: ph(document.getElementById("in-noidung")?.value || ""),
+    tg_nhan: ph(document.getElementById("in-tgnhan")?.value || ""),
+    tg_kham: ph(document.getElementById("in-tgkham")?.value || ""),
+    tg_tra: ph(document.getElementById("in-tgtra")?.value || ""),
+    dia_chi_kham: ph(document.getElementById("in-dckham")?.value || ""),
+    nguoi_nop: ph(document.getElementById("in-nguoinop")?.value || ""),
+    nguoi_nhan: ph(document.getElementById("in-nguoinhan")?.value || "")
   };
 }
 
@@ -90,10 +103,11 @@ async function saveRecordCommon(onAfterSave) {
   const currentMaSo = document.getElementById("in-maso").value.trim() || "01";
   const currentYear = new Date().getFullYear();
 
-  // Chỉ lưu dữ liệu chữ gọn nhẹ (~1KB/hồ sơ) để GitHub chứa được hàng chục năm không đầy
   db.records.push({
     id: currentMaSo,
     year: currentYear,
+    danhXung: d.danh_xung,
+    gender: d.danh_xung === "Bà" ? "Nữ" : "Nam",
     name: d.ho_ten,
     ngaySinh: d.ngay_sinh,
     noiGioiThieu: d.noi_gioi_thieu,
@@ -113,6 +127,7 @@ async function saveRecordCommon(onAfterSave) {
   });
 
   if (await saveWithModal(`Đang lưu hồ sơ mã ${currentMaSo}...`)) {
+    if (document.getElementById("in-danhxung")) document.getElementById("in-danhxung").value = "Ông";
     ["in-hoten", "in-ngaysinh", "in-diachi", "in-sdt", "in-tgkham", "in-tgtra", "in-nguoinop"].forEach(id => {
       if (document.getElementById(id)) document.getElementById(id).value = "";
     });
