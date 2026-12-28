@@ -81,10 +81,11 @@ function moveExamGroup(idx, dir) {
   renderOrderListUI();
 }
 function parsePersonDetails(r) {
-  let gender = r.gender || ((r.danhXung === "Bà" || (r.info && r.info.danh_xung === "Bà")) ? "Nữ" : "Nam");
-  let rawName = (r.name || "").trim(), gender = "Nam";
-  if (/^bà\b/i.test(rawName)) { gender = "Nữ"; rawName = rawName.replace(/^bà\b\s*/i, ""); }
-  else if (/^ông\b/i.test(rawName)) { gender = "Nam"; rawName = rawName.replace(/^ông\b\s*/i, ""); }
+  const dx = r.danhXung || (r.info ? r.info.danh_xung : "") || "";
+  let gender = r.gender || (dx.startsWith("Bà") ? "Nữ" : "Nam");
+  let rawName = (r.name || "").trim();
+  if (/^bà\b/i.test(rawName)) { gender = "Nữ"; rawName = rawName.replace(/^bà\b\s*:?\s*/i, ""); }
+  else if (/^ông\b/i.test(rawName)) { gender = "Nam"; rawName = rawName.replace(/^ông\b\s*:?\s*/i, ""); }
 
   const parts = rawName.split(/\s+/);
   const firstName = parts.length ? parts[parts.length - 1] : "";
