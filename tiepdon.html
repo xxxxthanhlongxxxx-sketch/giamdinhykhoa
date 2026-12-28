@@ -4,7 +4,7 @@
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Tiếp Nhận Hồ Sơ (PC) - Giám Định Y Khoa</title>
   <link rel="stylesheet" href="theme.css">
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/tinymce/6.8.3/tinymce.min.js" referrerpolicy="origin"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/superdoc@latest/dist/style.css">
   <script src="https://cdn.jsdelivr.net/npm/pizzip@3.1.6/dist/pizzip.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/docxtemplater@3.47.1/build/docxtemplater.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/file-saver@2.0.5/dist/FileSaver.min.js"></script>
@@ -13,10 +13,8 @@
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
   <style>
-    .three-col-layout { display: grid; grid-template-columns: 1fr 124px 1.2fr; gap: 14px; align-items: start; }
+    .three-col-layout { display: grid; grid-template-columns: 1fr 124px 1.25fr; gap: 14px; align-items: start; }
     .middle-actions { display: flex; flex-direction: column; gap: 12px; padding-top: 24px; }
-    #word-docx-render { zoom: 0.84; outline: none; }
-    #word-docx-render table td { word-break: normal !important; overflow-wrap: break-word !important; }
   </style>
 </head>
 <body>
@@ -28,53 +26,52 @@
       <div class="folder-top-row no-print"><div id="user-bar-box"></div></div>
 
       <div id="form-view" class="three-col-layout">
+        <!-- CỘT TRÁI: NHẬP THÔNG TIN TIẾP ĐÓN -->
         <div class="glass-card no-print" style="max-height:78vh; overflow-y:auto;">
           <div id="sub-tabs-box" class="view-tabs"></div>
           <div class="row2">
-            <div><label>1. Mã số:</label><input id="in-maso" oninput="updatePreview()"></div>
-            <div><label>2. Ngày tháng năm:</label><input id="in-ngaylap" oninput="updatePreview()"></div>
+            <div><label>1. Mã số:</label><input id="in-maso" oninput="schedulePreviewUpdate()"></div>
+            <div><label>2. Ngày tháng năm:</label><input id="in-ngaylap" oninput="schedulePreviewUpdate()"></div>
           </div>
-          <label>3. Tiếp nhận hồ sơ của (Ông / Bà + Họ tên):</label><input id="in-hoten" oninput="updatePreview()" placeholder="VD: Ông NGUYỄN VĂN A">
+          <label>3. Tiếp nhận hồ sơ của (Ông / Bà + Họ tên):</label><input id="in-hoten" oninput="schedulePreviewUpdate()" placeholder="VD: Ông NGUYỄN VĂN A">
           <div class="row2">
-            <div><label>3b. Ngày tháng năm sinh:</label><input id="in-ngaysinh" oninput="updatePreview()" placeholder="VD: 15/08/1980"></div>
-            <div><label>3c. Nơi giới thiệu:</label><input id="in-noigioithieu" oninput="updatePreview()"></div>
+            <div><label>3b. Ngày tháng năm sinh:</label><input id="in-ngaysinh" oninput="schedulePreviewUpdate()" placeholder="VD: 15/08/1980"></div>
+            <div><label>3c. Nơi giới thiệu:</label><input id="in-noigioithieu" oninput="schedulePreviewUpdate()"></div>
           </div>
-          <label>4. Địa chỉ liên lạc:</label><input id="in-diachi" oninput="updatePreview()">
-          <label>5. Số điện thoại:</label><input id="in-sdt" oninput="updatePreview()">
-          <label>6. Nội dung yêu cầu giải quyết:</label><textarea id="in-noidung" rows="2" oninput="updatePreview()"></textarea>
+          <label>4. Địa chỉ liên lạc:</label><input id="in-diachi" oninput="schedulePreviewUpdate()">
+          <label>5. Số điện thoại:</label><input id="in-sdt" oninput="schedulePreviewUpdate()">
+          <label>6. Nội dung yêu cầu giải quyết:</label><textarea id="in-noidung" rows="2" oninput="schedulePreviewUpdate()"></textarea>
           <div class="row2">
-            <div><label>7. Thời gian nhận hồ sơ:</label><input id="in-tgnhan" oninput="updatePreview()"></div>
-            <div><label>8. Thời gian khám giám định:</label><input id="in-tgkham" oninput="updatePreview()" placeholder="8h00 ngày 25/12/2026"></div>
+            <div><label>7. Thời gian nhận hồ sơ:</label><input id="in-tgnhan" oninput="schedulePreviewUpdate()"></div>
+            <div><label>8. Thời gian khám giám định:</label><input id="in-tgkham" oninput="schedulePreviewUpdate()" placeholder="8h00 ngày 25/12/2026"></div>
           </div>
-          <label>9. Thời gian trả kết quả:</label><input id="in-tgtra" oninput="updatePreview()" placeholder="Trong vòng 60 ngày làm việc">
-          <label>10. Địa chỉ khám và nhận kết quả:</label><input id="in-dckham" oninput="updatePreview()" value="Số 01 đường 21/8 phường Phan Rang, tỉnh Khánh Hòa">
+          <label>9. Thời gian trả kết quả:</label><input id="in-tgtra" oninput="schedulePreviewUpdate()" placeholder="Trong vòng 60 ngày làm việc">
+          <label>10. Địa chỉ khám và nhận kết quả:</label><input id="in-dckham" oninput="schedulePreviewUpdate()" value="Số 01 đường 21/8 phường Phan Rang, tỉnh Khánh Hòa">
           <div class="row2">
-            <div><label>11. Người nộp hồ sơ:</label><input id="in-nguoinop" oninput="updatePreview()"></div>
-            <div><label>12. Người tiếp nhận hồ sơ:</label><input id="in-nguoinhan" oninput="updatePreview()"></div>
+            <div><label>11. Người nộp hồ sơ:</label><input id="in-nguoinop" oninput="schedulePreviewUpdate()"></div>
+            <div><label>12. Người tiếp nhận hồ sơ:</label><input id="in-nguoinhan" oninput="schedulePreviewUpdate()"></div>
           </div>
         </div>
 
+        <!-- CỘT GIỮA: CÁC NÚT THAO TÁC -->
         <div class="middle-actions no-print">
           <button class="btn-3d btn-primary-3d" onclick="saveRecordCommon(updatePreview)"><span style="font-size:18px;">💾</span><span>Lưu tài liệu</span></button>
-          <button class="btn-3d" onclick="exportDocFile()"><span style="font-size:18px;">📥</span><span>Lưu về máy</span></button>
+          <button class="btn-3d" onclick="exportRecSuperDoc()"><span style="font-size:18px;">📥</span><span>Lưu về máy</span></button>
           <button class="btn-3d" onclick="printWithPageSetup()"><span style="font-size:18px;">🖨️</span><span>In giấy hẹn</span></button>
         </div>
 
+        <!-- CỘT PHẢI: TRÌNH SOẠN THẢO WORD SUPERDOC -->
         <div class="glass-card" style="height:78vh; display:flex; flex-direction:column; overflow:hidden;">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-shrink:0;">
-            <div style="display:flex; gap:6px;">
-              <button id="tab-btn-tinymce" class="view-tab active" onclick="switchEditorTab('tinymce')">📝 TinyMCE</button>
-              <button id="tab-btn-word" class="view-tab" onclick="switchEditorTab('word')">📘 M.Word</button>
-            </div>
-            <span id="ps-badge" style="font-size:11.5px; color:var(--muted); font-weight:600;">A4 • Dọc</span>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; flex-shrink:0;">
+            <strong style="font-size:13.5px; color:var(--accent);">📘 Phiếu Tiếp Nhận (SuperDoc Word)</strong>
+            <button class="view-tab" style="padding:3px 9px;" onclick="updatePreview()">🔄 Cập nhật mẫu</button>
           </div>
-          <div class="word-well" style="flex:1; overflow:auto; min-height:0;">
-            <div id="panel-tinymce"><textarea id="rec-tinymce"></textarea></div>
-            <div id="panel-word" style="display:none; background:#fff; border-radius:10px; min-height:100%;"><div id="word-docx-render" contenteditable="true" spellcheck="false" style="padding:10px; min-height:60vh;">Đang tải...</div></div>
-          </div>
+          <div id="rec-sd-toolbar" style="background:#fff; border-radius:10px 10px 0 0; border-bottom:1px solid #cbd5e1; flex-shrink:0;"></div>
+          <div id="rec-sd-editor" style="flex:1; overflow:auto; background:#dfe4ea; border-radius:0 0 10px 10px;"></div>
         </div>
       </div>
 
+      <!-- KHU VỰC LỊCH SỬ ĐỢT KHÁM & DANH SÁCH A-Z -->
       <div id="history-view" class="glass-card no-print" style="display:none; max-height:78vh; overflow-y:auto;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
           <h3 style="margin:0; font-size:17px;">📂 Danh Sách Hồ Sơ Theo Đợt Khám</h3>
@@ -95,34 +92,49 @@
 <script src="tiepdon-logic.js"></script>
 <script>
 const user = checkAuth("RECEPTION");
-let activeMode = "FORM", editorInitialized = false, activeEditorTab = "tinymce", currentPS = { size: "A4", orient: "portrait", top: 15, bottom: 15, left: 20, right: 15 };
+let activeMode = "FORM";
+let previewDebounceTimer = null;
 
 window.onload = async () => {
-  initUserBar("user-bar-box", "RECEPTION", () => { initAutoMaSo(); if (activeMode === "FORM") selectGroup(activeGroupIdx); else renderBatchesHTML("history-list", "reloadRecordPC", "rutHoSoPC"); });
+  initUserBar("user-bar-box", "RECEPTION", () => {
+    initAutoMaSo();
+    if (activeMode === "FORM") selectGroup(activeGroupIdx);
+    else renderBatchesHTML("history-list", "reloadRecordPC", "rutHoSoPC");
+  });
   document.getElementById("in-nguoinhan").value = cleanUserName;
-  initDefaultDates(); renderSidebar(); initTinyMCE(); await syncData();
+  initDefaultDates();
+  renderSidebar();
+  await syncData();
 };
 
-function initTinyMCE() {
-  tinymce.init({ selector: '#rec-tinymce', height: 530, menubar: 'file edit view insert format table', plugins: 'lists table wordcount fullscreen print charmap searchreplace', toolbar: 'undo redo | fontfamily fontsize | bold italic underline | alignleft aligncenter alignright alignjustify | table | print', promotion: false, branding: false, setup: ed => ed.on('init', () => { editorInitialized = true; updatePreview(); }) });
+// Tự động chờ ngừng gõ 0.45 giây mới dựng lại SuperDoc để gõ chữ siêu mượt
+function schedulePreviewUpdate() {
+  clearTimeout(previewDebounceTimer);
+  previewDebounceTimer = setTimeout(() => { updatePreview(); }, 450);
 }
 
 async function syncData() {
-  await loadFromGitHub(); initAutoMaSo(); renderSidebar();
-  if (activeMode === "FORM") selectGroup(activeGroupIdx); else renderBatchesHTML("history-list", "reloadRecordPC", "rutHoSoPC");
+  await loadFromGitHub();
+  initAutoMaSo();
+  renderSidebar();
+  if (activeMode === "FORM") selectGroup(activeGroupIdx);
+  else renderBatchesHTML("history-list", "reloadRecordPC", "rutHoSoPC");
 }
 
 function renderSidebar() {
   let html = `<div class="dock-lobe" id="dock-lobe"></div>` + EXAM_GROUPS.map((g, i) => `<button class="dock-btn ${activeMode === 'FORM' && i === activeGroupIdx ? 'active' : ''}" title="${g.label}" onmouseenter="peekLobe(this)" onmouseleave="snapLobe()" onclick="selectGroup(${i})">${g.iconHtml}</button>`).join('');
   html += `<div class="dock-sep"></div><button class="dock-btn ${activeMode === 'HISTORY' ? 'active' : ''}" title="Danh sách hồ sơ & Lịch khám" onmouseenter="peekLobe(this)" onmouseleave="snapLobe()" onclick="openHistoryView()"><span style="font-size:19px;">📂</span></button><button class="dock-btn" title="Sáng / Tối" onclick="document.documentElement.setAttribute('data-theme', document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark')"><span style="font-size:18px;">☀️</span></button>`;
-  document.getElementById("sidebar-cats").innerHTML = html; setTimeout(snapLobe, 20);
+  document.getElementById("sidebar-cats").innerHTML = html;
+  setTimeout(snapLobe, 20);
 }
 function peekLobe(btn) { const l = document.getElementById("dock-lobe"); if (l && btn) { l.style.top = (btn.offsetTop - 6) + "px"; l.style.transform = btn.classList.contains("active") ? "translateX(0)" : "translateX(-14px)"; } }
 function snapLobe() { const l = document.getElementById("dock-lobe"), a = document.querySelector("#sidebar-cats .dock-btn.active"); if (l && a) { l.style.top = (a.offsetTop - 6) + "px"; l.style.transform = "translateX(0)"; } }
 
 function selectGroup(gIdx) {
   activeMode = "FORM"; activeGroupIdx = gIdx;
-  document.getElementById("form-view").style.display = "grid"; document.getElementById("history-view").style.display = "none"; renderSidebar();
+  document.getElementById("form-view").style.display = "grid";
+  document.getElementById("history-view").style.display = "none";
+  renderSidebar();
   const grp = EXAM_GROUPS[gIdx], tabBox = document.getElementById("sub-tabs-box");
   tabBox.style.display = grp.items.length > 1 ? "flex" : "none";
   tabBox.innerHTML = grp.items.length > 1 ? grp.items.map((it, idx) => `<button class="view-tab ${idx === 0 ? 'active' : ''}" onclick="selectSubItem(${gIdx}, ${idx}, this)">${it.short}</button>`).join('') : "";
@@ -140,68 +152,28 @@ function selectSubItem(gIdx, itemIdx, btn) {
   updatePreview();
 }
 
-function switchEditorTab(t) { activeEditorTab = t; document.getElementById("tab-btn-tinymce").classList.toggle("active", t === "tinymce"); document.getElementById("tab-btn-word").classList.toggle("active", t === "word"); document.getElementById("panel-tinymce").style.display = t === "tinymce" ? "block" : "none"; document.getElementById("panel-word").style.display = t === "word" ? "block" : "none"; updatePreview(); }
+function updatePreview() {
+  if (window.loadReceptionSuperDoc) window.loadReceptionSuperDoc();
+}
 
-async function updatePreview() {
-  const d = getFormData(true), recDoc = getActiveTiepNhanDoc();
-  if (editorInitialized && tinymce.get('rec-tinymce')) {
-    const ed = tinymce.get('rec-tinymce');
-    ed.setContent(recDoc.htmlData ? recDoc.htmlData.replace(/\{([a-zA-Z0-9_]+)\}/g, (m, k) => d[k] !== undefined ? d[k] : m) : `<p style="color:#666;text-align:center;padding-top:40px">⚠️ Chưa có mẫu TinyMCE</p>`);
-    currentPS = recDoc.pageSetup || { size: "A4", orient: "portrait", top: 15, bottom: 15, left: 20, right: 15 };
-    document.getElementById("ps-badge").innerText = `${currentPS.size} • ${currentPS.orient === 'landscape' ? 'Ngang' : 'Dọc'}`;
-    if (ed.getBody()) ed.getBody().style.padding = `${currentPS.top}mm ${currentPS.right}mm ${currentPS.bottom}mm ${currentPS.left}mm`;
+async function printWithPageSetup() {
+  const recDoc = getActiveTiepNhanDoc(), ps = recDoc.pageSetup || { size: "A4", orient: "portrait", top: 20, bottom: 20, left: 30, right: 15 };
+  let html = "";
+  const fb = document.getElementById("rec-fallback-word");
+  if (fb) {
+    html = fb.innerHTML;
+  } else if (recDoc.docxBase64) {
+    const temp = document.createElement("div");
+    const blob = buildCleanDocx(recDoc.docxBase64, getFormData(true)).getZip().generate({ type: "blob" });
+    await window.docx.renderAsync(blob, temp, null, { inWrapper: false, ignoreWidth: false, experimental: true, renderHeaders: false, renderFooters: false });
+    html = temp.innerHTML;
+  } else if (recDoc.htmlData) {
+    const d = getFormData(true);
+    html = recDoc.htmlData.replace(/\{([a-zA-Z0-9_]+)\}/g, (m, k) => d[k] !== undefined ? d[k] : m);
   }
-  const wordBox = document.getElementById("word-docx-render");
-  if (recDoc.docxBase64) {
-    try { const blob = buildCleanDocx(recDoc.docxBase64, d).getZip().generate({ type: "blob" }); await window.docx.renderAsync(blob, wordBox, null, { inWrapper: false, ignoreWidth: false, experimental: true, renderHeaders: false, renderFooters: false }); } catch (e) { wordBox.innerHTML = e.message; }
-  } else wordBox.innerHTML = `<p style="color:#666;text-align:center;padding:40px">⚠️ Chưa tải lên file Word (.docx)</p>`;
-}
-
-function printWithPageSetup() {
-  const recDoc = getActiveTiepNhanDoc();
-  const ps = recDoc.pageSetup || { size: "A4", orient: "portrait", top: 20, bottom: 20, left: 30, right: 15 };
-  const html = activeEditorTab === "word"
-    ? document.getElementById("word-docx-render").innerHTML
-    : tinymce.get('rec-tinymce').getContent().replace(/(<p>(&nbsp;|\s|<br\s*\/?>)*<\/p>\s*)+$/gi, '');
-
   const w = window.open('', '_blank', 'width=900,height=700');
-  w.document.write(`
-    <!DOCTYPE html>
-    <html>
-    <head>
-      <title>In Giấy Hẹn</title>
-      <style>
-        @page {
-          size: ${ps.size} ${ps.orient};
-          margin: ${ps.top}mm ${ps.right}mm ${ps.bottom}mm ${ps.left}mm !important;
-        }
-        * { box-sizing: border-box; }
-        html, body {
-          margin: 0 !important;
-          padding: 0 !important;
-          font-family: "Times New Roman", Times, serif;
-          font-size: 13pt;
-          line-height: 1.25;
-          color: #000;
-        }
-        .print-page { width: 100%; padding: 0 !important; }
-        .print-page p { margin: 2pt 0; }
-        .print-page table { border-collapse: collapse; width: 100% !important; table-layout: auto !important; }
-        .print-page td, .print-page th { word-break: normal !important; white-space: normal !important; }
-      </style>
-    </head>
-    <body><div class="print-page">${html}</div></body>
-    </html>
-  `);
-  w.document.close();
-  w.focus();
-  setTimeout(() => { w.print(); w.close(); }, 300);
-}
-
-function exportDocFile() {
-  const d = getFormData(false), recDoc = getActiveTiepNhanDoc();
-  if (!d.ho_ten || !recDoc.docxBase64) return showLoadingError("Thiếu họ tên hoặc chưa có mẫu Word!");
-  saveAs(buildCleanDocx(recDoc.docxBase64, d).getZip().generate({ type: "blob" }), `PhieuHen_${d.ma_so}_${d.ho_ten}.docx`);
+  w.document.write(`<!DOCTYPE html><html><head><title>In Giấy Hẹn</title><style>@page{size:${ps.size} ${ps.orient};margin:${ps.top}mm ${ps.right}mm ${ps.bottom}mm ${ps.left}mm!important}body{margin:0;padding:0;font-family:"Times New Roman",serif;font-size:13pt;line-height:1.25}.print-page table{border-collapse:collapse;width:100%!important}</style></head><body><div class="print-page">${html}</div></body></html>`);
+  w.document.close(); w.focus(); setTimeout(() => { w.print(); w.close(); }, 300);
 }
 
 async function openHistoryView() { activeMode = "HISTORY"; document.getElementById("form-view").style.display = "none"; document.getElementById("history-view").style.display = "block"; renderSidebar(); await loadFromGitHub(); renderBatchesHTML("history-list", "reloadRecordPC", "rutHoSoPC"); }
@@ -218,14 +190,92 @@ function reloadRecordPC(idx) {
 }
 
 async function rutHoSoPC(idx) {
-  const r = db.records[idx]; if (!r || !confirm(`Rút hồ sơ của "${r.name}" và in Đơn xin rút?`)) return;
+  const r = db.records[idx]; if (!r || !confirm(`Rút hồ sơ của "${r.name}" và xuất Đơn xin rút?`)) return;
   r.kyNopKetQua = "Rút hồ sơ"; r.status = "Đã rút hồ sơ";
   if (await saveWithModal("Đang cập nhật rút hồ sơ...")) {
     renderBatchesHTML("history-list", "reloadRecordPC", "rutHoSoPC");
     const rut = (db.globalDocs && db.globalDocs.rut) ? db.globalDocs.rut : {};
-    if (rut.htmlData && tinymce.get('rec-tinymce')) { tinymce.get('rec-tinymce').setContent(rut.htmlData); setTimeout(() => { printWithPageSetup(); updatePreview(); }, 300); }
+    if (rut.docxBase64) {
+      const out = buildCleanDocx(rut.docxBase64, r.info || {}).getZip().generate({ type: "blob" });
+      saveAs(out, `DonXinRut_${r.id}_${r.name}.docx`);
+    }
   }
 }
+</script>
+<script type="module">
+  let SuperDocClass = null;
+  let recSDInstance = null;
+
+  import('https://esm.sh/superdoc@latest')
+    .then(mod => {
+      SuperDocClass = mod.SuperDoc || mod.default;
+      if (activeExamObj) window.loadReceptionSuperDoc();
+    })
+    .catch(err => console.warn("SuperDoc CDN fallback:", err));
+
+  window.loadReceptionSuperDoc = async function() {
+    const recDoc = getActiveTiepNhanDoc();
+    const editorEl = document.getElementById("rec-sd-editor");
+    const toolbarEl = document.getElementById("rec-sd-toolbar");
+    const d = getFormData(true);
+
+    if (!recDoc || (!recDoc.docxBase64 && !recDoc.htmlData)) {
+      toolbarEl.innerHTML = "";
+      editorEl.innerHTML = `<p style="color:#dc2626; padding:30px; text-align:center; font-weight:bold;">⚠️ Admin chưa tải lên mẫu Phiếu tiếp nhận cho loại hình này ở ${currentFacility === 'CS1' ? 'Cơ sở 1' : 'Cơ sở 2'}.</p>`;
+      return;
+    }
+
+    if (recDoc.docxBase64) {
+      try {
+        const filledBlob = buildCleanDocx(recDoc.docxBase64, d).getZip().generate({
+          type: "blob",
+          mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        });
+
+        if (SuperDocClass) {
+          if (recSDInstance && typeof recSDInstance.destroy === "function") {
+            try { recSDInstance.destroy(); } catch (e) {}
+          }
+          toolbarEl.innerHTML = "";
+          editorEl.innerHTML = "";
+          recSDInstance = new SuperDocClass({
+            selector: '#rec-sd-editor',
+            document: filledBlob,
+            documentMode: 'editing',
+            ui: { toolbar: { container: '#rec-sd-toolbar' } }
+          });
+        } else {
+          toolbarEl.innerHTML = "";
+          editorEl.innerHTML = `<div id="rec-fallback-word" contenteditable="true" style="width:210mm; min-height:297mm; margin:10px auto; background:#fff; box-shadow:0 4px 12px rgba(0,0,0,0.12); outline:none;"></div>`;
+          await window.docx.renderAsync(filledBlob, document.getElementById("rec-fallback-word"), null, {
+            inWrapper: false, ignoreWidth: false, experimental: true, renderHeaders: false, renderFooters: false
+          });
+        }
+      } catch (err) {
+        editorEl.innerHTML = `<p style="color:red; padding:20px;">⚠️ Lỗi dựng mẫu Word: ${err.message}</p>`;
+      }
+    } else if (recDoc.htmlData) {
+      toolbarEl.innerHTML = "";
+      const ps = recDoc.pageSetup || { top: 20, bottom: 20, left: 30, right: 15 };
+      const html = recDoc.htmlData.replace(/\{([a-zA-Z0-9_]+)\}/g, (m, k) => d[k] !== undefined ? d[k] : m);
+      editorEl.innerHTML = `<div id="rec-fallback-word" contenteditable="true" style="width:210mm; min-height:297mm; margin:10px auto; background:#fff; padding:${ps.top}mm ${ps.right}mm ${ps.bottom}mm ${ps.left}mm; font-family:'Times New Roman'; font-size:14pt;">${html}</div>`;
+    }
+  };
+
+  window.exportRecSuperDoc = async function() {
+    const d = getFormData(false);
+    if (!d.ho_ten) return showLoadingError("Vui lòng nhập họ tên đối tượng trước khi lưu về máy!");
+    const fileName = `PhieuHen_${d.ma_so || 'Moi'}_${d.ho_ten}`;
+
+    if (recSDInstance && typeof recSDInstance.export === "function") {
+      await recSDInstance.export({ exportType: ['docx'], exportedName: fileName });
+    } else {
+      const recDoc = getActiveTiepNhanDoc();
+      if (!recDoc || !recDoc.docxBase64) return showLoadingError("Chưa có mẫu Word (.docx) để tải!");
+      const out = buildCleanDocx(recDoc.docxBase64, d).getZip().generate({ type: "blob" });
+      saveAs(out, `${fileName}.docx`);
+    }
+  };
 </script>
 </body>
 </html>
