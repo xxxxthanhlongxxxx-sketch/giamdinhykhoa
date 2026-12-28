@@ -286,9 +286,16 @@ function applyKTFontSize() {
 function changeKTFontSize(delta) { ktFontSize = Math.min(22, Math.max(13, ktFontSize + delta)); localStorage.setItem("gdyk_bb_fontsize", ktFontSize); applyKTFontSize(); }
 </script>
 
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/docx-preview@0.1.20/dist/docx-preview.min.js"></script>
 <script type="module">
-  import { SuperDoc } from 'https://cdn.jsdelivr.net/npm/superdoc@latest/dist/superdoc.es.js';
+  let SuperDocClass = null;
   let activeSuperDoc = null;
+
+  // Tải SuperDoc qua esm.sh (tự động đóng gói đầy đủ thư viện con cho trình duyệt)
+  import('https://esm.sh/superdoc@latest')
+    .then(mod => { SuperDocClass = mod.SuperDoc || mod.default; })
+    .catch(err => { console.warn("Không tải được SuperDoc CDN, dùng chế độ dự phòng:", err); });
 
   window.loadKTPreviewSuperDoc = async function() {
     if (ktSelectedIdx < 0) return;
@@ -303,34 +310,49 @@ function changeKTFontSize(delta) { ktFontSize = Math.min(22, Math.max(13, ktFont
       return;
     }
 
+    toolbarEl.innerHTML = "";
+    editorEl.innerHTML = "<p style='padding:30px; text-align:center; color:#475569;'>⏳ Đang dựng trang Word...</p>";
+
     try {
       const filledBlob = buildCleanDocxKT(tpl.docxBase64, getKTFormData()).getZip().generate({
         type: "blob",
         mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
       });
 
-      if (activeSuperDoc && typeof activeSuperDoc.destroy === "function") {
-        try { activeSuperDoc.destroy(); } catch (e) {}
+      if (SuperDocClass) {
+        if (activeSuperDoc && typeof activeSuperDoc.destroy === "function") {
+          try { activeSuperDoc.destroy(); } catch (e) {}
+        }
+        editorEl.innerHTML = "";
+        activeSuperDoc = new SuperDocClass({
+          selector: '#sd-editor',
+          document: filledBlob,
+          documentMode: 'editing',
+          ui: { toolbar: { container: '#sd-toolbar' } }
+        });
+      } else {
+        // Chế độ dự phòng mượt mà bằng docx-preview nếu SuperDoc đang tải hoặc mạng chậm
+        editorEl.innerHTML = `<div id="kt-fallback-word" contenteditable="true" style="width:210mm; min-height:297mm; margin:12px auto; background:#fff; box-shadow:0 4px 15px rgba(0,0,0,0.15); outline:none;"></div>`;
+        await window.docx.renderAsync(filledBlob, document.getElementById("kt-fallback-word"), null, {
+          inWrapper: false, ignoreWidth: false, experimental: true, renderHeaders: false, renderFooters: false
+        });
       }
-      toolbarEl.innerHTML = "";
-      editorEl.innerHTML = "";
-
-      activeSuperDoc = new SuperDoc({
-        selector: '#sd-editor',
-        document: filledBlob,
-        documentMode: 'editing',
-        ui: { toolbar: { container: '#sd-toolbar' } }
-      });
     } catch (err) {
-      editorEl.innerHTML = `<p style="color:red; padding:20px;">⚠️ Lỗi nạp SuperDoc: ${err.message}</p>`;
+      editorEl.innerHTML = `<p style="color:red; padding:20px;">⚠️ Lỗi hiển thị file Word: ${err.message}</p>`;
     }
   };
 
   window.exportSuperDocEdited = async function() {
-    if (!activeSuperDoc || ktSelectedIdx < 0) return showLoadingError("Chưa mở văn bản SuperDoc!");
+    if (ktSelectedIdx < 0) return showLoadingError("Chưa chọn hồ sơ!");
     const r = db.records[ktSelectedIdx];
     const names = { hoichan: "1_BB_HoiChan", hoidong: "2_BB_HoiDong", giamdinh: "3_BB_GiamDinhYK" };
-    await activeSuperDoc.export({ exportType: ['docx'], exportedName: `${names[ktActiveDocTab]}_${r.id}_${r.name}_DaSua` });
+    if (activeSuperDoc && typeof activeSuperDoc.export === "function") {
+      await activeSuperDoc.export({ exportType: ['docx'], exportedName: `${names[ktActiveDocTab]}_${r.id}_${r.name}_DaSua` });
+    } else {
+      const tpl = getKTTemplateDoc(r, ktActiveDocTab);
+      const out = buildCleanDocxKT(tpl.docxBase64, getKTFormData()).getZip().generate({ type: "blob" });
+      saveAs(out, `${names[ktActiveDocTab]}_${r.id}_${r.name}.docx`);
+    }
   };
 </script>
 </body>
