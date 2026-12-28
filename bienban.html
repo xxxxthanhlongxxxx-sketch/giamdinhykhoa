@@ -4,6 +4,7 @@
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Chuẩn Bị Biên Bản (PC) - Giám Định Y Khoa</title>
   <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/superdoc@latest/dist/style.css">
   <script src="https://cdn.jsdelivr.net/npm/pizzip@3.1.6/dist/pizzip.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/docxtemplater@3.47.1/build/docxtemplater.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/file-saver@2.0.5/dist/FileSaver.min.js"></script>
@@ -17,7 +18,7 @@
       transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
     }
     #bb-pane-form { transform: translateX(0%); opacity: 1; z-index: 2; }
-    #bb-pane-preview { transform: translateX(105%); opacity: 0; z-index: 1; pointer-events: none; }
+    #bb-pane-preview { transform: translateX(105%); opacity: 0; z-index: 1; pointer-events: none; overflow: hidden; display: flex; flex-direction: column; }
 
     .slide-stage.is-preview #bb-pane-form { transform: translateX(-105%); opacity: 0; pointer-events: none; }
     .slide-stage.is-preview #bb-pane-preview { transform: translateX(0%); opacity: 1; pointer-events: auto; }
@@ -45,7 +46,8 @@
     <div class="folder-body">
       <div class="folder-top-row no-print"><div id="user-bar-box"></div></div>
 
-         <div id="bb-list-view" class="glass-card" style="max-height:78vh; overflow-y:auto;">
+      <!-- KHU VỰC 1: DANH SÁCH HỒ SƠ THEO ĐỢT KHÁM & LẬP DS HỘI CHẨN / HỘI ĐỒNG -->
+      <div id="bb-list-view" class="glass-card" style="max-height:78vh; overflow-y:auto;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
           <h3 id="bb-list-heading" style="margin:0; font-size:17px;">📋 Hồ sơ theo từng đợt khám</h3>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
@@ -57,6 +59,7 @@
         <div id="bb-records-container"></div>
       </div>
 
+      <!-- KHU VỰC 2: SOẠN THẢO TOÀN TRANG + HIỆU ỨNG TRƯỢT XEM TRƯỚC SUPERDOC -->
       <div id="bb-detail-view" class="glass-card" style="display:none;">
         <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom:8px; border-bottom:1px solid var(--line); margin-bottom:8px; flex-wrap:wrap; gap:8px;">
           <strong id="bb-active-patient" style="color:var(--accent); font-size:15.5px;">Chưa chọn hồ sơ</strong>
@@ -133,28 +136,25 @@
             <input id="bb-tgketthuc" value="10h30" placeholder="VD: 10h30">
           </div>
 
-          <!-- KHUNG PHẢI: XEM TRỰC TIẾP FILE WORD THUẦN TÚY (TRƯỢT TỪ PHẢI QUA TRÁI) -->
+          <!-- KHUNG PHẢI: TRÌNH SOẠN THẢO WORD SUPERDOC (TRƯỢT TỪ PHẢI QUA TRÁI) -->
           <div id="bb-pane-preview" class="slide-pane">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:6px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; flex-wrap:wrap; gap:6px; flex-shrink:0;">
               <div style="display:flex; gap:6px;">
                 <button id="btn-min-hoichan" class="view-tab active" onclick="switchMinuteType('hoichan')">🩺 BB Hội chẩn</button>
                 <button id="btn-min-hoidong" class="view-tab" onclick="switchMinuteType('hoidong')">🏛️ BB Hội đồng</button>
                 <button id="btn-min-giamdinh" class="view-tab" onclick="switchMinuteType('giamdinh')">📋 BB Giám định Y khoa</button>
               </div>
-              <span style="font-size:12px; color:var(--muted);">Xem trực tiếp bản Word (.docx)</span>
+              <button class="view-tab" style="color:#15803d;" onclick="exportBBSuperDocEdited()">📥 Xuất bản đang sửa (.docx)</button>
             </div>
-            <div class="word-well" style="display:flex; justify-content:center; min-height:60vh;">
-              <div id="bb-word-render" style="width:210mm; background:#fff; box-shadow:0 4px 15px rgba(0,0,0,0.15); min-height:297mm;">
-                Đang tải bản xem trước Word...
-              </div>
-            </div>
+            <div id="bb-sd-toolbar" style="background:#fff; border-radius:10px 10px 0 0; border-bottom:1px solid #cbd5e1; flex-shrink:0;"></div>
+            <div id="bb-sd-editor" style="flex:1; overflow:auto; background:#dfe4ea; border-radius:0 0 10px 10px;"></div>
           </div>
         </div>
 
         <!-- THANH 3 NÚT NHỎ Ở DƯỚI CÙNG -->
         <div class="bb-bottom-bar no-print">
           <button class="bb-small-btn primary" onclick="handleSendToReview()">📤 Chuyển kiểm tra</button>
-          <button class="bb-small-btn" onclick="downloadActiveMinuteDocx()">📥 Tải file Word</button>
+          <button class="bb-small-btn" onclick="downloadActiveMinuteDocx()">📥 Tải file Word (3 BB)</button>
           <button id="bb-toggle-preview-btn" class="bb-small-btn" style="color:var(--accent);" onclick="toggleBBPreviewSlide()">👁️ Xem trước file</button>
         </div>
       </div>
@@ -200,19 +200,16 @@ function backToBBList() {
   document.getElementById("bb-detail-view").style.display = "none";
   const grpLabel = activeBBGroupIdx >= 0 ? BB_EXAM_GROUPS[activeBBGroupIdx].label : "Tất cả loại hình";
   document.getElementById("folder-title-text").innerText = `Hồ sơ biên bản — ${grpLabel}`;
-  document.getElementById("bb-list-heading").innerText = `📋 Hồ sơ chờ lập biên bản (${grpLabel})`;
+  document.getElementById("bb-list-heading").innerText = `📋 Hồ sơ theo từng đợt khám (${grpLabel})`;
   renderCreatorListPC();
 }
 
 function renderCreatorListPC() {
   const box = document.getElementById("bb-records-container");
   let list = getVisibleRecordsForCreator();
-  if (activeBBGroupIdx >= 0) {
-    list = list.filter(({ r }) => BB_EXAM_GROUPS[activeBBGroupIdx].matches.some(m => r.type.startsWith(m)));
-  }
+  if (activeBBGroupIdx >= 0) list = list.filter(({ r }) => BB_EXAM_GROUPS[activeBBGroupIdx].matches.some(m => r.type.startsWith(m)));
   if (!list.length) return box.innerHTML = "<small>Hiện không có hồ sơ nào khả dụng trong mục này.</small>";
 
-  // Gom nhóm hồ sơ theo Đợt khám
   const batches = {};
   list.forEach(({ r, idx }) => {
     const batchDate = bbmExtractDate(r.date);
@@ -242,7 +239,6 @@ function renderCreatorListPC() {
         </div>
       </div>`;
     }).join('');
-
     return `<details class="glass-card" style="margin-bottom:12px; padding:12px 16px;" ${bIdx === 0 ? 'open' : ''}>
       <summary style="cursor:pointer; font-weight:700; font-size:15px; color:var(--accent); display:flex; justify-content:space-between; align-items:center; list-style:none;">
         <span>🩺 Đợt khám: ${b.dateLabel} <small style="color:var(--muted); font-weight:500;">(${b.items.length} hồ sơ)</small></span>
@@ -251,7 +247,6 @@ function renderCreatorListPC() {
     </details>`;
   }).join('');
 }
-
 function openMinuteEditorPC(idx) {
   populateMinuteFormFromRecord(idx);
   const r = db.records[idx];
@@ -270,64 +265,44 @@ function openMinuteEditorPC(idx) {
 function toggleBBPreviewSlide() {
   const stage = document.getElementById("bb-slide-stage"), btn = document.getElementById("bb-toggle-preview-btn");
   isBBPreviewMode = !isBBPreviewMode;
-  if (isBBPreviewMode) { stage.classList.add("is-preview"); btn.innerHTML = "⬅️ Quay lại"; loadBBPreviewContent(); }
-  else { stage.classList.remove("is-preview"); btn.innerHTML = "👁️ Xem trước file"; }
+  if (isBBPreviewMode) {
+    stage.classList.add("is-preview");
+    btn.innerHTML = "⬅️ Quay lại";
+    if (window.loadBBPreviewSuperDoc) window.loadBBPreviewSuperDoc();
+  } else {
+    stage.classList.remove("is-preview");
+    btn.innerHTML = "👁️ Xem trước file";
+  }
 }
 
 function switchMinuteType(typeKey) {
   activeMinuteTab = typeKey;
   ["hoichan", "hoidong", "giamdinh"].forEach(k => document.getElementById("btn-min-" + k).classList.toggle("active", k === typeKey));
-  loadBBPreviewContent();
-}
-
-async function loadBBPreviewContent() {
-  const box = document.getElementById("bb-word-render");
-  if (selectedRecordIdx < 0) return box.innerHTML = "<p style='padding:30px; text-align:center;'>Vui lòng chọn một hồ sơ.</p>";
-  const r = db.records[selectedRecordIdx], tpl = getMinuteTemplateDoc(r, activeMinuteTab), d = getMinuteFormData(true);
-
-  if (tpl.docxBase64) {
-    try {
-      box.style.padding = "0";
-      const blob = buildCleanDocxMinute(tpl.docxBase64, d).getZip().generate({ type: "blob" });
-      await window.docx.renderAsync(blob, box, null, { inWrapper: false, ignoreWidth: false, experimental: true, renderHeaders: false, renderFooters: false });
-    } catch (err) { box.innerHTML = `<p style="color:red; padding:20px;">⚠️ Lỗi đọc file Word: ${err.message}</p>`; }
-  } else if (tpl.htmlData) {
-    const ps = tpl.pageSetup || { top: 20, bottom: 20, left: 30, right: 15 };
-    box.style.padding = `${ps.top}mm ${ps.right}mm ${ps.bottom}mm ${ps.left}mm`;
-    box.innerHTML = tpl.htmlData.replace(/\{([a-zA-Z0-9_]+)\}/g, (m, k) => d[k] !== undefined ? d[k] : m);
-  } else {
-    box.innerHTML = `<p style='color:red; padding:30px; text-align:center;'>⚠️ Admin chưa tải lên mẫu Word (.docx) cho biên bản này ở ${currentFacility === 'CS1' ? 'Cơ sở 1' : 'Cơ sở 2'}.</p>`;
-  }
+  if (window.loadBBPreviewSuperDoc) window.loadBBPreviewSuperDoc();
 }
 
 async function handleSendToReview() { await saveMinuteRecordCommon(backToBBList); }
 
 function downloadActiveMinuteDocx() {
   if (selectedRecordIdx < 0) return showLoadingError("Chưa chọn hồ sơ!");
-  const rec = db.records[selectedRecordIdx];
-  const d = getMinuteFormData(false);
-
+  const rec = db.records[selectedRecordIdx], d = getMinuteFormData(false);
   const items = [
     { key: "hoichan", prefix: "1_BB_HoiChan" },
     { key: "hoidong", prefix: "2_BB_HoiDong" },
     { key: "giamdinh", prefix: "3_BB_GiamDinhYK" }
   ];
-
-  let downloadedCount = 0;
-  items.forEach((item, index) => {
-    const tpl = getMinuteTemplateDoc(rec, item.key);
+  let cnt = 0;
+  items.forEach((it, idx) => {
+    const tpl = getMinuteTemplateDoc(rec, it.key);
     if (tpl && tpl.docxBase64) {
       setTimeout(() => {
         const out = buildCleanDocxMinute(tpl.docxBase64, d).getZip().generate({ type: "blob" });
-        saveAs(out, `${item.prefix}_${rec.id}_${rec.name}.docx`);
-      }, index * 350);
-      downloadedCount++;
+        saveAs(out, `${it.prefix}_${rec.id}_${rec.name}.docx`);
+      }, idx * 350);
+      cnt++;
     }
   });
-
-  if (downloadedCount === 0) {
-    showLoadingError(`Admin chưa tải lên mẫu Word (.docx) nào cho loại hình này ở ${currentFacility === 'CS1' ? 'Cơ sở 1' : 'Cơ sở 2'}!`);
-  }
+  if (cnt === 0) showLoadingError(`Admin chưa tải lên mẫu Word (.docx) nào cho loại hình này ở ${currentFacility === 'CS1' ? 'Cơ sở 1' : 'Cơ sở 2'}!`);
 }
 
 let bbCurrentFontSize = parseInt(localStorage.getItem("gdyk_bb_fontsize") || "16", 10);
@@ -338,6 +313,7 @@ function applyBBFontSize() {
 }
 function changeBBFontSize(delta) { bbCurrentFontSize = Math.min(22, Math.max(13, bbCurrentFontSize + delta)); localStorage.setItem("gdyk_bb_fontsize", bbCurrentFontSize); applyBBFontSize(); }
 </script>
+
 <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
 <script>
 const SYNC_FIELD_LABELS = {
@@ -350,51 +326,94 @@ const SYNC_FIELD_LABELS = {
   "bb-xacdinh": "15. Được xác định", "bb-tile": "16. Tỷ lệ TTCT (%)",
   "bb-mucdo": "16. Mức độ khuyết tật", "bb-tgketthuc": "17. Thời gian kết thúc"
 };
-
-let activeFocusFieldId = "bb-ketqua";
-let mobileConn = null;
-
-// Khởi tạo trạm phát sóng trực tiếp theo tên tài khoản đang đăng nhập
+let activeFocusFieldId = "bb-ketqua", mobileConn = null;
 const pcUserCode = JSON.parse(sessionStorage.getItem("gdyk_user") || "{}").u || "creator";
 const pcPeer = new Peer("GDYK_PC_" + pcUserCode);
 
 function sendCursorStateToMobile() {
   if (!mobileConn || !mobileConn.open || selectedRecordIdx < 0) return;
-  const r = db.records[selectedRecordIdx];
-  const el = document.getElementById(activeFocusFieldId);
-  mobileConn.send({
-    type: "CURSOR_STATE",
-    recId: r.id,
-    recName: r.name,
-    fieldId: activeFocusFieldId,
-    fieldLabel: SYNC_FIELD_LABELS[activeFocusFieldId] || "Nội dung",
-    text: el ? el.value : ""
-  });
+  const r = db.records[selectedRecordIdx], el = document.getElementById(activeFocusFieldId);
+  mobileConn.send({ type: "CURSOR_STATE", recId: r.id, recName: r.name, fieldId: activeFocusFieldId, fieldLabel: SYNC_FIELD_LABELS[activeFocusFieldId] || "Nội dung", text: el ? el.value : "" });
 }
-
-pcPeer.on("connection", (conn) => {
+pcPeer.on("connection", conn => {
   mobileConn = conn;
   conn.on("open", () => sendCursorStateToMobile());
-  conn.on("data", (data) => {
+  conn.on("data", data => {
     if (data.type === "REQUEST_STATE") sendCursorStateToMobile();
     if (data.type === "PUSH_TEXT" && data.fieldId) {
       const targetEl = document.getElementById(data.fieldId);
-      if (targetEl) {
-        targetEl.value = data.text;
-        targetEl.style.transition = "background 0.35s";
-        targetEl.style.background = "#dcfce7";
-        setTimeout(() => { targetEl.style.background = ""; }, 1000);
-      }
+      if (targetEl) { targetEl.value = data.text; targetEl.style.transition = "background 0.35s"; targetEl.style.background = "#dcfce7"; setTimeout(() => { targetEl.style.background = ""; }, 1000); }
     }
   });
 });
-
-document.addEventListener("focusin", (e) => {
-  if (e.target && e.target.id && SYNC_FIELD_LABELS[e.target.id]) {
-    activeFocusFieldId = e.target.id;
-    sendCursorStateToMobile(); // Vừa nhấp chuột trên PC là điện thoại tự nhảy theo ngay
-  }
+document.addEventListener("focusin", e => {
+  if (e.target && e.target.id && SYNC_FIELD_LABELS[e.target.id]) { activeFocusFieldId = e.target.id; sendCursorStateToMobile(); }
 });
+</script>
+<script type="module">
+  let SuperDocClass = null;
+  let bbSDInstance = null;
+
+  import('https://esm.sh/superdoc@latest')
+    .then(mod => { SuperDocClass = mod.SuperDoc || mod.default; })
+    .catch(err => console.warn("SuperDoc CDN fallback:", err));
+
+  window.loadBBPreviewSuperDoc = async function() {
+    if (selectedRecordIdx < 0) return;
+    const r = db.records[selectedRecordIdx];
+    const tpl = getMinuteTemplateDoc(r, activeMinuteTab);
+    const editorEl = document.getElementById("bb-sd-editor");
+    const toolbarEl = document.getElementById("bb-sd-toolbar");
+
+    if (!tpl || !tpl.docxBase64) {
+      toolbarEl.innerHTML = "";
+      editorEl.innerHTML = `<p style="color:#dc2626; padding:30px; text-align:center; font-weight:bold;">⚠️ Admin chưa tải lên file Word (.docx) cho biên bản này ở ${currentFacility === 'CS1' ? 'Cơ sở 1' : 'Cơ sở 2'}.</p>`;
+      return;
+    }
+
+    toolbarEl.innerHTML = "";
+    editorEl.innerHTML = "<p style='padding:30px; text-align:center; color:#475569;'>⏳ Đang dựng trang Word...</p>";
+
+    try {
+      const filledBlob = buildCleanDocxMinute(tpl.docxBase64, getMinuteFormData(true)).getZip().generate({
+        type: "blob",
+        mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+      });
+
+      if (SuperDocClass) {
+        if (bbSDInstance && typeof bbSDInstance.destroy === "function") {
+          try { bbSDInstance.destroy(); } catch (e) {}
+        }
+        editorEl.innerHTML = "";
+        bbSDInstance = new SuperDocClass({
+          selector: '#bb-sd-editor',
+          document: filledBlob,
+          documentMode: 'editing',
+          ui: { toolbar: { container: '#bb-sd-toolbar' } }
+        });
+      } else {
+        editorEl.innerHTML = `<div id="bb-fallback-word" contenteditable="true" style="width:210mm; min-height:297mm; margin:12px auto; background:#fff; box-shadow:0 4px 15px rgba(0,0,0,0.15); outline:none;"></div>`;
+        await window.docx.renderAsync(filledBlob, document.getElementById("bb-fallback-word"), null, {
+          inWrapper: false, ignoreWidth: false, experimental: true, renderHeaders: false, renderFooters: false
+        });
+      }
+    } catch (err) {
+      editorEl.innerHTML = `<p style="color:red; padding:20px;">⚠️ Lỗi hiển thị file Word: ${err.message}</p>`;
+    }
+  };
+
+  window.exportBBSuperDocEdited = async function() {
+    if (selectedRecordIdx < 0) return showLoadingError("Chưa chọn hồ sơ!");
+    const r = db.records[selectedRecordIdx];
+    const names = { hoichan: "1_BB_HoiChan", hoidong: "2_BB_HoiDong", giamdinh: "3_BB_GiamDinhYK" };
+    if (bbSDInstance && typeof bbSDInstance.export === "function") {
+      await bbSDInstance.export({ exportType: ['docx'], exportedName: `${names[activeMinuteTab]}_${r.id}_${r.name}_DaSua` });
+    } else {
+      const tpl = getMinuteTemplateDoc(r, activeMinuteTab);
+      const out = buildCleanDocxMinute(tpl.docxBase64, getMinuteFormData(false)).getZip().generate({ type: "blob" });
+      saveAs(out, `${names[activeMinuteTab]}_${r.id}_${r.name}.docx`);
+    }
+  };
 </script>
 </body>
 </html>
