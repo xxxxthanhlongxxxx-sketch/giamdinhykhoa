@@ -95,13 +95,10 @@
 </div>
 
 <script src="db.js"></script>
-<script src="unpkg.com/peerjs@1.5.2/dist/peerjs.min.js" onerror="this.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.2/dist/peerjs.min.js'"></script>
-<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.2/dist/peerjs.min.js"></script>
+<script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
 <script>
 const user = checkAuth("CREATOR");
-let activeFieldId = "";
-let pcConn = null;
-let mbFontSize = 16.5;
+let activeFieldId = "", pcConn = null, mbFontSize = 16.5;
 
 function syncViewportWithKeyboard() {
   const shell = document.getElementById("app-shell");
@@ -115,19 +112,28 @@ function adjustMobileFont(step) {
   document.getElementById("mb-single-textarea").style.fontSize = mbFontSize + "px";
 }
 
-const mbPeer = new Peer();
+const targetPCId = "GDYK_PC_" + (user.u || "creator").toLowerCase().replace(/[^a-z0-9]/g, "");
+const mbPeer = new Peer({
+  config: { iceServers: [{ urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun1.l.google.com:19302" }] }
+});
+
 mbPeer.on("open", () => connectToPC());
 
+// Tự động kiểm tra và nối lại nếu PC vừa tải lại trang
+setInterval(() => {
+  if (mbPeer.open && (!pcConn || !pcConn.open)) connectToPC();
+}, 3500);
+
 function connectToPC() {
-  document.getElementById("mb-field-info").innerText = "🔄 Đang kết nối trực tiếp với PC...";
-  pcConn = mbPeer.connect("GDYK_PC_" + user.u);
+  document.getElementById("mb-field-info").innerText = "🔄 Đang tìm máy tính (" + user.u + ")...";
+  pcConn = mbPeer.connect(targetPCId, { reliable: true });
 
   pcConn.on("open", () => {
     document.getElementById("mb-field-info").innerText = "🟢 Đã kết nối tức thì với PC";
     pcConn.send({ type: "REQUEST_STATE" });
   });
 
-  pcConn.on("data", (data) => {
+  pcConn.on("data", data => {
     if (data.type === "CURSOR_STATE") {
       activeFieldId = data.fieldId;
       document.getElementById("mb-patient-info").innerText = `[Mã ${data.recId}] ${data.recName}`;
@@ -137,27 +143,24 @@ function connectToPC() {
   });
 
   pcConn.on("close", () => {
-    document.getElementById("mb-field-info").innerText = "🔴 Mất kết nối PC — Bấm Lấy từ PC để nối lại";
+    document.getElementById("mb-field-info").innerText = "🔴 PC đã đóng — Đang chờ mở lại...";
   });
 }
 
 function pullFromPCCursor() {
-  if (pcConn && pcConn.open) {
-    pcConn.send({ type: "REQUEST_STATE" });
-  } else {
-    connectToPC();
-  }
+  if (pcConn && pcConn.open) pcConn.send({ type: "REQUEST_STATE" });
+  else connectToPC();
 }
 
 function pushToPCCursor() {
-  if (!pcConn || !pcConn.open) return alert("Chưa kết nối được với PC! Hãy đảm bảo PC đang mở trang Biên bản.");
+  if (!pcConn || !pcConn.open) return alert("Chưa kết nối được với PC! Hãy đảm bảo PC đang mở trang Biên bản bằng cùng tài khoản.");
   if (!activeFieldId) return alert("Hãy nhấp chuột vào một ô nhập liệu trên PC trước!");
   const text = document.getElementById("mb-single-textarea").value;
   pcConn.send({ type: "PUSH_TEXT", fieldId: activeFieldId, text });
 
   const badge = document.getElementById("mb-field-info");
   const oldTxt = badge.innerText;
-  badge.innerText = "✅ Đã đẩy lên PC tức thì!";
+  badge.innerText = "✅ Đã đồng bộ lên PC tức thì!";
   setTimeout(() => { badge.innerText = oldTxt; }, 1200);
 }
 
