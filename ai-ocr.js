@@ -78,24 +78,26 @@ async function cleanupExpiredPhotos12h() {
   }
 }
 
-// Gọi Gemini AI đọc chữ viết tay bác sĩ từ mảnh ảnh đã cắt
+// Gọi Gemini AI (Interactions API với mô hình gemini-3.5-flash-lite) đọc chữ viết tay bác sĩ
 async function callGeminiHandwritingOCR(croppedBase64) {
   const apiKey = decodeAIKey(db.geminiApiKeyEnc);
   if (!apiKey) throw new Error("Admin chưa cấu hình Gemini API Key!");
 
   const promptText = "Bạn là thư ký y khoa tại Trung tâm Giám định Y khoa Việt Nam. Hãy đọc chính xác toàn bộ nội dung chữ viết tay của bác sĩ trong vùng ảnh được khoanh này. Trình bày thành văn bản tiếng Việt chuẩn chính tả y khoa, giữ nguyên các chỉ số xét nghiệm, chẩn đoán bệnh, không thêm lời bình luận hay ký tự markdown thừa.";
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
 
-  const resp = await fetch(endpoint, {
+  // Gọi theo chuẩn Interactions API mới của Google AI Studio với model gemini-3.5-flash-lite
+  const resp = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "x-goog-api-key": apiKey,
+      "Content-Type": "application/json"
+    },
     body: JSON.stringify({
-      contents: [{
-        parts: [
-          { text: promptText },
-          { inline_data: { mime_type: "image/jpeg", data: croppedBase64 } }
-        ]
-      }]
+      model: "gemini-3.5-flash-lite",
+      input: [
+        { type: "text", text: promptText },
+        { type: "image", data: croppedBase64, mime_type: "image/jpeg" }
+      ]
     })
   });
 
@@ -103,9 +105,22 @@ async function callGeminiHandwritingOCR(croppedBase64) {
     const errObj = await resp.json().catch(() => ({}));
     throw new Error(errObj.error?.message || `Lỗi Gemini API (${resp.status})`);
   }
+
   const data = await resp.json();
-  return data.candidates?.[0]?.content?.parts?.[0]?.text || "Không nhận diện được chữ trong vùng chọn.";
+  // Trích xuất kết quả từ mảng steps hoặc output_text của Interactions API
+  if (data.output_text) return data.output_text;
+  if (Array.isArray(data.steps)) {
+    for (let i = data.steps.length - 1; i >= 0; i--) {
+      const step = data.steps[i];
+      if (step.type === "model_output" && Array.isArray(step.content)) {
+        const txtPart = step.content.find(c => c.type === "text" && c.text);
+        if (txtPart) return txtPart.text;
+      }
+    }
+  }
+  return "Không nhận diện được chữ trong vùng chọn.";
 }
+
 let ocrToolMode = "RECT"; // "RECT" | "LASSO"
 let ocrImgObj = new Image();
 let ocrIsDrawing = false;
