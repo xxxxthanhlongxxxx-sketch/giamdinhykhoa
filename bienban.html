@@ -355,7 +355,6 @@ function applyBBFontSize() {
 function changeBBFontSize(delta) { bbCurrentFontSize = Math.min(22, Math.max(13, bbCurrentFontSize + delta)); localStorage.setItem("gdyk_bb_fontsize", bbCurrentFontSize); applyBBFontSize(); }
 </script>
 
-<script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
 <script>
 const SYNC_FIELD_LABELS = {
   "bb-hoten": "1. Họ và tên", "bb-ngaysinh": "2. Ngày sinh", "bb-diachitr": "3. Nơi thường trú",
@@ -367,45 +366,45 @@ const SYNC_FIELD_LABELS = {
   "bb-xacdinh": "15. Được xác định", "bb-tile": "16. Tỷ lệ TTCT (%)",
   "bb-mucdo": "16. Mức độ khuyết tật", "bb-tgketthuc": "17. Thời gian kết thúc"
 };
-let activeFocusFieldId = "bb-ketqua", mobileConn = null;
-const pcUserCode = (JSON.parse(sessionStorage.getItem("gdyk_user") || "{}").u || "creator").toLowerCase().replace(/[^a-z0-9]/g, "");
-const pcPeer = new Peer("GDYK_PC_" + pcUserCode, {
-  config: { iceServers: [{ urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun1.l.google.com:19302" }] }
+
+let activeFocusFieldId = "bb-ketqua";
+let lastMobileSyncStamp = 0;
+
+// Ghi nhận ngay lập tức mỗi khi con trỏ chuột nhấp vào một ô trên PC
+document.addEventListener("focusin", async (e) => {
+  if (!e.target || !e.target.id || !SYNC_FIELD_LABELS[e.target.id] || selectedRecordIdx < 0) return;
+  activeFocusFieldId = e.target.id;
+  const r = db.records[selectedRecordIdx];
+  const uCode = JSON.parse(sessionStorage.getItem("gdyk_user") || "{}").u || "creator";
+
+  if (!db.liveCursors) db.liveCursors = {};
+  db.liveCursors[uCode] = {
+    recId: r.id, recName: r.name, facility: currentFacility,
+    fieldId: activeFocusFieldId, fieldLabel: SYNC_FIELD_LABELS[activeFocusFieldId],
+    text: e.target.value, pcTime: Date.now()
+  };
+  await saveDB();
 });
 
-function sendCursorStateToMobile() {
-  if (!mobileConn || !mobileConn.open || selectedRecordIdx < 0) return;
-  const r = db.records[selectedRecordIdx], el = document.getElementById(activeFocusFieldId);
-  mobileConn.send({
-    type: "CURSOR_STATE", recId: r.id, recName: r.name,
-    fieldId: activeFocusFieldId, fieldLabel: SYNC_FIELD_LABELS[activeFocusFieldId] || "Nội dung",
-    text: el ? el.value : ""
-  });
-}
-
-pcPeer.on("connection", conn => {
-  mobileConn = conn;
-  conn.on("open", () => sendCursorStateToMobile());
-  conn.on("data", data => {
-    if (data.type === "REQUEST_STATE") sendCursorStateToMobile();
-    if (data.type === "PUSH_TEXT" && data.fieldId) {
-      const targetEl = document.getElementById(data.fieldId);
-      if (targetEl) {
-        targetEl.value = data.text;
-        targetEl.style.transition = "background 0.35s";
+// Tự động nhận chữ từ Điện thoại đẩy lên mỗi 2.5 giây khi đang mở hồ sơ
+setInterval(async () => {
+  if (selectedRecordIdx < 0 || document.getElementById("bb-detail-view").style.display === "none") return;
+  const uCode = JSON.parse(sessionStorage.getItem("gdyk_user") || "{}").u || "creator";
+  try {
+    await loadFromGitHub();
+    const cur = db.liveCursors && db.liveCursors[uCode];
+    if (cur && cur.mobileTime && cur.mobileTime > lastMobileSyncStamp) {
+      lastMobileSyncStamp = cur.mobileTime;
+      const targetEl = document.getElementById(cur.fieldId);
+      if (targetEl && db.records[selectedRecordIdx].id === cur.recId) {
+        targetEl.value = cur.text;
+        targetEl.style.transition = "background 0.4s";
         targetEl.style.background = "#dcfce7";
-        setTimeout(() => { targetEl.style.background = ""; }, 1000);
+        setTimeout(() => { targetEl.style.background = ""; }, 1200);
       }
     }
-  });
-});
-
-document.addEventListener("focusin", e => {
-  if (e.target && e.target.id && SYNC_FIELD_LABELS[e.target.id]) {
-    activeFocusFieldId = e.target.id;
-    sendCursorStateToMobile();
-  }
-});
+  } catch (e) {}
+}, 2500);
 </script>
 
 <script>
