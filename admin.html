@@ -298,6 +298,8 @@ async function delExcelTpl() { if (!confirm("Xóa Excel mẫu?")) return; delete
       await adminSDInstance.export({ exportType: ['docx'], exportedName: `Mau_${currentEditRef?.key || 'GDYK'}` });
     }
   };
+</script>
+
 <div id="ai-key-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.65); z-index:9999; align-items:center; justify-content:center; padding:16px;">
   <div class="glass-card" style="width:100%; max-width:440px; background:var(--surface);">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
@@ -324,7 +326,6 @@ async function saveGeminiKey() {
     document.getElementById("ai-key-modal").style.display = "none";
   }
 }
-</script>
 </script>
 </body>
 </html>
