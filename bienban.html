@@ -153,8 +153,7 @@
             <div id="bb-sd-toolbar" style="background:#fff; border-radius:10px 10px 0 0; border-bottom:1px solid #cbd5e1; flex-shrink:0;"></div>
             <div id="bb-sd-editor" style="flex:1; overflow:auto; background:#dfe4ea; border-radius:0 0 10px 10px;"></div>
           </div>
-        </div>
-        
+              
          <!-- KHUNG PHẢI 2: XEM ẢNH PHIẾU KHÁM (VẼ Ô / KHOANH VÙNG) & KẾT QUẢ GEMINI AI -->
           <div id="bb-pane-ai" class="slide-pane">
             <div style="display:grid; grid-template-columns: 1.2fr 1fr; gap:12px; height:100%;">
@@ -232,6 +231,9 @@ function snapBBLobe() { const l = document.getElementById("bb-dock-lobe"), a = d
 function selectBBGroup(gIdx) { activeBBGroupIdx = gIdx; renderBBSidebar(); backToBBList(); }
 
 function backToBBList() {
+  isBBAIMode = false; 
+  document.getElementById("bb-slide-stage").classList.remove("is-ai"); 
+  document.getElementById("bb-toggle-ai-btn").innerHTML = "🤖 Đọc chữ AI";
   isBBPreviewMode = false;
   document.getElementById("bb-slide-stage").classList.remove("is-preview");
   document.getElementById("bb-toggle-preview-btn").innerHTML = "👁️ Xem trước file";
@@ -466,6 +468,7 @@ document.addEventListener("focusin", e => {
       saveAs(out, `${names[activeMinuteTab]}_${r.id}_${r.name}.docx`);
     }
   };
+</script>
 <script src="ai-ocr.js"></script>
 <script>
 let isBBAIMode = false;
