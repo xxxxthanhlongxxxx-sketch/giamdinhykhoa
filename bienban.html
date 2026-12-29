@@ -20,6 +20,9 @@
     }
     #bb-pane-form { transform: translateX(0%); opacity: 1; z-index: 2; }
     #bb-pane-preview { transform: translateX(105%); opacity: 0; z-index: 1; pointer-events: none; overflow: hidden; display: flex; flex-direction: column; }
+    #bb-pane-ai { transform: translateX(105%); opacity: 0; z-index: 1; pointer-events: none; overflow: hidden; }
+    .slide-stage.is-ai #bb-pane-form { transform: translateX(-105%); opacity: 0; pointer-events: none; }
+    .slide-stage.is-ai #bb-pane-ai { transform: translateX(0%); opacity: 1; pointer-events: auto; }
 
     .slide-stage.is-preview #bb-pane-form { transform: translateX(-105%); opacity: 0; pointer-events: none; }
     .slide-stage.is-preview #bb-pane-preview { transform: translateX(0%); opacity: 1; pointer-events: auto; }
@@ -151,11 +154,46 @@
             <div id="bb-sd-editor" style="flex:1; overflow:auto; background:#dfe4ea; border-radius:0 0 10px 10px;"></div>
           </div>
         </div>
+        
+         <!-- KHUNG PHẢI 2: XEM ẢNH PHIẾU KHÁM (VẼ Ô / KHOANH VÙNG) & KẾT QUẢ GEMINI AI -->
+          <div id="bb-pane-ai" class="slide-pane">
+            <div style="display:grid; grid-template-columns: 1.2fr 1fr; gap:12px; height:100%;">
+              <!-- BÊN TRÁI: KHUNG ẢNH + 2 NÚT VẼ Ô & KHOANH VÙNG -->
+              <div class="glass-card" style="display:flex; flex-direction:column; padding:10px; overflow:hidden;">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:8px; flex-wrap:wrap;">
+                  <div style="display:flex; gap:5px;">
+                    <button id="btn-tool-rect" class="view-tab active" onclick="setOCRTool('RECT')" title="Vẽ khung chữ nhật">⬜ Vẽ ô</button>
+                    <button id="btn-tool-lasso" class="view-tab" onclick="setOCRTool('LASSO')" title="Vẽ đường khoanh vùng tự do">✍️ Khoanh vùng</button>
+                  </div>
+                  <div style="display:flex; gap:5px; align-items:center;">
+                    <select id="ai-photo-select" style="width:auto; padding:4px 8px; margin:0; font-size:12px;" onchange="ocrActiveIdx=+this.value; renderAIWorkspace(db.records[selectedRecordIdx])"></select>
+                    <label class="view-tab" style="padding:4px 8px; cursor:pointer; margin:0;" title="Tải thêm ảnh từ PC">📤<input type="file" accept="image/*" style="display:none;" onchange="handlePCPhotoUpload(this)"></label>
+                  </div>
+                </div>
+                <div id="ai-canvas-wrap" style="flex:1; overflow:auto; background:#1e293b; border-radius:10px; display:flex; align-items:center; justify-content:center;"></div>
+              </div>
 
-        <!-- THANH 3 NÚT NHỎ Ở DƯỚI CÙNG -->
+              <!-- BÊN PHẢI: KẾT QUẢ CHỮ VIẾT TAY ĐÃ DỊCH & NÚT COPY -->
+              <div class="glass-card" style="display:flex; flex-direction:column; padding:10px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                  <strong style="color:var(--accent); font-size:14px;">📝 Nội dung bác sĩ viết (Gemini AI)</strong>
+                  <div style="display:flex; gap:6px;">
+                    <button class="view-tab" style="padding:4px 10px; color:#15803d;" onclick="copyAIOCRText()">📋 Copy</button>
+                    <button class="view-tab" style="padding:4px 8px; color:#dc2626;" onclick="document.getElementById('ai-ocr-result-text').value=''">🗑️ Xóa</button>
+                  </div>
+                </div>
+                <div id="ai-ocr-status" style="font-size:12px; color:var(--muted); margin-bottom:6px;">Khoanh vùng chữ trên ảnh bên trái để AI tự đọc...</div>
+                <textarea id="ai-ocr-result-text" style="flex:1; resize:none; font-size:15px; line-height:1.5;" placeholder="Nội dung chữ viết tay sau khi khoanh vùng sẽ hiện ở đây (Được giữ nguyên khi bấm Quay lại, chỉ xóa khi chuyển hồ sơ khác)..."></textarea>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- THANH 4 NÚT Ở DƯỚI CÙNG (ĐỌC CHỮ AI NẰM GIỮA TẢI FILE WORD VÀ XEM TRƯỚC FILE) -->
         <div class="bb-bottom-bar no-print">
           <button class="bb-small-btn primary" onclick="handleSendToReview()">📤 Chuyển kiểm tra</button>
           <button class="bb-small-btn" onclick="downloadActiveMinuteDocx()">📥 Tải file Word (3 BB)</button>
+          <button id="bb-toggle-ai-btn" class="bb-small-btn" style="color:#7c3aed;" onclick="toggleBBAISlide()">🤖 Đọc chữ AI</button>
           <button id="bb-toggle-preview-btn" class="bb-small-btn" style="color:var(--accent);" onclick="toggleBBPreviewSlide()">👁️ Xem trước file</button>
         </div>
       </div>
@@ -428,6 +466,50 @@ document.addEventListener("focusin", e => {
       saveAs(out, `${names[activeMinuteTab]}_${r.id}_${r.name}.docx`);
     }
   };
+<script src="ai-ocr.js"></script>
+<script>
+let isBBAIMode = false;
+
+async function toggleBBAISlide() {
+  const stage = document.getElementById("bb-slide-stage");
+  const btn = document.getElementById("bb-toggle-ai-btn");
+  isBBAIMode = !isBBAIMode;
+
+  if (isBBAIMode) {
+    isBBPreviewMode = false;
+    stage.classList.remove("is-preview");
+    document.getElementById("bb-toggle-preview-btn").innerHTML = "👁️ Xem trước file";
+    stage.classList.add("is-ai");
+    btn.innerHTML = "⬅️ Quay lại";
+    await loadFromGitHub(); // Cập nhật ảnh mới nhất vừa tải từ điện thoại lên
+    if (selectedRecordIdx >= 0) renderAIWorkspace(db.records[selectedRecordIdx]);
+  } else {
+    stage.classList.remove("is-ai");
+    btn.innerHTML = "🤖 Đọc chữ AI";
+  }
+}
+
+function setOCRTool(mode) {
+  ocrToolMode = mode;
+  document.getElementById("btn-tool-rect").classList.toggle("active", mode === "RECT");
+  document.getElementById("btn-tool-lasso").classList.toggle("active", mode === "LASSO");
+}
+
+function copyAIOCRText() {
+  const box = document.getElementById("ai-ocr-result-text");
+  if (!box.value) return;
+  navigator.clipboard.writeText(box.value);
+  document.getElementById("ai-ocr-status").innerText = "✅ Đã Copy vào bộ nhớ tạm! Bấm 'Quay lại' để dán vào biên bản.";
+}
+
+async function handlePCPhotoUpload(inp) {
+  const file = inp.files[0];
+  if (!file || selectedRecordIdx < 0) return;
+  const r = db.records[selectedRecordIdx];
+  await uploadMedicalPhotoToRecord(r.id, r.facility || currentFacility, file);
+  inp.value = "";
+  renderAIWorkspace(db.records[selectedRecordIdx]);
+}
 </script>
 </body>
 </html>
