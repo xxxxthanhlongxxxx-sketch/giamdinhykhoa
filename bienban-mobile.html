@@ -87,12 +87,14 @@
     <textarea id="mb-single-textarea" placeholder="Chạm vào đây để nhập hoặc dùng micro trên bàn phím đọc nội dung..."></textarea>
   </div>
 
-  <!-- THANH NÚT ĐỒNG BỘ NẰM PHÍA DƯỚI (TỰ ĐỘNG ĐẨY LÊN TRÊN BÀN PHÍM) -->
-  <div class="neu-bottom-dock">
-    <button class="neu-btn" onclick="pullFromPCCursor()">📥 Lấy từ con trỏ PC</button>
-    <button class="neu-btn primary" onclick="pushToPCCursor()">📤 Đồng bộ lên PC</button>
+   <div class="neu-bottom-dock" style="grid-template-columns: 1fr 1fr 1fr;">
+    <button class="neu-btn" onclick="pullFromPCCursor()">📥 Lấy từ PC</button>
+    <label class="neu-btn" style="color:#15803d; margin:0; cursor:pointer;">
+      📷 Tải ảnh lên
+      <input type="file" accept="image/*" capture="environment" style="display:none;" onchange="handleMobilePhotoUpload(this)">
+    </label>
+    <button class="neu-btn primary" onclick="pushToPCCursor()">📤 Đồng bộ PC</button>
   </div>
-</div>
 
 <script src="db.js"></script>
 <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
@@ -165,6 +167,20 @@ function pushToPCCursor() {
 }
 
 window.onload = syncViewportWithKeyboard;
+<script src="ai-ocr.js"></script>
+<script>
+async function handleMobilePhotoUpload(inp) {
+  const file = inp.files[0];
+  if (!file) return;
+  if (!activeCursorData || !activeCursorData.recId) {
+    inp.value = "";
+    return alert("Vui lòng mở hồ sơ trên PC và bấm 'Lấy từ PC' trước khi tải ảnh lên!");
+  }
+  await uploadMedicalPhotoToRecord(activeCursorData.recId, activeCursorData.facility || "CS2", file);
+  inp.value = "";
+}
+</script>
+
 </script>
 </body>
 </html>
