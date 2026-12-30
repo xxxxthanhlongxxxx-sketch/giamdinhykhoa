@@ -64,12 +64,8 @@ async function loadFromGitHub() {
       fileSha = data.sha;
       const decoded = decodeURIComponent(escape(atob(data.content.replace(/\n/g, ""))));
       db = Object.assign(db, JSON.parse(decoded));
-    } else {
-      console.error("Không đọc được GitHub (Mã " + res.status + ") - Kiểm tra lại Token!");
     }
-  } catch (e) {
-    console.error("Lỗi kết nối GitHub:", e);
-  }
+  } catch (e) { console.error("Lỗi tải DB:", e); }
   normalizeDBStructure();
 }
 
@@ -79,24 +75,11 @@ async function saveDB() {
     const resSha = await fetch(url + `?t=${Date.now()}`, { headers: { "Authorization": `Bearer ${GH_CONFIG.token}` } });
     if (resSha.ok) { const d = await resSha.json(); fileSha = d.sha; }
     const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(db))));
-    const putRes = await fetch(url, {
+    await fetch(url, {
       method: "PUT",
       headers: { "Authorization": `Bearer ${GH_CONFIG.token}`, "Content-Type": "application/json" },
       body: JSON.stringify({ message: "Cập nhật dữ liệu GDYK 2 Cơ sở", content: encoded, sha: fileSha })
     });
-
-    // Chỉ đẩy bản sao lưu sang Google Drive SAU KHI GitHub đã lưu thành công và dữ liệu có hồ sơ/tài khoản
-    if (putRes.ok && db.googleBackupUrl && Array.isArray(db.records) && db.users.length >= 4) {
-      const nowMs = Date.now();
-      const lastSync = parseInt(localStorage.getItem("gdyk_last_gdrive_sync") || "0", 10);
-      if (nowMs - lastSync > 5 * 60 * 1000) {
-        localStorage.setItem("gdyk_last_gdrive_sync", String(nowMs));
-        fetch(db.googleBackupUrl, {
-          method: "POST",
-          body: JSON.stringify({ action: "BACKUP", data: db })
-        }).catch(() => {});
-      }
-    }
   } catch (e) { alert("Lỗi lưu dữ liệu: " + e.message); }
 }
 
