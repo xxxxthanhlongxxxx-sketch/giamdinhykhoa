@@ -57,7 +57,7 @@ function normalizeDBStructure() {
 
 async function loadFromGitHub() {
   try {
-    const url = `https://github.com{GH_CONFIG.owner}/${GH_CONFIG.repo}/contents/${GH_CONFIG.path}?t=${Date.now()}`;
+    const url = `https://api.github.com/repos/${GH_CONFIG.owner}/${GH_CONFIG.repo}/contents/${GH_CONFIG.path}?t=${Date.now()}`;
     const res = await fetch(url, { headers: { "Authorization": `Bearer ${GH_CONFIG.token}` } });
     if (res.ok) {
       const data = await res.json();
@@ -71,7 +71,7 @@ async function loadFromGitHub() {
 
 async function saveDB() {
   try {
-    const url = `https://github.com{GH_CONFIG.owner}/${GH_CONFIG.repo}/contents/${GH_CONFIG.path}`;
+    const url = `https://api.github.com/repos/${GH_CONFIG.owner}/${GH_CONFIG.repo}/contents/${GH_CONFIG.path}`;
     const resSha = await fetch(url + `?t=${Date.now()}`, { headers: { "Authorization": `Bearer ${GH_CONFIG.token}` } });
     if (resSha.ok) { const d = await resSha.json(); fileSha = d.sha; }
     const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(db))));
