@@ -67,6 +67,19 @@ async function loadFromGitHub() {
     }
   } catch (e) { console.error("Lỗi tải DB:", e); }
   normalizeDBStructure();
+    // Nếu không tải được từ GitHub -> Tự động khôi phục từ bản mới nhất trên Google Drive
+  const backupUrl = (db && db.googleBackupUrl) || localStorage.getItem("gdyk_backup_url_cache");
+  if (backupUrl) {
+    try {
+      const gRes = await fetch(backupUrl, { method: "POST", body: JSON.stringify({ action: "LATEST" }) });
+      const gOut = await gRes.json();
+      if (gOut.ok && gOut.data) {
+        db = gOut.data;
+        console.warn("Đã tự động khôi phục dữ liệu dự phòng từ Google Drive:", gOut.fileName);
+        return true;
+      }
+    } catch (e) {}
+  }
 }
 
 async function saveDB() {
@@ -81,6 +94,26 @@ async function saveDB() {
       body: JSON.stringify({ message: "Cập nhật dữ liệu GDYK 2 Cơ sở", content: encoded, sha: fileSha })
     });
   } catch (e) { alert("Lỗi lưu dữ liệu: " + e.message); }
+    // Tự động sao lưu ngầm lên Google Drive mỗi ngày 1 lần
+  const todayStr = new Date().toLocaleDateString('vi-VN');
+  if (db.googleBackupUrl && db.lastAutoGoogleBackup !== todayStr) {
+    db.lastAutoGoogleBackup = todayStr;
+    fetch(db.googleBackupUrl, { method: "POST", body: JSON.stringify({ action: "BACKUP", data: db }) }).catch(() => {});
+  }
+    // Đồng bộ tự động sang Google Drive (Chạy ngầm không làm chậm thao tác)
+  if (db.googleBackupUrl) {
+    localStorage.setItem("gdyk_backup_url_cache", db.googleBackupUrl);
+    const nowMs = Date.now();
+    const lastSync = parseInt(localStorage.getItem("gdyk_last_gdrive_sync") || "0", 10);
+    // Đồng bộ tối đa 1 lần mỗi 3 phút để tránh tạo quá nhiều file trùng khi gõ nhanh
+    if (nowMs - lastSync > 3 * 60 * 1000) {
+      localStorage.setItem("gdyk_last_gdrive_sync", String(nowMs));
+      fetch(db.googleBackupUrl, {
+        method: "POST",
+        body: JSON.stringify({ action: "BACKUP", data: db })
+      }).catch(() => {});
+    }
+  }
 }
 
 async function saveDBWithProgress(onProgress) {
