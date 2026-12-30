@@ -56,7 +56,6 @@ function normalizeDBStructure() {
 }
 
 async function loadFromGitHub() {
-  let githubLoaded = false;
   try {
     const url = `https://github.com{GH_CONFIG.owner}/${GH_CONFIG.repo}/contents/${GH_CONFIG.path}?t=${Date.now()}`;
     const res = await fetch(url, { headers: { "Authorization": `Bearer ${GH_CONFIG.token}` } });
@@ -65,23 +64,11 @@ async function loadFromGitHub() {
       fileSha = data.sha;
       const decoded = decodeURIComponent(escape(atob(data.content.replace(/\n/g, ""))));
       db = Object.assign(db, JSON.parse(decoded));
-      githubLoaded = true;
+    } else {
+      console.error("Không đọc được GitHub (Mã " + res.status + ") - Kiểm tra lại Token!");
     }
-  } catch (e) { console.error("Lỗi tải DB từ GitHub:", e); }
-
-  // CHỈ khôi phục từ Google Drive khi GitHub bị lỗi không tải được
-  if (!githubLoaded) {
-    const backupUrl = (db && db.googleBackupUrl) || localStorage.getItem("gdyk_backup_url_cache");
-    if (backupUrl) {
-      try {
-        const gRes = await fetch(backupUrl, { method: "POST", body: JSON.stringify({ action: "LATEST" }) });
-        const gOut = await gRes.json();
-        if (gOut.ok && gOut.data) {
-          db = Object.assign(db, gOut.data);
-          console.warn("Đã tự động khôi phục dữ liệu dự phòng từ Google Drive:", gOut.fileName);
-        }
-      } catch (e) {}
-    }
+  } catch (e) {
+    console.error("Lỗi kết nối GitHub:", e);
   }
   normalizeDBStructure();
 }
@@ -92,26 +79,25 @@ async function saveDB() {
     const resSha = await fetch(url + `?t=${Date.now()}`, { headers: { "Authorization": `Bearer ${GH_CONFIG.token}` } });
     if (resSha.ok) { const d = await resSha.json(); fileSha = d.sha; }
     const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(db))));
-    await fetch(url, {
+    const putRes = await fetch(url, {
       method: "PUT",
       headers: { "Authorization": `Bearer ${GH_CONFIG.token}`, "Content-Type": "application/json" },
       body: JSON.stringify({ message: "Cập nhật dữ liệu GDYK 2 Cơ sở", content: encoded, sha: fileSha })
     });
-  } catch (e) { alert("Lỗi lưu dữ liệu: " + e.message); }
 
-  // Đồng bộ tự động sang Google Drive (Chạy ngầm, tối đa 1 lần mỗi 3 phút)
-  if (db.googleBackupUrl) {
-    localStorage.setItem("gdyk_backup_url_cache", db.googleBackupUrl);
-    const nowMs = Date.now();
-    const lastSync = parseInt(localStorage.getItem("gdyk_last_gdrive_sync") || "0", 10);
-    if (nowMs - lastSync > 3 * 60 * 1000) {
-      localStorage.setItem("gdyk_last_gdrive_sync", String(nowMs));
-      fetch(db.googleBackupUrl, {
-        method: "POST",
-        body: JSON.stringify({ action: "BACKUP", data: db })
-      }).catch(() => {});
+    // Chỉ đẩy bản sao lưu sang Google Drive SAU KHI GitHub đã lưu thành công và dữ liệu có hồ sơ/tài khoản
+    if (putRes.ok && db.googleBackupUrl && Array.isArray(db.records) && db.users.length >= 4) {
+      const nowMs = Date.now();
+      const lastSync = parseInt(localStorage.getItem("gdyk_last_gdrive_sync") || "0", 10);
+      if (nowMs - lastSync > 5 * 60 * 1000) {
+        localStorage.setItem("gdyk_last_gdrive_sync", String(nowMs));
+        fetch(db.googleBackupUrl, {
+          method: "POST",
+          body: JSON.stringify({ action: "BACKUP", data: db })
+        }).catch(() => {});
+      }
     }
-  }
+  } catch (e) { alert("Lỗi lưu dữ liệu: " + e.message); }
 }
 
 async function saveDBWithProgress(onProgress) {
