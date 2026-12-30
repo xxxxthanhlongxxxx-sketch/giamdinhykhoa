@@ -310,6 +310,7 @@ async function delExcelTpl() { if (!confirm("Xóa Excel mẫu?")) return; delete
     <input type="password" id="in-gemini-key" placeholder="AIzaSy...">
     <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:12px;">
       <button class="btn-3d btn-primary-3d" style="width:auto; flex-direction:row; padding:8px 18px;" onclick="saveGeminiKey()">💾 Lưu cấu hình AI</button>
+      <button class="dock-btn" title="Sao lưu & Khôi phục Google Drive" onclick="openGoogleBackupModal()"><span style="font-size:19px;">☁️</span></button>
     </div>
   </div>
 </div>
@@ -324,6 +325,97 @@ async function saveGeminiKey() {
   db.geminiApiKeyEnc = encodeAIKey(raw);
   if (await saveWithModal("Đang lưu khóa Gemini AI...")) {
     document.getElementById("ai-key-modal").style.display = "none";
+  }
+}
+<div id="gbackup-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.65); z-index:9999; align-items:center; justify-content:center; padding:16px;">
+  <div class="glass-card" style="width:100%; max-width:560px; background:var(--surface); max-height:85vh; display:flex; flex-direction:column;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <strong style="color:var(--accent); font-size:16px;">☁️ Sao Lưu & Khôi Phục Trên Google Drive</strong>
+      <button class="view-tab" style="color:#dc2626;" onclick="document.getElementById('gbackup-modal').style.display='none'">✖️</button>
+    </div>
+
+    <label>Link Google Apps Script Web App (Chỉ dán 1 lần):</label>
+    <div style="display:flex; gap:6px; margin-bottom:10px;">
+      <input id="in-gas-url" placeholder="https://google.com" style="margin:0;">
+      <button class="view-tab" style="white-space:nowrap;" onclick="saveGasUrl()">💾 Lưu Link</button>
+    </div>
+
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+      <span style="font-size:13px; color:var(--muted);">Thư mục Drive: <b>SaoLuu_GiamDinhYKhoa</b></span>
+      <button class="btn-3d btn-primary-3d" style="width:auto; flex-direction:row; padding:7px 14px;" onclick="runGoogleBackupNow()">☁️ Sao lưu ngay bây giờ</button>
+    </div>
+
+    <div id="gbackup-list" style="flex:1; overflow-y:auto; margin-top:6px; border-top:1px solid var(--line); padding-top:8px;">
+      <small>Nhấn "Sao lưu ngay" hoặc tải danh sách bản sao lưu...</small>
+    </div>
+  </div>
+</div>
+
+<script>
+async function openGoogleBackupModal() {
+  document.getElementById("in-gas-url").value = db.googleBackupUrl || "";
+  document.getElementById("gbackup-modal").style.display = "flex";
+  if (db.googleBackupUrl) await loadGoogleBackupList();
+}
+
+async function saveGasUrl() {
+  db.googleBackupUrl = document.getElementById("in-gas-url").value.trim();
+  if (await saveWithModal("Đang lưu liên kết Google Drive...")) {
+    await loadGoogleBackupList();
+  }
+}
+
+async function runGoogleBackupNow() {
+  const url = db.googleBackupUrl;
+  if (!url) return showLoadingError("Vui lòng dán Link Google Apps Script Web App trước!");
+  showLoadingProgress(35, "Đang gửi dữ liệu lên Google Drive...");
+  try {
+    const res = await fetch(url, {
+      method: "POST",
+      body: JSON.stringify({ action: "BACKUP", data: db })
+    });
+    const out = await res.json();
+    if (!out.ok) throw new Error(out.error || "Lỗi Google Drive");
+    showLoadingProgress(100);
+    await loadGoogleBackupList();
+  } catch (err) {
+    showLoadingError("Lỗi sao lưu Google: " + err.message);
+  }
+}
+
+async function loadGoogleBackupList() {
+  const box = document.getElementById("gbackup-list");
+  const url = db.googleBackupUrl;
+  if (!url) return;
+  box.innerHTML = "<small>⏳ Đang tải danh sách bản sao lưu từ Google Drive...</small>";
+  try {
+    const res = await fetch(url, { method: "POST", body: JSON.stringify({ action: "LIST" }) });
+    const out = await res.json();
+    if (!out.ok || !out.files.length) return box.innerHTML = "<small>Chưa có bản sao lưu nào trên Google Drive.</small>";
+    box.innerHTML = out.files.map(f => `
+      <div class="sub-doc-row" style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <div><b>📄 ${f.name}</b> <small style="color:var(--muted);">(${f.size})</small></div>
+        <button class="view-tab" style="color:#0284c7;" onclick="restoreFromGoogleDrive('${f.id}', '${f.name}')">♻️ Khôi phục</button>
+      </div>`).join('');
+  } catch (err) {
+    box.innerHTML = `<small style="color:red;">Lỗi tải danh sách: ${err.message}</small>`;
+  }
+}
+
+async function restoreFromGoogleDrive(fileId, fileName) {
+  if (!confirm(`Khôi phục toàn bộ dữ liệu từ bản "${fileName}"? Dữ liệu hiện tại sẽ được thay thế bằng bản sao lưu này.`)) return;
+  showLoadingProgress(40, "Đang tải bản sao lưu từ Google Drive...");
+  try {
+    const res = await fetch(db.googleBackupUrl, { method: "POST", body: JSON.stringify({ action: "RESTORE", fileId }) });
+    const out = await res.json();
+    if (!out.ok || !out.data) throw new Error(out.error || "File sao lưu lỗi");
+    db = out.data;
+    if (await saveWithModal("Đang ghi dữ liệu khôi phục lên hệ thống...")) {
+      document.getElementById("gbackup-modal").style.display = "none";
+      switchAdminTab('u');
+    }
+  } catch (err) {
+    showLoadingError("Lỗi khôi phục: " + err.message);
   }
 }
 </script>
