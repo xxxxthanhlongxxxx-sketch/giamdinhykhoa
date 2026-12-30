@@ -52,8 +52,12 @@ let bbmGroupOrder = [];
 
 function bbmExtractDate(str) {
   if (!str) return "Chưa hẹn ngày";
-  const m = str.match(/(\d{1,2}\/\d{1,2}\/\d{2,4})/);
-  return m ? m[1] : str.trim();
+  const m = str.match(/(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);
+  if (!m) return str.trim();
+  const d = m[1].padStart(2, '0');
+  const mo = m[2].padStart(2, '0');
+  const y = m[3].length === 2 ? "20" + m[3] : m[3];
+  return `${d}/${mo}/${y}`;
 }
 
 function bbmShortType(fullType) {
