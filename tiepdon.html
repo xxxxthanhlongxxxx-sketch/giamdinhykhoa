@@ -139,6 +139,7 @@ function peekLobe(btn) { const l = document.getElementById("dock-lobe"); if (l &
 function snapLobe() { const l = document.getElementById("dock-lobe"), a = document.querySelector("#sidebar-cats .dock-btn.active"); if (l && a) { l.style.top = (a.offsetTop - 6) + "px"; l.style.transform = "translateX(0)"; } }
 
 function selectGroup(gIdx) {
+  editingRecordIdx = -1
   activeMode = "FORM"; activeGroupIdx = gIdx;
   document.getElementById("form-view").style.display = "grid";
   document.getElementById("history-view").style.display = "none";
@@ -187,6 +188,7 @@ async function printWithPageSetup() {
 async function openHistoryView() { activeMode = "HISTORY"; document.getElementById("form-view").style.display = "none"; document.getElementById("history-view").style.display = "block"; renderSidebar(); await loadFromGitHub(); renderBatchesHTML("history-list", "reloadRecordPC", "rutHoSoPC"); }
 
 function reloadRecordPC(idx) {
+  editingRecordIdx = idx;
   const r = db.records[idx]; if (!r || !r.info) return;
   selectGroup(Math.max(0, EXAM_GROUPS.findIndex(g => g.items.some(it => r.type.startsWith(it.match)))));
   const d = r.info;
