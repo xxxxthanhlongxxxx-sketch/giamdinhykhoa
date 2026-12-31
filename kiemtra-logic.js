@@ -63,7 +63,7 @@ function getKTFormData() {
   return {
     ma_so: rec ? rec.id : "",
     danh_xung: rec ? (rec.danhXung || info.danh_xung || "Ông:") : "Ông:",
-    ho_ten: document.getElementById("kt-hoten")?.value || "",
+    ho_ten: (document.getElementById("kt-hoten")?.value || "").toLocaleUpperCase('vi-VN'),
     ngay_sinh: document.getElementById("kt-ngaysinh")?.value || "",
     dia_chi_tr: document.getElementById("kt-diachitr")?.value || "",
     dia_chi: document.getElementById("kt-diachi")?.value || "",
