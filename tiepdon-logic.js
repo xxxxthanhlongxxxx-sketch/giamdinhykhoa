@@ -97,41 +97,65 @@ function buildCleanDocx(base64Str, dataObj) {
   doc.render(dataObj); return doc;
 }
 
+let editingRecordIdx = -1;
+
 async function saveRecordCommon(onAfterSave) {
   const d = getFormData(false);
   if (!d.ho_ten) return showLoadingError("Vui lòng nhập họ tên đối tượng!");
   const currentMaSo = document.getElementById("in-maso").value.trim() || "01";
   const currentYear = new Date().getFullYear();
+  const isEditing = editingRecordIdx >= 0 && db.records[editingRecordIdx];
 
-  db.records.push({
-    id: currentMaSo,
-    year: currentYear,
-    danhXung: d.danh_xung,
-    gender: String(d.danh_xung || "").startsWith("Bà") ? "Nữ" : "Nam",
-    name: d.ho_ten,
-    ngaySinh: d.ngay_sinh,
-    noiGioiThieu: d.noi_gioi_thieu,
-    diaChi: d.dia_chi,
-    sdt: d.sdt,
-    type: activeExamObj.name,
-    ngayNop: new Date().toLocaleDateString('vi-VN'),
-    kyNopKetQua: "",
-    kyNhanBienBan: "",
-    date: d.tg_kham,
-    info: d,
-    facility: currentFacility,
-    createdBy: cleanUserName,
-    status: "Chờ lập biên bản",
-    minutes: {},
-    reviewNote: ""
-  });
+  if (isEditing) {
+    // SỬA ĐÈ TRỰC TIẾP HỒ SƠ CŨ (Không tạo mới)
+    const oldRec = db.records[editingRecordIdx];
+    Object.assign(oldRec, {
+      id: currentMaSo,
+      danhXung: d.danh_xung,
+      gender: String(d.danh_xung || "").startsWith("Bà") ? "Nữ" : "Nam",
+      name: d.ho_ten,
+      ngaySinh: d.ngay_sinh,
+      noiGioiThieu: d.noi_gioi_thieu,
+      diaChi: d.dia_chi,
+      sdt: d.sdt,
+      type: activeExamObj.name,
+      date: d.tg_kham,
+      info: d
+    });
+  } else {
+    // TẠO HỒ SƠ MỚI
+    db.records.push({
+      id: currentMaSo,
+      year: currentYear,
+      danhXung: d.danh_xung,
+      gender: String(d.danh_xung || "").startsWith("Bà") ? "Nữ" : "Nam",
+      name: d.ho_ten,
+      ngaySinh: d.ngay_sinh,
+      noiGioiThieu: d.noi_gioi_thieu,
+      diaChi: d.dia_chi,
+      sdt: d.sdt,
+      type: activeExamObj.name,
+      ngayNop: new Date().toLocaleDateString('vi-VN'),
+      kyNopKetQua: "",
+      kyNhanBienBan: "",
+      date: d.tg_kham,
+      info: d,
+      facility: currentFacility,
+      createdBy: cleanUserName,
+      status: "Chờ lập biên bản",
+      minutes: {},
+      reviewNote: ""
+    });
+  }
 
-  if (await saveWithModal(`Đang lưu hồ sơ mã ${currentMaSo}...`)) {
-    if (document.getElementById("in-danhxung")) document.getElementById("in-danhxung").value = "Ông";
+  const msg = isEditing ? `Đang cập nhật lại hồ sơ mã ${currentMaSo}...` : `Đang lưu hồ sơ mã ${currentMaSo}...`;
+  if (await saveWithModal(msg)) {
+    editingRecordIdx = -1;
+    if (document.getElementById("in-danhxung")) document.getElementById("in-danhxung").value = "Ông:";
     ["in-hoten", "in-ngaysinh", "in-diachi", "in-sdt", "in-tgkham", "in-tgtra", "in-nguoinop"].forEach(id => {
       if (document.getElementById(id)) document.getElementById(id).value = "";
     });
-    document.getElementById("in-maso").value = incrementCurrentMaSo(currentMaSo);
+    initAutoMaSo();
     if (!activeExamObj.name.startsWith("03.") && document.getElementById("in-noigioithieu")) {
       document.getElementById("in-noigioithieu").value = "";
     }
