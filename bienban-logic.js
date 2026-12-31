@@ -69,7 +69,7 @@ function getMinuteFormData(isPreview = false) {
   return {
     ma_so: rec ? rec.id : "...",
     danh_xung: rec ? (rec.danhXung || info.danh_xung || "Ông:") : "Ông:",
-    ho_ten: ph(document.getElementById("bb-hoten")?.value),
+    ho_ten: ph((document.getElementById("bb-hoten")?.value || "").toLocaleUpperCase('vi-VN')),
     ngay_sinh: ph(document.getElementById("bb-ngaysinh")?.value),
     dia_chi_tr: ph(document.getElementById("bb-diachitr")?.value),
     dia_chi: ph(document.getElementById("bb-diachi")?.value),
@@ -140,7 +140,7 @@ function populateMinuteFormFromRecord(idx) {
   const info = r.info || {};
   const saved = r.minutesData || {};
 
-  document.getElementById("bb-hoten").value = saved.ho_ten || r.name || "";
+  document.getElementById("bb-hoten").value = (saved.ho_ten || r.name || "").toLocaleUpperCase('vi-VN');
   document.getElementById("bb-ngaysinh").value = saved.ngay_sinh || r.ngaySinh || info.ngay_sinh || "";
   document.getElementById("bb-diachitr").value = saved.dia_chi_tr || r.diaChi || info.dia_chi || "";
   document.getElementById("bb-diachi").value = saved.dia_chi || r.diaChi || info.dia_chi || "";
